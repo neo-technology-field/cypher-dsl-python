@@ -1,0 +1,25 @@
+# Signal that a version tag was pushed, so the documentation workflow runs from main.
+#
+# A tag push starts a workflow on the tag ref, and the github-pages environment accepts
+# deployments from main only. This workflow has no permissions and does nothing except report
+# the tag. The documentation workflow listens for its successful completion, checks out main
+# and deploys from the default-branch context.
+#
+# The Release workflow pushes its tag with the built-in token, which starts no workflow, so
+# the documentation workflow also listens for a successful Release from main.
+
+name: Documentation tag signal
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: Signal the documentation workflow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the tag
+        run: echo "Tag ${GITHUB_REF_NAME} was pushed."

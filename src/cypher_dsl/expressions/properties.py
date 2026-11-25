@@ -1,63 +1,83 @@
-"""
-Static property access and dynamic subscript expressions.
-
-A property key is a name and a subscript key is syntax. Keeping them as separate node
-types stops a string from being interpolated into query text and lets the renderer
-quote a static key without quoting an expression.
-"""
+"""Static property access and dynamic subscripts."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
-from cypher_dsl.expressions.base import Expression, require_operand
-from cypher_dsl.expressions.values import SymbolicName
+from cypher_dsl.expressions.base import Expression, Precedence, require_operand, write_operand
+from cypher_dsl.expressions.values import SymbolicName, validate_name
+from cypher_dsl.fragment import Name, Text, concat
+
+if TYPE_CHECKING:
+    from cypher_dsl.fragment import CypherWriter
+    from cypher_dsl.scope import Scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class Property(Expression):
-    """
-    A statically named property of another expression.
-
-    Attributes:
-        expression: Base expression the property is read from.
-        key: Property name, quoted as an identifier at render time.
-    """
+    """A statically named property of another expression."""
 
     expression: Expression
     key: SymbolicName
 
-    def __post_init__(self) -> None:
-        """Reject an alias as a property base."""
-        require_operand(self.expression)
+    __slots__ = ("expression", "key")
 
+    def __init__(self, expression: Expression, key: SymbolicName) -> None:
+        self.expression = expression
+        self.key = key
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(expression={self.expression!r}, key={self.key!r})"
+
+    @property
     def children(self) -> tuple[AstNode, ...]:
-        """Expose the base expression."""
+        """Return the expression."""
         return (self.expression,)
 
+    def _validate(self) -> None:
+        require_operand(self.expression)
+        validate_name(self.key.value)
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        inner = writer.child()
+        write_operand(self.expression, Precedence.ATOM, False, scope, inner)
+        writer.append(concat(inner.finish(), Text("."), Name(self.key.value)))
+        return scope
+
+
 class SubscriptExpression(Expression):
-    """
-    A value selected by an expression inside brackets.
-
-    Attributes:
-        expression: Base expression the value is read from.
-        key: Index or key expression, kept as syntax so parameters stay parameters.
-    """
+    """A value selected from another expression by an index or key expression."""
 
     expression: Expression
     key: Expression
 
-    def __post_init__(self) -> None:
-        """Reject aliases as the base or the key."""
+    __slots__ = ("expression", "key")
+
+    def __init__(self, expression: Expression, key: Expression) -> None:
+        self.expression = expression
+        self.key = key
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(expression={self.expression!r}, key={self.key!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the expression, then the key."""
+        return (self.expression, self.key)
+
+    def _validate(self) -> None:
         require_operand(self.expression)
         require_operand(self.key)
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the base and the key in rendered order."""
-        return (self.expression, self.key)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        base = writer.child()
+        write_operand(self.expression, Precedence.ATOM, False, scope, base)
+        key = writer.child()
+        self.key.build_cypher(scope, key)
+        writer.append(concat(base.finish(), Text("["), key.finish(), Text("]")))
+        return scope
 
 
 __all__ = ["Property", "SubscriptExpression"]

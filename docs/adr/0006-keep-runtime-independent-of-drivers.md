@@ -13,16 +13,13 @@
 
 ## Decision
 
-- Keep `dependencies = []` in `pyproject.toml` and assert an empty `Requires-Dist` in the packaging test.
-- Keep the Neo4j driver in the `audit` dependency group. It backs the optional corpus audit and is
-  tooling, not runtime code. The unit suite and the runtime need no driver and no container.
-- Do not import a driver anywhere under `src/cypher_dsl`. Connections, transactions, retries, result
-  streaming and schema installation stay outside this project.
+- Ship no runtime dependencies. Connections, transactions, retries, result streaming and schema
+  installation stay outside the library.
+- Keep the Neo4j driver in optional audit tooling. The unit suite and runtime need no driver or
+  server.
 - Allow bound parameter values to carry opaque, driver-compatible objects. Such an object remains
   caller-owned, is not inspected or mutated by the library, and the caller must not change it during
   rendering.
-- Ship `py.typed` and check the installed distribution with `python -I` from outside the repository, so an
-  accidental dependency on the checkout or on an ambient package fails the check.
 
 ## Consequences
 
@@ -32,13 +29,14 @@
   and owns. The unit suite never needs Docker or a driver.
 - Opaque values can defeat the guarantee of deeply immutable syntax. The documentation has to state the
   caller's obligation rather than weaken the parameter API.
-- Wheel contents must stay importable without test or driver packages. That makes the packaging smoke
-  script a permanent check, not one-off setup.
+- The installed wheel must work without test or driver packages.
 
 ## Alternatives considered
 
-- Depend on the Neo4j driver for value types and errors. It would remove the opaque-value caveat, at the
-  cost of a driver version in every install and a release cadence this project does not control.
+- Keep the runtime independent, as chosen. The library cannot interpret driver-specific values and
+  passes them through instead.
+- Depend on the Neo4j driver for value types and errors. This lets the library recognise those types
+  directly but puts a driver version constraint on every install.
 - Publish an optional extra such as `cypher-dsl[neo4j]`. It narrows the default install but still couples
   the documented integration path to one driver and duplicates what the extra would contain.
 - Copy the driver's value classes. It duplicates a public API this project does not own and creates

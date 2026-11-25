@@ -1,6 +1,10 @@
 Getting started
 ===============
 
+.. meta::
+   :description: Shows how to install the library, build and render a statement, read
+      related nodes and write data
+
 The library builds syntax objects. Rendering turns them into Cypher text and a separate
 parameter dictionary. Nothing here talks to a server, so the examples run in a unit test
 without a database.
@@ -8,13 +12,15 @@ without a database.
 Install
 -------
 
-The distribution name is ``cypher-dsl`` and the import name is ``cypher_dsl``. Install it from PyPI:
+The distribution name is ``cypher-dsl`` and the import name is ``cypher_dsl``. Python 3.11
+to 3.15 are supported. Install it from PyPI:
 
 .. code-block:: shell
 
     pip install cypher-dsl
 
-In a uv project, use ``uv add cypher-dsl``. The package has no runtime dependencies and ships ``py.typed``.
+In a uv project, use ``uv add cypher-dsl``. The package has no runtime dependencies and
+ships ``py.typed``.
 
 Build and render a statement
 ----------------------------
@@ -48,7 +54,9 @@ Build and render a statement
 .. _clause:
 
 The value you build is a statement: a sequence of clauses, here ``MATCH``, ``WHERE`` and
-``RETURN``. A clause is one Cypher keyword together with its content.
+``RETURN``. A clause is one Cypher keyword together with its content. ``WHERE`` is a
+clause of its own in this library, and it belongs to the clause it filters, so the
+statement above is a ``MATCH`` with a ``WHERE`` and a ``RETURN``.
 
 Rendering does not change the statement, and every render returns its own parameter
 dictionary: changing one result's dictionary leaves the statement and other results alone.
@@ -145,8 +153,9 @@ projected aliases, even when the incoming variable is not passed to the next cla
     MATCH (p:Person) WITH p.uid AS uid WHERE p.rating > $min_rating RETURN uid
 
 Only ``uid`` is available after this ``WITH``. A later ``returning(person)`` is rejected.
-With ``DISTINCT`` or an aggregate such as ``count``, the owning filter is restricted to
-projected names as well. A filter cannot restore a name discarded by an earlier ``WITH``.
+With ``DISTINCT``, the owning filter is restricted to the projected names. An aggregate
+alone does not mask them: ``WITH count(p) AS n WHERE p.x > 1`` renders and the server
+rejects it. A filter cannot restore a name discarded by an earlier ``WITH``.
 The library checks which names each clause may use. What a server checks, such as missing
 labels or property types, is not covered.
 
@@ -227,11 +236,12 @@ clause body:
 ``DELETE`` and ``DETACH DELETE`` are available through ``delete`` and ``detach_delete``.
 Deleting a node with relationships requires the detached form.
 
-An already-bound node can be reused as a compatible relationship endpoint in ``CREATE``
-or ``MERGE``. A standalone write node declares a new variable, so ``match(person).merge(person)``
-is rejected. A conflicting label or property declaration on a bound endpoint is rejected
-rather than silently discarded. Every written relationship needs one type. Only ``CREATE``
-also requires a direction.
+An already-bound node can be reused as a relationship endpoint in ``CREATE`` or ``MERGE``.
+A write pattern treats a name that the preceding clauses bound, or that an earlier part of
+the same pattern wrote, as a reference and writes only that name. A new name declares its
+labels and property map. A reference occurrence sends no labels and no property map, so
+endpoint legality is Neo4j's check on the text that arrives. Every written relationship
+needs one type. Only ``CREATE`` also requires a direction.
 
 Combine conditions with the DSL operators
 -----------------------------------------
@@ -296,9 +306,9 @@ Comparing an expression with ``None`` builds ``IS NULL``:
 Escape to raw expression text
 -----------------------------
 
-``raw(text)`` emits trusted expression text unchanged. It covers expression syntax with no
-builder in this release, and expression text that arrives already written. A regex match
-has ``matches``; here the whole predicate is the text:
+``raw(text)`` writes trusted expression text unchanged. It covers expression syntax with
+no builder in this release, and expression text that arrives already written. A regex
+match has ``matches``; here the whole predicate is the text:
 
 .. code-block:: python
 
@@ -318,19 +328,18 @@ has ``matches``; here the whole predicate is the text:
     MATCH (p:Person) WHERE p.email =~ '(?i)ada.*' RETURN p
 
 Nothing escapes or validates that text, and a server may still reject it. Supply only
-expression text that you have checked yourself. It is an expression, so it cannot express a
-whole clause. A raw expression used where a predicate belongs goes through ``condition()``.
-To call a function by name, use ``fn``, described under :ref:`functions`.
+expression text that you have checked yourself. It is an expression, so it cannot express
+a whole clause. A raw expression used where a predicate belongs goes through
+``condition()``. To call a function by name, use ``fn``, described under :ref:`functions`.
 
 What is not available
 ---------------------
 
 - No OGM, driver connection, transaction or schema installation. Those belong to the
   caller's application or test harness.
-- No ``SEARCH``, path selectors, quantified path patterns or catalogue analysis in
-  this release.
 - No Cypher parser. The input is Python construction, not query text.
-- No automatic parameterization. A caller decides what becomes a parameter.
+- No automatic parameter binding. A caller decides what becomes a parameter.
 - No inline bytes literal. Bind ``bytes`` with ``param()`` and pass it to the driver.
-- No complete semantic validator. Clause order, known references and bindings are checked.
-  Missing labels, property types and server-side semantics are not.
+- No complete semantic validator. Clause order, known references, parameter bindings and
+  target floors are checked. :ref:`What Neo4j checks <support-delegated>` lists what is
+  left to the server.

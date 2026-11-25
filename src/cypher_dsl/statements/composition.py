@@ -1,196 +1,206 @@
-"""
-Finalised statements and their unions.
-
-A statement is the clause sequence a renderer accepts. It stores no parameter bindings:
-those are collected per render, so a statement is reusable and safe to share.
-"""
+"""Finalised statements, their unions, and the body walk nested queries share."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from cypher_dsl.ast import AstNode, _require_tuple
+from cypher_dsl.ast import AstNode
 from cypher_dsl.clauses.base import Clause
+from cypher_dsl.clauses.return_ import ReturnClause
+from cypher_dsl.clauses.walk import require_clause_sequence
 from cypher_dsl.errors import DslError
-from cypher_dsl.statements.frames import ScopeFrame
+from cypher_dsl.fragment import CypherWriter, Group, Line, Text, concat
+from cypher_dsl.parameters import BindingSnapshot, Requirement, WalkState
+from cypher_dsl.scope import Scope
+from cypher_dsl.statement import CompiledQuery, Statement
 
 if TYPE_CHECKING:
-    from cypher_dsl.statements.builder import StatementBuilder
+    from cypher_dsl.builder import Builder, QueryDraft
 
 
-@dataclass(frozen=True, weakref_slot=True, slots=True)
-class Statement(AstNode):
-    """
-    A finalised clause sequence that a renderer renders as Cypher text, with no ``UNION``.
+class UnionSyntax(AstNode):
+    """Two or more query branches combined with UNION or UNION ALL.
 
-    Construction validates the clause sequence, so every path that can produce a
-    statement carries the same grammar checks. The private open-body route that ``union``
-    and ``exists`` finalise builders through is the one exception: it runs every check
-    except the final-clause rule. Frozen containers alone do not certify that a sequence
-    is a valid statement.
-
-    Attributes:
-        clauses: Clauses in rendered order.
+    The branches must all end in `RETURN` or none may, and each branch holds at least one
+    clause. Column agreement across branches is Neo4j's check, not this library's.
     """
 
-    clauses: tuple[Clause, ...]
+    parts: tuple[QueryDraft | Statement, ...]
+    all: bool
 
-    def __post_init__(self) -> None:
-        """Reject a clause sequence that is not a valid statement."""
-        from cypher_dsl.statements.validation import _validate_statement_clauses
+    __slots__ = ("parts", "all")
 
-        _require_tuple(self.clauses, "Statement clauses")
-        _validate_statement_clauses(self.clauses)
+    def __init__(self, parts: tuple[Builder | QueryDraft | Statement, ...], all: bool = False) -> None:
+        if not isinstance(parts, tuple):
+            raise DslError(f"UNION branches must be a tuple, not {type(parts).__name__}.")
+        from cypher_dsl.builder import Builder
 
+        self.parts = tuple(part.as_draft() if isinstance(part, Builder) else part for part in parts)
+        self.all = all
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(parts={self.parts!r}, all={self.all!r})"
+
+    @property
     def children(self) -> tuple[AstNode, ...]:
-        """Expose the clauses in their rendered order."""
-        return self.clauses
+        """Return the branches in order."""
+        return self.parts
+
+    def _validate(self) -> None:
+        if not isinstance(self.parts, tuple):
+            raise DslError(f"UNION branches must be a tuple, not {type(self.parts).__name__}.")
+        if len(self.parts) < 2:
+            raise DslError("UNION requires at least two statements.")
+        from cypher_dsl.builder import QueryDraft
+
+        for part in self.parts:
+            if not isinstance(part, (QueryDraft, Statement)):
+                raise DslError(f"UNION accepts statements and drafts, not {type(part).__name__}.")
+            if not part.clauses:
+                raise DslError("UNION requires each part to hold at least one clause.")
+            require_clause_sequence(part.clauses)
+        returning = [_ends_in_return(part) for part in self.parts]
+        if any(returning) and not all(returning):
+            raise DslError(
+                "UNION branches mix a final RETURN with branches that end without one. "
+                "All branches must end with a RETURN clause, or none must."
+            )
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        """Write each branch under the same incoming scope and join them with UNION."""
+        fragments = []
+        branch_scopes = []
+        for part in self.parts:
+            inner = writer.child()
+            branch_scopes.append(build_body(part, scope, inner))
+            fragments.append(inner.finish())
+        keyword = "UNION ALL" if self.all else "UNION"
+        separator = concat(Line(), Text(keyword), Line())
+        rest = concat(*(concat(separator, fragment) for fragment in fragments[1:]))
+        writer.append(Group(concat(fragments[0], rest)))
+        outputs = body_output_names(self)
+        groups = set(outputs)
+        for branch_scope in branch_scopes:
+            groups.intersection_update(branch_scope.groups)
+        return scope.with_bound(outputs).with_groups(groups)
 
 
-class _OpenStatement(Statement):
-    """
-    A statement finalised without the final-clause rule.
+class UnionDraft(UnionSyntax):
+    """A union that stays syntax until it is finalised as a standalone query.
 
-    ``union`` and ``exists`` hold bodies a construct may legally end open, so they
-    finalise builders through this class. Every other path, including ``build()``,
-    keeps the final-clause rule: a standalone statement still ends in ``RETURN`` or a
-    write clause.
+    `Renderer.render` and `Builder.call` accept a draft directly. Call `build()` when you
+    need the completed `UnionStatement` rather than a render.
     """
 
     __slots__ = ()
 
-    def __post_init__(self) -> None:
-        """Run the order checks and the scope walk without the final-clause rule."""
-        from cypher_dsl.statements.rules import walk_clauses
-        from cypher_dsl.statements.validation import _validate_clause_order
+    def build(self) -> UnionStatement:
+        """Finalise the union with one root build.
 
-        _require_tuple(self.clauses, "Statement clauses")
-        _validate_clause_order(self.clauses)
-        walk_clauses(self.clauses)
+        Returns:
+            A `UnionStatement` with the requirements and binding snapshot its build
+                produced.
 
-
-@dataclass(frozen=True, weakref_slot=True, slots=True)
-class UnionStatement(AstNode):
-    """
-    Two or more statements combined with ``UNION`` or ``UNION ALL``.
-
-    Construction validates arity, branch shape and projection compatibility, so a union
-    built directly carries the same checks as one built by :func:`union`. A union projects
-    in every branch or in none; whether a union that projects nothing is acceptable is a
-    question for the context that renders it.
-
-    Attributes:
-        parts: Finalised statements in rendered order.
-        all: Whether ``UNION ALL`` keeps duplicates instead of ``UNION`` removing them.
-    """
-
-    parts: tuple[Statement, ...]
-    all: bool = False
-
-    def __post_init__(self) -> None:
+        Raises:
+            DslError: If a branch ends without `RETURN`, because a standalone union needs
+                `RETURN` in every branch.
         """
-        Reject an incomplete union or one whose branch shapes disagree.
-
-        A union projects in every branch or in none. The all-or-none shape is a
-        construction rule because it does not depend on context; whether a union that
-        projects nothing is acceptable is a question for the context that renders it.
-        """
-        from cypher_dsl.statements.rules.flow import union_columns_check
-
-        _require_tuple(self.parts, "UNION parts")
-        _validate_union_parts(self.parts)
-        if _every_branch_returns(self.parts):
-            union_columns_check(self.parts, ScopeFrame())
-
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the union branches in their rendered order."""
-        return self.parts
+        return UnionStatement(self.parts, self.all)
 
 
-def union(*parts: Statement | StatementBuilder, all: bool = False) -> UnionStatement:
+class UnionStatement(UnionSyntax, CompiledQuery):
+    """A finalised union with the metadata its build produced."""
+
+    _requirements: tuple[Requirement, ...]
+    _bindings: BindingSnapshot
+
+    __slots__ = ("_requirements", "_bindings")
+
+    def __init__(self, parts: tuple[Builder | QueryDraft | Statement, ...], all: bool = False) -> None:
+        super().__init__(parts, all)
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(parts={self.parts!r}, all={self.all!r})"
+
+    def _validate(self) -> None:
+        super()._validate()
+        if not returns_in_every_branch(self):
+            raise DslError("A standalone UNION needs RETURN in every branch.")
+        state = WalkState()
+        writer = CypherWriter(state)
+        self.build_cypher(Scope.root(), writer)
+        self._requirements = tuple(state.requirements)
+        self._bindings = state.parameters.snapshot()
+
+    @property
+    def requirements(self) -> tuple[Requirement, ...]:
+        """Return the syntax requirements recorded at finalisation."""
+        return self._requirements
+
+    @property
+    def parameters(self) -> dict[str, object]:
+        """Return a fresh dictionary of bound parameter values."""
+        return self._bindings.parameters()
+
+    @property
+    def unbound_parameters(self) -> frozenset[str]:
+        """Return the parameter names this union leaves unbound."""
+        return self._bindings.unbound
+
+
+def build_body(source: QueryDraft | Statement | UnionSyntax, scope: Scope, writer: CypherWriter) -> Scope:
+    """Write one nested query body under the scope its attachment supplies."""
+    return source.build_cypher(scope, writer)
+
+
+def body_output_names(source: QueryDraft | Statement | UnionSyntax) -> tuple[str, ...]:
+    """Return the names a nested body exports, which is nothing unless it ends in RETURN."""
+    if isinstance(source, UnionSyntax):
+        final = _last_clause(source.parts[0])
+        return final.output_names() if isinstance(final, ReturnClause) else ()
+    final = _last_clause(source)
+    return final.output_names() if isinstance(final, ReturnClause) else ()
+
+
+def returns_in_every_branch(source: QueryDraft | Statement | UnionSyntax) -> bool:
+    """Return whether every branch ends in RETURN."""
+    parts = source.parts if isinstance(source, UnionSyntax) else (source,)
+    return all(_ends_in_return(part) for part in parts)
+
+
+def union(*parts: Builder | QueryDraft | Statement, all: bool = False) -> UnionDraft:
+    """Combine query branches with UNION, or UNION ALL when ``all`` is set.
+
+    The result is a `UnionDraft`, not a finalised query. Render it directly, pass it as a
+    `CALL` body, or call `build()`.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, union
+        >>> people = match(node("Person", name="n")).returning(node("Person", name="n"))
+        >>> films = match(node("Movie", name="n")).returning(node("Movie", name="n"))
+        >>> union(people, films).build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (n:Person) RETURN n UNION MATCH (n:Movie) RETURN n'
+
+    The branches must all end in `RETURN` or none may. The library does not compare the
+    branches, so column agreement across them is Neo4j's check.
     """
-    Combine finalised statements with ``UNION`` or ``UNION ALL``.
-
-    A union projects in every branch or in none. Known projection names must line up by
-    position when every branch ends in ``RETURN``; a union whose branches all end open is
-    a unit body, legal inside ``EXISTS`` and rejected when rendered as a standalone
-    query. A name that cannot be determined without rendering, such as a bare literal, is
-    not compared.
-
-    Builder parts are finalised without the final-clause rule, because a union body may
-    end open inside ``EXISTS``. A standalone union that projects nothing is rejected when
-    rendered. Statement parts are taken as given.
-
-    Args:
-        parts: At least two statements or statement builders.
-        all: Use ``UNION ALL`` when true, otherwise ``UNION``.
-
-    Returns:
-        A union statement holding finalised branches.
-
-    Raises:
-        DslError: If fewer than two parts are supplied, a part is not finalisable, the
-            branches mix a final ``RETURN`` with branches that end without one, or known
-            projection names disagree.
-    """
-    from cypher_dsl.statements.builder import StatementBuilder
-
-    statements: list[Statement] = []
-    for part in parts:
-        if isinstance(part, StatementBuilder):
-            statements.append(_open_statement(part))
-        elif isinstance(part, Statement):
-            statements.append(part)
-        else:
-            raise DslError(f"UNION accepts statements and statement builders, not {type(part).__name__}.")
-    return UnionStatement(tuple(statements), all)
+    return UnionDraft(tuple(parts), all)
 
 
-def _validate_union_parts(parts: tuple[Statement, ...]) -> None:
-    if len(parts) < 2:
-        raise DslError("UNION requires at least two statements.")
-    for part in parts:
-        if not isinstance(part, Statement):
-            raise DslError(f"UNION accepts statements, not {type(part).__name__}.")
+def _ends_in_return(source: QueryDraft | Statement) -> bool:
+    return isinstance(_last_clause(source), ReturnClause)
 
 
-def _branches(subquery: Statement | UnionStatement) -> tuple[Statement, ...]:
-    """Return the statements a subquery holds: one, or the branches of a union."""
-    return subquery.parts if isinstance(subquery, UnionStatement) else (subquery,)
-
-
-def _every_branch_returns(parts: tuple[Statement, ...]) -> bool:
-    """
-    Return whether every branch ends in a RETURN clause, and reject a mixed union.
-
-    Raises:
-        DslError: If some branches end in ``RETURN`` and others do not, or a branch has
-            no clauses. A union projects in every branch or in none; the grammar has no
-            union that mixes the two.
-    """
-    from cypher_dsl.clauses.projection import ReturnClause
-
-    returning: list[bool] = []
-    for part in parts:
-        if not part.clauses:
-            raise DslError("UNION requires each part to end with a RETURN clause.")
-        returning.append(isinstance(part.clauses[-1], ReturnClause))
-    if any(returning) and not all(returning):
-        raise DslError(
-            "UNION branches mix a final RETURN with branches that end without one. "
-            "All branches must end with a RETURN clause, or none must."
-        )
-    return all(returning)
-
-
-def _open_statement(builder: StatementBuilder) -> Statement:
-    """Finalise a builder as an open body: the sequence checks, without the final-clause rule."""
-    return _OpenStatement(builder.clauses)
+def _last_clause(source: QueryDraft | Statement) -> Clause | None:
+    return source.clauses[-1] if source.clauses else None
 
 
 __all__ = [
-    "Statement",
+    "UnionDraft",
     "UnionStatement",
+    "body_output_names",
+    "build_body",
+    "returns_in_every_branch",
     "union",
 ]

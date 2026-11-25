@@ -81,9 +81,17 @@ def quality(session: nox.Session) -> None:
 
 @nox.session(python=CURRENT_PYTHON, venv_backend="uv", default=False, tags=[CI_TAG])
 def docs(session: nox.Session) -> None:
-    """Build the documentation without network access."""
-    sync_groups(session, ("docs",))
-    session.run("sphinx-build", "-W", "--keep-going", "-b", "html", "docs", "docs/_build/html")
+    """Build the documentation into staging, install it on success and run the docs-only regressions."""
+    sync_groups(session, ("docs", "test"))
+    session.run("python", "-m", "tools.build_docs")
+    session.run(
+        "pytest",
+        "tests/docs/test_agent_surfaces.py",
+        "tests/docs/test_polyversion_site.py",
+        "-q",
+        "-m",
+        "not integration",
+    )
 
 
 @nox.session(python=CURRENT_PYTHON, venv_backend="uv", default=False, tags=[CI_TAG])

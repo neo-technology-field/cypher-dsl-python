@@ -1,6 +1,11 @@
 # 0005: Inline literals and explicit parameters
 
 - Status: accepted.
+- Current scope: The literal and explicit parameter rules stand. Under
+  [0009](0009-build-each-node-once-instead-of-traversing-it.md), binding conflicts are detected when
+  a statement is finalised, including when a render finalises a builder. The finalised statement
+  keeps an immutable binding snapshot. Result dictionaries and their ordinary containers are still
+  rebuilt for each render. See [Parameters and values](../parameters.rst).
 
 ## Context
 

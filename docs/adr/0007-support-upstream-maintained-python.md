@@ -15,12 +15,12 @@
 
 ## Consequences
 
-- Keep syntax compatible with the oldest supported minor and run its unit tests in CI.
-- The matrix grows when Python releases overlap. Do not multiply it by every database target.
+- Keep syntax compatible with the oldest supported minor. Each supported minor adds to the cost of
+  testing a release.
 
 ## Alternatives considered
 
 - A 3.12 floor shortens the matrix but excludes a supported Python release.
 - A 3.10 floor supports a version already past EOL.
-- Supporting 3.11 until October 2027 keeps the syntax floor low and puts one unit job per supported minor
-  in the CI matrix for the whole period.
+- Following upstream support keeps 3.11 until October 2027 and rules out using newer syntax in the
+  runtime until then.

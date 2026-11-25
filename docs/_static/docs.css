@@ -6,3 +6,10 @@ pre {
     font-size: 0.8em;
     padding: 7px 12px;
 }
+
+.version-warning {
+    background: #fcc;
+    border: 1px solid #faa;
+    padding: 0.6em 0.8em;
+    margin-bottom: 1.2em;
+}

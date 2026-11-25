@@ -1,31 +1,27 @@
 """
-Static type-check fixture asserting that `bind` ties a renderer's first parameter to the node type it is
-bound to. `pytest` does not collect this module and nothing imports it at run time.
+Static type-check fixture asserting that a renderer's input is tied to query syntax, not to any object.
+`pytest` does not collect this module and nothing imports it at run time.
 
-`bind` takes `type[TNode]` and a callable whose first parameter is that same `TNode`, so the first argument
-fixes the second. `literal_text` accepts `Literal` and is accepted. `variable_text` accepts `Variable` and is
-rejected with `[arg-type]`, because `Literal` and `Variable` are sibling `Expression` subclasses and neither
-stands in for the other.
+`Renderer.render` takes the `RenderInput` union of a builder, a compiled query and a union draft, and returns
+`Rendered`. A compiled `Statement` is accepted and its text is a `str`. An arbitrary object is rejected with
+`[arg-type]`, because the union is closed.
 
-`warn_unused_ignores = true` turns the `type: ignore[arg-type]` comment into part of the check. Removing the
-`TNode` relation, or making `Literal` a `Variable`, would make the second binding legal, the ignore would
-become unused, and `make typing` would fail.
+`warn_unused_ignores = true` turns the `type: ignore[arg-type]` comment into part of the check. Widening
+`RenderInput` to `object` would make the rejection legal, the ignore would become unused, and `make typing`
+would fail.
 """
 
-from cypher_dsl.expressions.values import Literal, Variable
-from cypher_dsl.render.context import RenderContext
-from cypher_dsl.render.fragments import Fragment
-from cypher_dsl.render.rules import bind
+from typing import assert_type
+
+from cypher_dsl import Configuration, Rendered, Renderer, match, name, node
+
+person = node("Person", name="p")
+statement = match(person).returning(name("p")).build()
+renderer = Renderer.get(Configuration(server_version="5.26"))
+
+assert_type(renderer.render(statement), Rendered)
 
 
-def literal_text(node: Literal, children: tuple[Fragment, ...], context: RenderContext) -> str:
-    return "literal"
-
-
-def variable_text(node: Variable, children: tuple[Fragment, ...], context: RenderContext) -> str:
-    return "variable"
-
-
-valid = bind(Literal, literal_text)
-# Rejected: `TNode` follows the node type, so the renderer must accept that same type.
-invalid = bind(Literal, variable_text)  # type: ignore[arg-type]
+def render_an_arbitrary_object(renderer: Renderer) -> Rendered:
+    """Rejected statically: only query syntax can be rendered."""
+    return renderer.render(object())  # type: ignore[arg-type]

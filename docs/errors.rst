@@ -1,9 +1,14 @@
 Which errors the library raises
 ===============================
 
+.. meta::
+   :description: Identifies the error class raised for a failed construction or render and
+      explains what each class means
+
 Every construction and rendering failure derives from ``DslError``, so callers can catch
 the library's own failures without catching unrelated Python exceptions. Messages name the
-construct that failed and, where the choice exists, the supported alternative.
+construct that failed and, where the choice exists, the supported alternative. Every class
+below is importable from ``cypher_dsl`` and from ``cypher_dsl.errors``.
 
 The classes
 -----------
@@ -18,13 +23,13 @@ The classes
        item, a filter with no clause to own it, or a read that stops at ``MATCH``.
    * - ``UnsupportedFeatureError``
      - A requested construct is outside the implemented surface: a release or language
-       floor that the declared target does not meet, or a value kind with no rendering
-       rule.
+       floor that the declared target does not meet, or an input whose type the renderer
+       does not accept.
    * - ``InvalidClauseOrderError``
      - Clauses form a sequence Cypher does not accept, such as ``WHERE`` after ``RETURN``
        or a second ``RETURN`` in one statement.
    * - ``ConflictingParameterError``
-     - One parameter name carries two different bindings in a single render.
+     - One parameter name carries two different bindings when a statement is finalised.
    * - ``InvalidIdentifierError``
      - A name cannot be rendered as a quoted identifier, for example an empty name, a
        control character, or an encoded escape that Cypher would read as a backtick.
@@ -74,6 +79,6 @@ so an unavailable language or syntax the declared release cannot parse fails the
     CYPHER 25 requires Neo4j 2025.06 or later, but server_version is 5.26.
     Select a compatible release or language.
 
-Binding conflicts are found when the statement is rendered, because a bound and an
-unbound use of one name only meet there. See :doc:`parameters` for the binding rules and
-:doc:`targets` for the release and language floors.
+Binding conflicts are found when the statement is built, which rendering does on its way
+in. See :doc:`parameters` for the binding rules and :doc:`targets` for the release and
+language floors.

@@ -1,6 +1,10 @@
 Render and run the query
 ========================
 
+.. meta::
+   :description: Covers rendering a statement for a driver, reading the result and testing
+      queries without opening a connection
+
 Rendering turns a statement into query text and parameter containers. It never opens a
 connection: passing the result to a driver is the application's job, and the library
 imposes nothing on how that happens.
@@ -26,10 +30,19 @@ per-render state, so it can be stored in a module global and shared between thre
 
     MATCH (p:Person) RETURN p.display_name
 
-``render`` accepts a builder, a ``Statement`` or a ``UnionStatement``. A builder is
-checked and completed when it is rendered. The default configuration renders each
-statement on one line; :ref:`pretty-print` shows the multi-line layout. See
+``render`` accepts a builder, a ``Statement``, a ``UnionDraft`` or a ``UnionStatement``. A
+builder or a draft is finalised when it is rendered, and finalisation requires a complete
+query: the last clause must be ``RETURN``, a write clause, or a ``CALL`` that exports no
+explicitly known name, and every name a variable reads must be bound at that position. A
+bare raw projection is the exception, because it marks the visible names unknown and the
+read is not checked. :ref:`raw-projection` explains that scope. The default configuration
+renders each statement on one line; :ref:`pretty-print` shows the multi-line layout. See
 :doc:`targets` for how ``server_version`` and the language selection are chosen.
+
+A finalised statement also renders itself: ``statement.render(configuration)`` returns the
+same ``Rendered`` as ``Renderer.get(configuration).render(statement)``. The statement's
+``parameters`` and ``unbound_parameters`` properties report what its build collected,
+without a render.
 
 Read the render result
 ----------------------
@@ -71,7 +84,10 @@ Supply the unbound values at execution
 --------------------------------------
 
 A render reports what the caller still has to supply instead of inventing a value, so the
-execution layer completes the parameter dictionary:
+execution layer completes the parameter dictionary. The example below needs a server, so
+the documentation test skips it:
+
+.. docs-test: needs-server
 
 .. code-block:: python
 
@@ -103,9 +119,12 @@ parameter mapping works, because a ``Rendered`` is exactly those two things.
 Log the text, not the values
 ----------------------------
 
-The rendered text contains placeholders instead of request data, so logging it cannot
-leak a value. The values live in the parameter dictionary and stay under the caller's
-control:
+The rendered text contains placeholders instead of parameter values, so a value supplied
+only through ``param()`` cannot leak into a log. That assurance stops at parameters:
+``lit()`` writes its value into the text, and ``raw()`` passes trusted text through
+unchanged, so either can expose a value. Keep request data in ``param()`` and keep secrets
+out of ``lit()`` and ``raw()``. The values live in the parameter dictionary and stay under
+the caller's control:
 
 .. code-block:: python
 
@@ -198,7 +217,6 @@ covers the library without catching unrelated Python exceptions:
 .. code-block:: text
 
     DslError
-    A statement must end with a RETURN clause or a write clause. A read that
-      stops at MATCH is incomplete.
+    MatchClause does not finalise a statement; add RETURN or a write clause.
 
 The specific classes and when each is raised are listed in :doc:`errors`.

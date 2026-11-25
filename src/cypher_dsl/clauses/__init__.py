@@ -1,1 +1,1 @@
-"""Clause syntax, including the grammar options owned by each clause."""
+"""Clause nodes."""

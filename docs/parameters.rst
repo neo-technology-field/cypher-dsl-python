@@ -1,6 +1,10 @@
 Parameters and values
 =====================
 
+.. meta::
+   :description: Covers binding request data with param() and constants with lit(),
+      including escaping and binding conflicts
+
 Request data belongs in a parameter. Escaping keeps a value from breaking the query
 text, but it does not make inline request data desirable: a rendered string tends to end
 up in a log, and its value defeats query-cache reuse. Put request data in ``param()``
@@ -49,11 +53,17 @@ The render reports an unbound name instead of inventing a value for it. Your exe
 layer decides whether an unbound name is an error or is supplied from elsewhere. See
 :doc:`running` for how the value reaches the query.
 
+``UNBOUND`` is the value ``param`` takes when none is given, and it is public for the
+wrapper case: ``def query(name, value=UNBOUND): return param(name, value)`` forwards "no
+binding" instead of turning a missing value into a null. Passing it explicitly means the
+same as leaving the argument out.
+
 Bind one name once
 ------------------
 
-Two different values for one parameter name in one render is a conflict, not a
-last-write-wins merge:
+Two different values for one parameter name in one statement is a conflict, not a
+last-write-wins merge. The build collects every occurrence, so the conflict is raised by
+``build()`` and therefore by a render that finalises the builder:
 
 .. code-block:: python
 
@@ -132,6 +142,11 @@ afterwards does not change the rendered text:
     MATCH (p:Person) RETURN [1, 2]
 
 Cyclic containers, non-string mapping keys and non-finite floats are rejected.
+``freeze_value()`` is the snapshot behind both ``lit()`` and ``param()``, and it is public
+for a caller that stores a value outside the tree. ``thaw_value()`` goes the other way and
+rebuilds an independent Python value, which is what a result read back out of
+``rendered.parameters`` needs. An object the library cannot copy comes back by identity
+from both.
 
 An inline ``bytes`` value is rejected, because Cypher has no byte-literal text. Bind it
 with ``param()`` and pass it to the driver:
@@ -195,6 +210,12 @@ supplies a :ref:`variable <variable>`:
 
 ``lit()`` accepts Python values only. A variable or any other expression is rejected
 with ``InvalidLiteralError``.
+
+``coerce_expression(value)`` applies those rules to a value whose kind the caller does not
+know, such as one read from JSON or returned by a plugin. A named pattern becomes its
+variable, an expression passes through, and anything else becomes ``lit()``.
+``coerce_condition(value)`` does the same for a predicate position and adds the predicate
+check: a non-boolean literal and an asterisk are refused there with the remedy.
 
 Carry a value the library cannot copy
 -------------------------------------
@@ -271,6 +292,6 @@ a legal bare identifier.
 What the renderer will not do
 -----------------------------
 
-This release does not convert literals into parameters. Every parameter is explicit, so
-the rendered text and the parameter dictionary are predictable. Query-cache reuse is
+This release does not bind literals automatically. Every parameter is explicit, so the
+rendered text and the parameter dictionary are predictable. Query-cache reuse is
 therefore your decision rather than a hidden rewrite.

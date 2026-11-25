@@ -1,187 +1,286 @@
 # Architecture
 
-This page describes how the package turns a finalised statement into Cypher text and parameter
-containers. The public construction API and its target options are documented separately.
+The package turns a statement into Cypher text with one build method per node. Each clause
+receives the scope in front of it, writes itself through a `CypherWriter`, and returns the
+scope the next clause reads. The same contract is called twice: once at `build()`, to
+validate names and collect the requirements and parameters, and once per render, to build
+the layout.
 
-A statement is a validated sequence of clauses held as syntax objects, not text. `Statement` holds one
-sequence and `UnionStatement` holds branches joined by `UNION`. A `StatementBuilder` produces one and a
-renderer accepts one.
+[Query walkthrough](query-walkthrough.md) follows one statement through every stage with
+worked values, scopes and fragments.
 
 ## The main objects
 
-The objects below carry a statement through the pipeline, named with the module that owns them:
+| Object | Module | Holds |
+| --- | --- | --- |
+| `Builder` (`StatementBuilder`) | `builder.py` | the fluent construction facade; not a syntax node |
+| `QueryDraft` | `builder.py` | an unbuilt clause tuple that a `CALL` body or `UNION` branch holds |
+| `Statement` | `statement.py` | a finalised clause tuple, its requirements and a binding snapshot |
+| `UnionDraft`, `UnionStatement` | `statements/composition.py` | the branches of a `UNION`, before and after finalisation |
+| `Scope` | `scope.py` | the names, masks and bindings visible at one build position |
+| `WalkState` | `parameters.py` | the parameter collector and the syntax requirements of one walk |
+| `CypherWriter` | `fragment.py` | the fragments one node accumulates, plus the shared `WalkState` |
+| `CypherFragment` | `fragment.py` | the layout tree one walk produces, before quoting and width are applied |
+| `Configuration`, `Renderer`, `Rendered` | `statement.py`, `renderer.py` | the target and quoting choice, the facade, the result |
 
-- `StatementBuilder` (`statements/builder.py`): the fluent construction stage. Each call returns a new
-  immutable value and `build()` validates the clause sequence into a `Statement` or `UnionStatement`
-  (`statements/composition.py`), the AST a renderer accepts.
-- `Analysis` (`statements/analysis.py`): one validating walk over that AST. It records the visible names
-  at each point, whether each node pattern declares a name or refers to one, the syntax requirements and
-  the parameter occurrences, meaning each `$name` use. It emits no Cypher text.
-- `RenderingRules` (`render/rules.py`): the map from an AST class to its construct renderer.
-- `RenderingTraversal` (`render/traversal.py`): the post-order walk that composes each node through its
-  rule. It owns no Cypher templates.
-- `Renderer` and `ResolvedTarget` (`render/renderer.py`, `render/targets.py`): the entry point, and the
-  declared release, language and quoting option it renders for.
-- `Rendered` (`render/renderer.py`): the result: query text, a fresh parameters dictionary and a fresh
-  frozenset of unbound parameter names.
+Every concrete syntax node is a plain class with `__slots__`, an explicit constructor and a
+`_validate` method, built on the `AstNode`, `Clause`, `Expression` or `PatternElement` base.
+`AstNode` lets the constructor assign each field once and refuses every later assignment and
+deletion, so a node is immutable after construction. The fluent `Builder` is not a node;
+`as_draft()` produces the `QueryDraft` a nested body needs. A builder method returns a new
+builder, and `build()` finalises one. `Renderer.render` accepts a `Builder`, a `CompiledQuery`
+(`Statement` or `UnionStatement`) or a `UnionDraft`, so a caller may render a builder
+directly or keep the finalised form.
 
-## The render pipeline
+`build()` requires a complete query. The last clause must finalise the statement, which
+means `RETURN`, a write clause, or a `CALL` that exports no explicitly known name. Every
+name a `Variable` reads must be bound in the scope at that position, unless a bare raw
+projection marked the visible names unknown. A nested body that reads an import is therefore
+attached to its owner as a builder or a draft when that import is unavailable at the body's
+own root. The same rule makes an unbound name in a standalone
+`match(...).returning(...).build()` fail at build rather than at render.
 
-`Configuration` requires a declared release in `server_version` and validates the minimum release and
-language availability once. `Renderer.get` resolves it through `resolve_target` into an immutable
-`ResolvedTarget`. `Renderer.render` then performs these steps:
+## The build walk
 
-1. Finalise the input. A `StatementBuilder` runs `build()`. A `Statement` or `UnionStatement` is
-   already final and passes through.
-2. `analyse(finalised)` validates the complete tree in one walk and derives the visible names, which node
-   patterns declare a name and which refer to one, the syntax requirements and the parameter occurrences.
-   Analysis imports nothing under `render/` and produces no Cypher text. The same semantic rules run
-   during construction.
-3. `ResolvedTarget.check_requirements` checks the requirements against the declared release and any
-   pinned language. Failure stops the render before query text or containers are returned.
-4. A new `BindingCollector` (`render/bindings.py`) records every parameter occurrence. One bound
-   occurrence resolves unbound occurrences with the same name. Two different bindings for one name
-   raise `ConflictingParameterError`.
-5. A new `RenderingTraversal` renders the AST with the target's rules, the analysis and the
-   `always_escape_names` option. `effective_language` selects a language for the statement and
-   `language_prefix` turns it into a prefix, prepended once, outside union branches.
+Finalising a `Statement` creates a `WalkState` and a `CypherWriter`, then calls:
 
-Each call owns its analysis, traversal and collector, so a `Renderer` can be shared. Mutating a
-result's parameters dictionary does not alter the AST or a later result.
+```python
+self.build_cypher(Scope.root(), writer)
+```
 
-Validation is not exhaustive: scope and supported target rules are checked here, server-side semantics
-are not.
+`write_clauses` (`clauses/walk.py`) is the loop for a clause tuple. It creates a child
+writer, calls each clause's `build_cypher(scope, writer)`, writes one `Line` between
+clauses, wraps the result in a `Group`, and returns the final scope. Every nested body uses
+the same function through `statements/composition.py:build_body`, which also accepts a
+union.
 
-`shared_bindings()` concatenates the rule bindings of all construct families.
-`RenderingRules.from_bindings(shared_bindings())` rejects duplicate AST classes and creates the
-immutable rule set. One instance serves every target. Construct renderers do not select rules by
-release or language. Target differences are requirement checks and language prefixes, not alternate
-rule sets.
+```python
+def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+    body = CypherWriter(writer.state)
+    for index, clause in enumerate(clauses):
+        if index:
+            body.append(Line())
+        scope = clause.build_cypher(scope, body)
+    writer.append(Group(body.finish()))
+    return scope
+```
 
-Rule resolution, for both rendering and semantic rules, checks the exact AST class and then the nearest
-registered class in its method resolution order. A missing render rule raises
-`UnsupportedFeatureError`. A new syntax-bearing subclass therefore still needs an explicit rule if its
-rendering differs from that class.
+A clause contributes three things: text in the writer, bindings through the scope it
+returns, and requirements through `writer.state.require`. An expression writes its
+operands and resolves its names. No node is annotated, so one frozen tree can be rendered
+by several configurations. Each render walks it again.
 
-## How analysis handles a syntax object used in two places
+When the walk ends, `Statement` keeps three derived values:
 
-The same node object can be declared in one `MATCH` and reused with a different role in a `CREATE`.
-Object identity cannot tell those two uses apart, so analysis and traversal key their work by the
-occurrence instead: one appearance of a node, addressed by its `OccurrencePath` (`ast.py`), the tuple
-of child indices from the root that leads to it. Each pass derives the same path independently from each
-parent's child order, and the shared AST objects are never annotated with state from a render.
+- `requirements`: the `Requirement` values collected by `WalkState`, deduplicated by
+  capability and language, keeping the highest floor.
+- `parameters`: a fresh dictionary rebuilt from a `BindingSnapshot` on every access.
+- `unbound_parameters`: the names no occurrence in the walk bound.
 
-`NodePatternFacts` records whether one node pattern occurrence declares its name or refers to it.
-`Analysis.facts_for` returns the facts for the current path, or `NoFacts` for an ordinary occurrence.
-The cost is storage for occurrence metadata and two tree walks over the finalised AST: one analysis walk
-and one rendering walk.
+The layout tree itself is not kept. `Renderer.render` walks the clauses once more and
+renders the fragment that walk produces.
 
-## What a scope frame carries
+`UnionStatement` runs the same steps at finalisation. `UnionDraft` keeps the branches as
+syntax until `build()` is called.
 
-`ScopeFrame` (`statements/frames.py`) holds the visible names and node identities at one point in the
-clause sequence. Its scope restrictions are separate facts:
+## The lexical scope
 
-- `closed`: a projection boundary, or the imports of a called body, restricts references to the frame's
-  names.
-- `certified`: the surrounding context is complete. The render root certifies. A called body inherits
-  its enclosing certification and certifies when the call explicitly imports nothing. A `WITH`
-  boundary closes the frame without certifying it.
-- `reserved`: names no later clause in that frame may rebind. Imports populate it, and an inner `WITH`
-  does not discard those reservations.
+`Scope` is a frozen value with seven fields. It is not an AST node and it contributes no
+text. A clause reads the scope it receives and returns the one the next clause receives.
 
-`SemanticRules` (`statements/rules/base.py`) selects one semantic rule per construct family through the
-same method-resolution-order resolution as `RenderingRules`. Each rule validates its construct, advances
-the scope frame, records the facts for the occurrence it visits and starts each nested body from the
-names it imports. A called body is validated when attached to its enclosing statement and certified at
-render. Every `UNION` branch starts from the same imported names.
+| Field | Meaning |
+| --- | --- |
+| `names` | the names this position can read, in first-declaration order |
+| `masked` | names a structured read must reject here |
+| `reserved` | imported names a body may not rebind |
+| `carried` | names an owning filter may read beside the projected ones |
+| `groups` | names bound to a list by a quantified pattern |
+| `outer` | names a nested position may rebind only as a whole |
+| `unknown` | later reads are not checked, because a raw item supplies names this build cannot list |
 
-`SemanticRule.expression_scope` returns the frame that expressions inside one clause read against. The
-default is the frame in front of the clause. `MATCH` and `OPTIONAL MATCH` return the frame after their
-patterns, a `WITH` filter returns the frame its own projection allows, and a procedure call's filter
-returns the frame after its yields. A `RETURN` item keeps the frame in front of the clause, because a
-projection item cannot read the alias it introduces.
+`Scope.resolve` is the only name check:
 
-An `EXISTS` subquery expression seeds its body from that frame. The body reads every enclosing name
-without imports, so the seed carries the names, the node identities and the certification, and reserves
-nothing: a body pattern that re-declares an enclosing name is the correlated query Cypher accepts, not a
-rebinding. The cost is that shadowing, a body `WITH` binding an enclosing name to a new value, is not
-detected. An `EXISTS` under a first-position `WITH` filter inherits the open-frame tolerance unless the
-`WITH` restricts its rows: the hook reads the frame in front of the `WITH`, which a `MATCH` does not
-close, so an ordinary `WITH` leaves the seed unknown and references inside the body are tolerated. A
-`DISTINCT` or aggregating `WITH` still yields knowable names, because its modifier scope needs no
-incoming frame, and the body is name-checked against them.
+- A masked name is rejected.
+- A name in `names` or `carried` is accepted.
+- An `unknown` scope accepts every name after the mask check.
+- Any other name is rejected with `Name 'x' is not bound at this position.`
 
-A nested union is checked through `SemanticRule.check_union` by the rule of the construct that holds it,
-so the same `UnionStatement` is valid where its output is discarded and invalid where it is not.
-`UnionStatement` construction enforces the all-or-none shape: every branch ends in `RETURN`, or none
-does. The default `check_union` keeps the column comparison and rejects a union without `RETURN`, which
-the render root and `CALL` bodies require. An `EXISTS` body needs `RETURN` in every branch or in none.
+A write pattern's declaration state is the `WriteContext` on the writer, not a scope
+field: it records which endpoints the current write clause has already written.
 
-## How grouping and quoting work
+The deriving methods are small and each states one rule:
 
-`grouped` (`render/expressions.py`) reads `Expression.precedence` and the parent precedence to decide
-whether a child fragment needs parentheses. It can also close an equal-precedence child where
-associativity requires it.
+- `with_bound` merges names, keeping the first declaration's position.
+- `declare` binds a name, so an element may read a name its own pattern declares. It
+  rejects a masked name and a reserved name that no earlier clause bound.
+- `closed` keeps the projected names and the `outer` names this position still owes. A
+  projection ends a query part through this method.
+- `correlated` copies every visible name into `outer` for a subquery expression, so a
+  nested body can read the enclosing names without an import clause.
+- `with_groups` and `with_singletons` switch a name between a list binding and an element
+  binding inside the repetition that binds it.
+- `with_carried`, `with_masked` and `with_locals` derive the narrower positions a filter,
+  a distinct projection and a comprehension body need.
 
-Identifiers are quoted structurally from syntax values: backticks where the identifier requires them,
-or every identifier with `always_escape_names=True`. This is not textual search and replacement.
+What a child may read is exactly what its parent hands it. `MATCH` collects its pattern
+names first through `GraphPattern._declared_bindings`, declares them, and then writes its
+elements. A write pattern declares the names that are not already visible and treats the
+rest as references. A `CALL` body receives a seed built from its imports, with those names
+reserved. A subquery expression body receives `scope.correlated()`. Each union branch
+receives the same incoming scope. A child never walks upwards to discover a name.
 
-`RawExpression` is different. Its text is trusted and is returned unchanged, without escaping or
-validation. Raw text can bypass the structural rules and can contain syntax the library does not model.
-It is not a parser or security boundary.
+## Fragments and layout
+
+A `CypherFragment` is text with break opportunities, not a finished string. The node types
+are:
+
+| Type | Writes |
+| --- | --- |
+| `Text` | literal query text |
+| `Name` | one identifier, quoted at render time |
+| `LiteralValue` | one frozen literal, rendered at render time |
+| `Concatenation` | its parts in order with no separator |
+| `Line` | one space flat, a line break in pretty output |
+| `Break` | nothing flat, a line break in pretty output |
+| `Indented` | its child one level deeper |
+| `Group` | its child kept flat while it fits the remaining width |
+
+`CypherWriter` accumulates fragments for one node. `child()` shares the `WalkState` and, when
+the clause has one, the write context. `expression()` shares only the `WalkState`, because an
+expression cannot write a graph pattern. `finish()` returns the accumulated fragment.
+
+`CypherFragment.render(pretty, always_escape_names)` applies the target. Compact output
+prints every `Line` as a space and every `Break` as nothing. Pretty output starts in break
+mode, prints each `Line` or `Break` as a newline plus `INDENT_WIDTH` spaces per level, and
+lets a `Group` stay flat while `_fits` says the group and the rest of the line stay within
+`WIDTH`.
+
+Both constants are in `fragment.py`: `WIDTH` is 120 columns and `INDENT_WIDTH` is 2.
+
+Indentation is relative, not absolute. `Indented` adds one level to whatever nesting the
+fragment already has, and a newline writes `indent * INDENT_WIDTH` spaces, where `indent`
+is that nesting level. The fit test is separate: it measures the remaining columns from the
+column where the group starts, not from the line start. The two consequences a contributor
+must expect:
+
+- Pretty output is fit-first. A group stays flat while it fits the remaining width, so a
+  short statement or a short nested body stays inline. A single token longer than the width
+  is not broken.
+- A group that overflows breaks only its own `Line` and `Break` fragments. Its parent's
+  indentation is unchanged, so a nested body is indented relative to its nesting level, not
+  to an absolute column.
+
+`always_escape_names` is applied when a `Name` or `LiteralValue` becomes text, so one
+fragment serves every configuration. Identifier quoting is structural: `literals.py`
+decides from the name's characters and the `always_escape_names` flag, never by textual
+search and replacement.
+
+## The validation boundary
+
+The walk checks what the syntax states and what the current scope can prove:
+
+- Clause order: `RETURN` last and only once, no clause after it.
+- The final clause: `RETURN`, a write clause, or a `CALL` that exports no explicitly known
+  name.
+- Shape rules that belong to a node: a non-empty pattern or projection, a supported
+  operator, exactly one writable relationship type, a directed `CREATE` relationship, no
+  quantified pattern in a write clause, `OF ... ROWS` only with `IN TRANSACTIONS`.
+- Name visibility through `Scope.resolve`, including a reserved import that a body tries
+  to rebind and a group name used as an element.
+- Parameter conflicts: one name with two different bindings.
+- `UNION` draft shape: at least two branches, every branch holds clauses, and all branches
+  end in `RETURN` or none do.
+- Nested bodies: a `CALL` body ends in `RETURN`, a write clause, or a `CALL` that exports
+  nothing. `COLLECT` takes a `RETURN` with exactly one projection expression, which is not
+  a guarantee that the body yields one column.
+- `YIELD` items bind distinct names, and none of them repeats a name the outer query holds.
+- Target floors: every `Requirement` the walk recorded is checked against the declared
+  release and language.
+
+The following are deliberately left to Neo4j, because the library holds no catalogue, no
+data and no server connection:
+
+- Whether a write endpoint that names an already bound pattern is legal. The reference
+  occurrence renders as the bare name and sends no labels or property map, while a
+  declaration renders its own labels and map. There is no second declaration for the server
+  to compare, so the check is on the text it receives.
+- Column agreement across `UNION` branches, by count and by name.
+- The output columns a procedure produces, and therefore whether a `YIELD` item names a
+  real column.
+- Whether a grouping key and the projected aggregates form a legal `GROUP BY`, and which
+  alias a grouping expression may read.
+- Whether a read pattern or a property value makes sense for the graph: node versus path,
+  label existence, property types and the `IN TRANSACTIONS` row count.
+- `MERGE` identity and creation semantics, including an undirected relationship.
+
+A rendering test proves text, not acceptance. The audit in
+[Testing the package](testing.md) sends the text to `EXPLAIN` when acceptance matters.
+
+## Syntax inspection
+
+`AstNode.children` is a property that returns a node's children in the order the node
+writes them. Each node that holds children overrides the property and returns them itself;
+a leaf inherits an empty tuple. `MatchClause` returns its patterns and then its filter.
+`RelationshipPattern` returns the start node once and then each relationship, and
+`Relationship` returns its type, properties, quantifier and reached node.
+
+The property supports callers that need to inspect a tree. The build walk does not consult
+it: each node writes its own children.
+
+## Target policy
+
+`WalkState.require` records a capability with a release floor and, where the syntax needs a
+language, a language pin. `Renderer` checks every recorded requirement against the
+declared release. The floors in the source are:
+
+| Capability | Minimum language | Minimum release |
+| --- | --- | --- |
+| `IN TRANSACTIONS` | none | 4.4 |
+| `OPTIONAL CALL` | none | 5.24 |
+| `DYNAMIC PROPERTY WRITES` | none | 5.24 |
+| `DYNAMIC LABELS` | none | 5.26 |
+| `DYNAMIC LABEL PREDICATES` | Cypher 25 | 2025.07 |
+| `GROUP BY` | Cypher 25 | 2026.07 |
+| `IS LABELED` | Cypher 25 | 2026.04 |
+
+`DYNAMIC LABELS` covers a node label, a relationship type and a `SET` or `REMOVE` label
+write. A dynamic term in the colon-form predicate is Cypher 25 only from 2025.07, and a
+dynamic property write keeps its own 5.24 floor.
+
+- `Language.AUTO` returns the language a requirement pins, or no prefix when none pins one.
+- A pinned language must match every pinned requirement. A mismatch is refused.
+- `Language.NONE` suppresses the prefix but not the release floors. The application then
+  owns the risk that the database default cannot parse the text.
+- `CYPHER 25` requires Neo4j 2025.06 and is checked when `Configuration` is built.
+  `CYPHER 5` arrived in 5.21, below the 5.26 minimum, so every supported target accepts it.
 
 ## How to add a construct
 
-1. Define the syntax-bearing AST class and its construction API under `clauses/` or `expressions/`.
-2. Write a `SemanticRule` in the matching module under `statements/rules/` and register it in
-   `shared_rules()`. Record analysis facts or a `SyntaxRequirement` there when the occurrence needs
-   scope information or has a target restriction. Declare the construct as the rule's type parameter,
-   `SemanticRule[MyClause]`, and annotate each hook with that construct, so the narrowed signature
-   matches the declaration without an override suppression.
-   - An expression that binds names for its own subtree declares them through `AstNode.local_names`.
-   - A construct that rebinds names checks `reserved_name_conflict` and raises through
-     `reject_reserved_redeclaration`.
-   - The clause-order policy is one call to `require_appendable`, `require_read_position` or
-     `require_update_position`, and one dispatch entry in `_validate_statement_clauses`.
-3. Add a typed construct renderer and a `RuleBinding` through `bind` to the appropriate shared render
-   bindings.
-4. Put construction-decidable order and shape checks in `statements/validation.py`. Scope checks belong
-   in the semantic rule.
+1. Define the syntax node under `clauses/`, `expressions/` or `patterns/`, with a
+   `build_cypher(scope, writer)` that writes its text and returns the scope it leaves.
+2. Coerce its inputs at construction and reject what the grammar forbids with `DslError`.
+   State the remedy in the message.
+3. Export the node and its factory from `cypher_dsl/__init__.py` and `cypher_dsl/api.py`,
+   then add the name to `__all__` in both.
+4. Record a `writer.state.require` when the syntax needs a release or language floor.
+5. Derive the next scope in the clause or pattern that owns the construct. A nested body
+   takes the seed its owner builds, never a scope of its own.
+6. Add a docstring that states what the caller writes, what comes back and the limit the
+   signature hides. Add a test that asserts the complete rendered text and the parameter
+   containers.
+7. Update the user page that documents the construct, and `docs/support.rst` when the
+   cheat-sheet coverage changes.
 
-## How to add a capability
+## Grouping, quoting and raw text
 
-Add its identity to `features.Capability`, its release and language floors to `render.capabilities`,
-and requirements to the analysis of the affected syntax. `render.targets` applies those decisions to
-analysis requirements. Verify the floors against the Neo4j manual and test each boundary. The library
-does not discover support from a server.
+`write_operand` (`expressions/base.py`) reads `Expression.precedence` and the parent
+precedence to decide whether an operand needs parentheses. `Precedence` is an `IntEnum`
+from `OR` to `ATOM`, so the comparison is numeric.
 
-## Where capability identity ends and release policy begins
+Identifiers are quoted from syntax values. `Name` and `LiteralValue` defer quoting to
+`CypherFragment.render`, which applies `literals.py`. Every identifier is backticked only
+when it needs one, or when `always_escape_names=True`.
 
-`features.Capability` names syntax families independently of a release. It does not say that a public
-builder exists or that a server supports the family. `render.capabilities` owns one floor table. Floors
-below the 5.26 minimum are satisfied by every supported target and record the release that introduced
-the syntax family:
-
-| Capability                | Minimum language | Minimum release |
-|---------------------------|------------------|-----------------|
-| `SCOPE_CLAUSES`           | none             | 5.23            |
-| `OPTIONAL_CALL`           | none             | 5.24            |
-| `IN_TRANSACTIONS`         | none             | 4.4             |
-| `DYNAMIC_PROPERTY_WRITES` | none             | 5.24            |
-| `DYNAMIC_LABELS`          | none             | 5.26            |
-| `VECTOR_SEARCH`           | Cypher 25        | 2026.01         |
-| `FULLTEXT_SEARCH`         | Cypher 25        | 2026.09         |
-| `IS_LABELED`              | Cypher 25        | 2026.04         |
-
-The dynamic label floor groups node-pattern label and relationship-type syntax (5.26) with `SET` and
-`REMOVE` label writes (5.24).
-
-- `check_requirements` refuses a capability below its release floor. A pinned language must also meet
-  the language floor.
-- `effective_language` returns the pinned language, or selects the highest required language under
-  `Language.AUTO`. Without a language requirement, automatic selection adds no prefix.
-- `Language.NONE` suppresses the prefix but not release-floor checks. The application then owns the
-  risk that the database default cannot parse the query text.
-- Language availability is separate from the floors. `CYPHER 25` requires Neo4j 2025.06 and is checked
-  when the configuration is built. `CYPHER 5` arrived in 5.21, below the 5.26 minimum, so every
-  supported target accepts that prefix and no floor enforces it.
+`RawExpression` is different. Its text is trusted and returned unchanged, without escaping
+or validation. Raw text can bypass the structural rules and can contain syntax the library
+does not model. It is not a parser or a security boundary.

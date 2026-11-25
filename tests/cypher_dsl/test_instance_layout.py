@@ -1,11 +1,11 @@
 """
 Instance layout of every class the package defines.
 
-The package keeps instances free of a per-instance dictionary: dataclasses declare
-``slots=True`` and plain classes declare ``__slots__`` by hand. The check is behavioural,
-so a base class that restores a dictionary for its subclasses is caught through the
-subclasses that inherit it. Instances are allocated with ``object.__new__`` so that a
-class-specific ``__new__`` cannot decide the outcome.
+The package keeps instances free of a per-instance dictionary: every class declares
+``__slots__`` by hand or through ``slots=True``. The check is behavioural, so a base class
+that restores a dictionary for its subclasses is caught through the subclasses that inherit
+it. Instances are allocated with ``object.__new__`` so that a class-specific ``__new__``
+cannot decide the outcome.
 """
 
 from __future__ import annotations
@@ -13,13 +13,12 @@ from __future__ import annotations
 import importlib
 import inspect
 import pkgutil
-from dataclasses import is_dataclass
 from enum import Enum
-from weakref import ref
 
 import pytest
 
 import cypher_dsl
+from cypher_dsl.ast import AstNode
 
 
 def _package_classes() -> set[type]:
@@ -63,14 +62,39 @@ def test_instances_carry_no_dictionary(cls: type) -> None:
     assert not hasattr(object.__new__(cls), "__dict__")
 
 
-_WEAKREFERENCE_CLASSES = [cls for cls in _LAYOUT_CLASSES if is_dataclass(cls)]
+@pytest.mark.parametrize("cls", _LAYOUT_CLASSES, ids=lambda cls: f"{cls.__module__}.{cls.__qualname__}")
+def test_declared_slots_follow_the_field_order(cls: type) -> None:
+    """A reader sees one order: the fields as declared, then the slots in the same order."""
+    slots = cls.__dict__.get("__slots__", ())
+    if isinstance(slots, str):
+        slots = (slots,)
+    annotations = inspect.get_annotations(cls)
+    fields = [
+        name
+        for name, annotation in annotations.items()
+        if not name.startswith("__") and "ClassVar" not in str(annotation)
+    ]
+    if not slots or not fields:
+        return
+    assert list(slots) == [name for name in fields if name in slots]
 
 
-@pytest.mark.parametrize("cls", _WEAKREFERENCE_CLASSES, ids=lambda cls: f"{cls.__module__}.{cls.__qualname__}")
-def test_instances_accept_a_weak_reference(cls: type) -> None:
-    """An instance can be the target of a weak reference."""
-    instance = object.__new__(cls)
-    assert ref(instance)() is instance
+_NODE_CLASSES = [cls for cls in _LAYOUT_CLASSES if cls is not AstNode and issubclass(cls, AstNode)]
+
+
+@pytest.mark.parametrize("cls", _NODE_CLASSES, ids=lambda cls: f"{cls.__module__}.{cls.__qualname__}")
+def test_a_node_with_fields_has_its_own_repr(cls: type) -> None:
+    """A fieldless leaf may print its class name; a node with fields must show them."""
+    annotations = inspect.get_annotations(cls)
+    fields = [
+        name
+        for name, annotation in annotations.items()
+        if not name.startswith("__") and "ClassVar" not in str(annotation)
+    ]
+    if not fields:
+        return
+    owner = next(base for base in cls.__mro__ if "__repr__" in base.__dict__)
+    assert owner is not AstNode
 
 
 def test_package_classes_include_root_definitions(monkeypatch: pytest.MonkeyPatch) -> None:

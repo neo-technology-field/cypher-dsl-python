@@ -1,24 +1,26 @@
-"""
-Relationships and the chains they form.
-
-A single relationship keeps both of its endpoint nodes, so a chain can prove that adjacent
-relationships meet at the same node instead of silently producing a path that reads as two.
-Chains are built by extending from the current endpoint, which is why a chain never needs to
-copy or rename an endpoint.
-"""
+"""Relationships and the chains they form."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
 from enum import Enum
+from typing import TYPE_CHECKING
 
-from cypher_dsl.ast import AstNode, _require_tuple
+from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError, EmptyPatternError
 from cypher_dsl.expressions.base import Expression, ExpressionInput, NamedExpression
+from cypher_dsl.expressions.labels import ColonConjunction, LabelExpression, LabelName
 from cypher_dsl.expressions.values import SymbolicName, Variable, validate_name
-from cypher_dsl.patterns.labels import ColonConjunction, LabelExpression, LabelName
-from cypher_dsl.patterns.nodes import NodePattern, PatternElement, PatternProperties, coerce_pattern_properties
+from cypher_dsl.fragment import Break, Group
+from cypher_dsl.patterns.detail import PatternDetail
+from cypher_dsl.patterns.nodes import NodePattern, PatternElement
+from cypher_dsl.patterns.properties import PatternPropertySlot, coerce_pattern_properties
+
+if TYPE_CHECKING:
+    from cypher_dsl.expressions.operators import Condition
+    from cypher_dsl.fragment import CypherWriter
+    from cypher_dsl.patterns.quantified import QuantifiedPathPattern, Quantifier
+    from cypher_dsl.scope import Scope
 
 
 class RelationshipDirection(Enum):
@@ -29,112 +31,133 @@ class RelationshipDirection(Enum):
     UNDIRECTED = "undirected"
 
 
-def _require_single_type(expression: LabelExpression) -> None:
-    """
-    Reject a type expression that joins labels with a colon anywhere in its tree.
-
-    A relationship carries exactly one relationship type. A colon conjunction is the plain-label
-    form that ``with_labels`` writes, which no position in a relationship's type expression can
-    hold; a disjunction of names is the supported way to state the types a relationship may
-    match.
-
-    Args:
-        expression: Type expression to inspect, including every nested term.
-
-    Raises:
-        DslError: If any term in the expression is a ColonConjunction.
-    """
-    if isinstance(expression, ColonConjunction):
-        raise DslError("A relationship has exactly one type. Write a union as label('A') | label('B').")
-    for child in expression.children():
-        if isinstance(child, LabelExpression):
-            _require_single_type(child)
+_DIRECTION_MARKS = {
+    RelationshipDirection.OUTGOING: ("-", "->"),
+    RelationshipDirection.INCOMING: ("<-", "-"),
+    RelationshipDirection.UNDIRECTED: ("-", "-"),
+}
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
+def require_plain_chain(chain: RelationshipPattern, message: str) -> None:
+    """Reject a chain that holds a quantified relationship."""
+    if any(relationship.quantifier is not None for relationship in chain.relationships):
+        raise DslError(message)
+
+
 class Relationship(AstNode):
-    """
-    One relationship between two nodes.
+    """One relationship between two node patterns.
 
-    The left node is held for chain validation only and is deliberately not a rendered
-    child: the element that owns the relationship renders every node exactly once. A
-    relationship on its own is not a ``MATCH`` element, because a pattern always needs both ends.
-
-    Attributes:
-        left: Node the relationship starts from.
-        right: Node the relationship reaches.
-        direction: Arrow direction as written between the endpoints.
-        type_expression: Relationship type predicate, or ``None`` for an untyped relationship.
-        variable: Variable that binds the relationship, or ``None`` when anonymous.
-        properties: Explicit property map, whole-map expression, or ``None``.
+    Renders the arrow and the right node; the left node is written by the chain that owns this relationship.
     """
 
     left: NodePattern
     right: NodePattern
     direction: RelationshipDirection
-    type_expression: LabelExpression | None = None
-    variable: SymbolicName | None = None
-    properties: PatternProperties | Expression | None = None
+    type_expression: LabelExpression | None
+    variable: SymbolicName | None
+    properties: PatternPropertySlot | None
+    quantifier: Quantifier | None
 
-    def __post_init__(self) -> None:
-        """
-        Reject an impossible relationship or a type expression a relationship cannot carry.
+    __slots__ = ("left", "right", "direction", "type_expression", "variable", "properties", "quantifier")
 
-        Raises:
-            DslError: If an endpoint is not a node pattern, the direction is not a
-                direction value, the type expression is not a label expression, or the type
-                expression contains a colon conjunction.
-            InvalidIdentifierError: If a name fails validation.
-        """
+    def __init__(
+        self,
+        left: NodePattern,
+        right: NodePattern,
+        direction: RelationshipDirection,
+        type_expression: LabelExpression | None = None,
+        variable: SymbolicName | None = None,
+        properties: PatternPropertySlot | None = None,
+        quantifier: Quantifier | None = None,
+    ) -> None:
+        self.left = left
+        self.right = right
+        self.direction = direction
+        self.type_expression = type_expression
+        self.variable = variable
+        self.properties = properties
+        self.quantifier = quantifier
+        self._validate()
+
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__name__}(left={self.left!r}, right={self.right!r}, direction={self.direction!r}, "
+            f"type_expression={self.type_expression!r}, variable={self.variable!r}, "
+            f"properties={self.properties!r}, quantifier={self.quantifier!r})"
+        )
+
+    def _validate(self) -> None:
         if not isinstance(self.left, NodePattern) or not isinstance(self.right, NodePattern):
             raise DslError("A relationship connects two node patterns.")
         if not isinstance(self.direction, RelationshipDirection):
             raise DslError(f"{self.direction!r} is not a relationship direction.")
-        if self.type_expression is not None:
-            if not isinstance(self.type_expression, LabelExpression):
-                raise DslError(
-                    f"A relationship type must be a label expression, not {type(self.type_expression).__name__}."
-                )
-            _require_single_type(self.type_expression)
+        if self.type_expression is not None and not isinstance(self.type_expression, LabelExpression):
+            raise DslError(
+                f"A relationship type must be a label expression, not {type(self.type_expression).__name__}."
+            )
+        if isinstance(self.type_expression, ColonConjunction):
+            raise DslError(
+                "A relationship type is one name or a $() term, not a colon list. "
+                "A colon list belongs only to a whole node label."
+            )
+        if self.quantifier is not None:
+            from cypher_dsl.patterns.quantified import Quantifier
+
+            if not isinstance(self.quantifier, Quantifier):
+                raise DslError(f"A relationship quantifier must be a Quantifier, not {type(self.quantifier).__name__}.")
         if self.variable is not None:
             validate_name(self.variable.value)
 
+    @property
     def children(self) -> tuple[AstNode, ...]:
-        """Expose the type expression, property map and reached node in rendered order."""
-        children: list[AstNode] = []
-        if self.type_expression is not None:
-            children.append(self.type_expression)
-        if self.properties is not None:
-            children.append(self.properties)
-        children.append(self.right)
-        return tuple(children)
+        """Return the type expression, the properties, the quantifier and the reached node, in render order."""
+        present = (self.type_expression, self.properties, self.quantifier, self.right)
+        return tuple(child for child in present if child is not None)
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        left_mark, right_mark = _DIRECTION_MARKS[self.direction]
+        inner = writer.child()
+        inner.text(left_mark)
+        details = PatternDetail(self.variable, self.type_expression, self.properties)
+        if not details.empty:
+            brackets = inner.child()
+            brackets.text("[")
+            details.build_cypher(scope, brackets)
+            brackets.text("]")
+            inner.append(brackets.finish())
+        inner.text(right_mark)
+        if self.quantifier is not None:
+            inner.text(self.quantifier.source_text())
+        self.right.build_cypher(scope, inner)
+        writer.append(inner.finish())
+        return scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class RelationshipPattern(PatternElement, NamedExpression):
-    """
-    A chain of one or more relationships.
+    """A chain of one or more relationships, each starting where the previous one ended.
 
-    The chain is the grammar element: ``MATCH`` accepts a chain, not a bare relationship. Every
-    relationship after the first must start at the node the previous relationship reached, so a
-    chain cannot describe two different nodes with one name.
-
-    Attributes:
-        relationships: Relationships in traversal order.
+    Adjacent relationships must meet at the same node object, so build a chain by extending
+    its endpoint. `as_expression` returns the last relationship's variable and rejects an
+    anonymous chain. A quantified relationship in the chain binds a list, not a single
+    relationship.
     """
 
     relationships: tuple[Relationship, ...]
 
-    def __post_init__(self) -> None:
-        """
-        Reject an empty chain, a non-relationship element or a broken endpoint sequence.
+    __slots__ = ("relationships",)
 
-        Raises:
-            EmptyPatternError: If the chain has no relationships.
-            DslError: If an element is not a relationship, or adjacent relationships do not meet
-                at the same node pattern object.
-        """
-        _require_tuple(self.relationships, "Relationship pattern list")
+    def __init__(self, relationships: tuple[Relationship, ...]) -> None:
+        self.relationships = relationships
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(relationships={self.relationships!r})"
+
+    def _validate(self) -> None:
+        if not isinstance(self.relationships, tuple):
+            raise DslError(
+                f"A relationship pattern holds a tuple of relationships, not {type(self.relationships).__name__}."
+            )
         if not self.relationships:
             raise EmptyPatternError("A relationship pattern needs at least one relationship.")
         for relationship in self.relationships:
@@ -155,6 +178,11 @@ class RelationshipPattern(PatternElement, NamedExpression):
         return self.relationships[0].left
 
     @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the start node once, then each relationship in the chain."""
+        return (self.start, *self.relationships)
+
+    @property
     def endpoint(self) -> NodePattern:
         """Return the node the chain currently reaches."""
         return self.relationships[-1].right
@@ -164,34 +192,36 @@ class RelationshipPattern(PatternElement, NamedExpression):
         """Return the direction of the last relationship."""
         return self.relationships[-1].direction
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the start node and the relationships in rendered order."""
-        return (self.start, *self.relationships)
-
     def nodes(self) -> tuple[NodePattern, ...]:
         """Return every node in the chain, start first and then each reached node."""
         return (self.start, *(relationship.right for relationship in self.relationships))
 
-    def property_maps(self) -> tuple[PatternProperties | Expression, ...]:
-        """Return every node and relationship property map in the chain."""
-        maps: list[PatternProperties | Expression] = [
-            properties for properties in (node.properties for node in self.nodes()) if properties is not None
-        ]
-        maps.extend(
-            relationship.properties for relationship in self.relationships if relationship.properties is not None
+    def single_bindings(self) -> tuple[str, ...]:
+        """Return the node names and the names of unquantified relationships."""
+        return _bound_names(
+            self.nodes(),
+            (relationship for relationship in self.relationships if relationship.quantifier is None),
         )
-        return tuple(maps)
+
+    def group_bindings(self) -> tuple[str, ...]:
+        """Return the names of the quantified relationships in the chain."""
+        return _bound_names(
+            (),
+            (relationship for relationship in self.relationships if relationship.quantifier is not None),
+        )
+
+    def minimum_elements(self) -> int:
+        """Return one, because a chain matches at least one relationship."""
+        return 1
+
+    def declared_names(self) -> tuple[str, ...]:
+        return (*self.single_bindings(), *self.group_bindings())
+
+    def group_names(self) -> tuple[str, ...]:
+        return self.group_bindings()
 
     def as_expression(self) -> Expression:
-        """
-        Return the variable that represents the chain's last relationship.
-
-        Returns:
-            A variable reference, never the relationship type or its properties.
-
-        Raises:
-            DslError: If the last relationship is anonymous.
-        """
+        """Return the variable that represents the chain's last relationship."""
         variable = self.relationships[-1].variable
         if variable is None:
             raise DslError(
@@ -200,19 +230,7 @@ class RelationshipPattern(PatternElement, NamedExpression):
             )
         return Variable(variable)
 
-    def __getitem__(self, key: str | int | Expression) -> Expression:
-        """
-        Read a property of the chain's last relationship.
-
-        Args:
-            key: Property name, integer index or expression key.
-
-        Returns:
-            A property or subscript expression on the relationship variable.
-
-        Raises:
-            DslError: If the last relationship is anonymous.
-        """
+    def __getitem__(self, key: str) -> Expression:
         return self.as_expression()[key]
 
     def relationship_to(
@@ -220,57 +238,49 @@ class RelationshipPattern(PatternElement, NamedExpression):
         target: NodePattern,
         relationship_type: str | LabelExpression | None = None,
         name: str | None = None,
-        properties: Mapping[str, ExpressionInput] | Expression | None = None,
+        properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
+        quantifier: Quantifier | None = None,
     ) -> RelationshipPattern:
-        """
-        Extend the chain with an outgoing relationship from its current endpoint.
-
-        Returns:
-            A new chain whose last relationship reaches ``target``.
-
-        Raises:
-            DslError: If ``target`` is not a node pattern.
-            InvalidIdentifierError: If a name fails validation.
-        """
-        return self._extend(target, RelationshipDirection.OUTGOING, relationship_type, name, properties)
+        """Extend the chain with an outgoing relationship from its current endpoint."""
+        return self._extend(target, RelationshipDirection.OUTGOING, relationship_type, name, properties, quantifier)
 
     def relationship_from(
         self,
         target: NodePattern,
         relationship_type: str | LabelExpression | None = None,
         name: str | None = None,
-        properties: Mapping[str, ExpressionInput] | Expression | None = None,
+        properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
+        quantifier: Quantifier | None = None,
     ) -> RelationshipPattern:
-        """
-        Extend the chain with an incoming relationship from ``target``.
-
-        Returns:
-            A new chain whose last relationship is reached from ``target``.
-
-        Raises:
-            DslError: If ``target`` is not a node pattern.
-            InvalidIdentifierError: If a name fails validation.
-        """
-        return self._extend(target, RelationshipDirection.INCOMING, relationship_type, name, properties)
+        """Extend the chain with an incoming relationship from ``target``."""
+        return self._extend(target, RelationshipDirection.INCOMING, relationship_type, name, properties, quantifier)
 
     def relationship_with(
         self,
         target: NodePattern,
         relationship_type: str | LabelExpression | None = None,
         name: str | None = None,
-        properties: Mapping[str, ExpressionInput] | Expression | None = None,
+        properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
+        quantifier: Quantifier | None = None,
     ) -> RelationshipPattern:
-        """
-        Extend the chain with an undirected relationship to ``target``.
+        """Extend the chain with an undirected relationship to ``target``."""
+        return self._extend(target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties, quantifier)
 
-        Returns:
-            A new chain whose last relationship is undirected.
+    def quantified(self, quantifier: Quantifier, where: Condition | None = None) -> QuantifiedPathPattern:
+        """Wrap the chain in a quantified path pattern."""
+        from cypher_dsl.patterns.quantified import QuantifiedPathPattern
 
-        Raises:
-            DslError: If ``target`` is not a node pattern.
-            InvalidIdentifierError: If a name fails validation.
-        """
-        return self._extend(target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties)
+        return QuantifiedPathPattern(self, quantifier, where)
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        chain_scope = scope.with_singletons(self.group_bindings())
+        inner = writer.child()
+        self.start.build_cypher(chain_scope, inner)
+        for relationship in self.relationships:
+            inner.append(Break())
+            relationship.build_cypher(chain_scope, inner)
+        writer.append(Group(inner.finish()))
+        return scope
 
     def _extend(
         self,
@@ -278,9 +288,10 @@ class RelationshipPattern(PatternElement, NamedExpression):
         direction: RelationshipDirection,
         relationship_type: str | LabelExpression | None,
         name: str | None,
-        properties: Mapping[str, ExpressionInput] | Expression | None,
+        properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None,
+        quantifier: Quantifier | None,
     ) -> RelationshipPattern:
-        relationship = _relationship(self.endpoint, target, direction, relationship_type, name, properties)
+        relationship = _relationship(self.endpoint, target, direction, relationship_type, name, properties, quantifier)
         return RelationshipPattern((*self.relationships, relationship))
 
 
@@ -290,39 +301,44 @@ def relationship_pattern(
     direction: RelationshipDirection,
     relationship_type: str | LabelExpression | None = None,
     name: str | None = None,
-    properties: Mapping[str, ExpressionInput] | Expression | None = None,
+    properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
+    quantifier: Quantifier | None = None,
 ) -> RelationshipPattern:
     """
     Build a single-relationship pattern between two node patterns.
 
-    The helper exists so that the three direction factories share one validation path
-    instead of each repeating the endpoint and name checks.
+    The function form of the ``relationship_to``, ``relationship_from`` and
+    ``relationship_with`` methods. ``direction`` decides the arrow, which those methods fix
+    for you, so this factory suits a direction that is data. ``relationship_type``,
+    ``name``, ``properties`` and ``quantifier`` mean the same as on those methods.
 
-    Args:
-        source: Node the relationship starts from, as written.
-        target: Node at the far end of the relationship.
-        direction: Arrow direction between the endpoints.
-        relationship_type: Relationship type or type expression to match, or ``None`` for an untyped relationship.
-        name: Optional variable that binds the relationship.
-        properties: Explicit property entries, whole-map expression, or ``None``.
-
-    Returns:
-        A single-relationship pattern that can be extended further.
-
-    Raises:
-        DslError: If an endpoint is not a node pattern.
-        InvalidIdentifierError: If a name fails validation.
+    Example:
+        >>> from cypher_dsl import Configuration, RelationshipDirection, match, name, node, relationship_pattern
+        >>> acted_in = relationship_pattern(
+        ...     node("Person", name="p"),
+        ...     node("Movie", name="m"),
+        ...     RelationshipDirection.OUTGOING,
+        ...     "ACTED_IN",
+        ...     name="r",
+        ... )
+        >>> match(acted_in).returning(name("p")).build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person)-[r:ACTED_IN]->(m:Movie) RETURN p'
     """
     if not isinstance(source, NodePattern):
         raise DslError(f"A relationship endpoint must be a node pattern, not {type(source).__name__}.")
     if not isinstance(target, NodePattern):
         raise DslError(f"A relationship endpoint must be a node pattern, not {type(target).__name__}.")
-    relationship = _relationship(source, target, direction, relationship_type, name, properties)
+    relationship = _relationship(source, target, direction, relationship_type, name, properties, quantifier)
     return RelationshipPattern((relationship,))
 
 
+def _bound_names(nodes: tuple[NodePattern, ...], relationships: Iterable[Relationship]) -> tuple[str, ...]:
+    names = [node.variable.value for node in nodes if node.variable is not None]
+    names.extend(relationship.variable.value for relationship in relationships if relationship.variable is not None)
+    return tuple(names)
+
+
 def _coerce_type_expression(relationship_type: str | LabelExpression | None) -> LabelExpression | None:
-    """Turn a factory argument into a type term, refusing anything a relationship cannot hold."""
     if relationship_type is None or isinstance(relationship_type, LabelExpression):
         return relationship_type
     if not isinstance(relationship_type, str):
@@ -338,7 +354,8 @@ def _relationship(
     direction: RelationshipDirection,
     relationship_type: str | LabelExpression | None,
     name: str | None,
-    properties: Mapping[str, ExpressionInput] | Expression | None,
+    properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None,
+    quantifier: Quantifier | None,
 ) -> Relationship:
     return Relationship(
         left=source,
@@ -347,6 +364,7 @@ def _relationship(
         type_expression=_coerce_type_expression(relationship_type),
         variable=None if name is None else SymbolicName(name),
         properties=coerce_pattern_properties(properties),
+        quantifier=quantifier,
     )
 
 
@@ -355,4 +373,5 @@ __all__ = [
     "RelationshipDirection",
     "RelationshipPattern",
     "relationship_pattern",
+    "require_plain_chain",
 ]

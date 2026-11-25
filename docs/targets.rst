@@ -1,28 +1,36 @@
 Choose a target
 ===============
 
+.. meta::
+   :description: Explains how to choose the Neo4j release a statement renders for and
+      control language selection, escaping and line breaks
+
 ``server_version`` is required. It declares the Neo4j release the rendered text will run
 on, and the declared release decides which syntax is accepted. The library never probes a
 server. Neo4j 5.26 LTS is the minimum supported release. Earlier 5.x releases and 4.x are
 unsupported.
 
-- Use a two- or three-component string, such as ``"5.26"`` or ``"2026.10.2"``.
-- Releases are compared numerically, so 5.26 is newer than 5.9. Patch components are retained.
+- Use a two- or three-component string, such as ``"5.26"`` or ``"2026.10.2"``. A
+  one-component or four-component spelling is refused, as is a leading ``v`` or a
+  hyphenated date. ``"2026.11.22"`` is accepted, because the components are numeric and
+  the library does not validate them as a calendar date.
+- Releases are compared numerically, so 5.26 is newer than 5.9. Patch components are
+  retained.
 - Missing, malformed or unsupported releases fail when ``Configuration`` is built.
 - Declaring a release does not verify the actual server or its database-default language.
 
 Let each statement select its language
 --------------------------------------
 
-``Language.AUTO`` is the default. It selects a prefix from the statement's syntax requirements,
-not from the newest language the declared server offers:
+``Language.AUTO`` is the default. It selects a prefix from the statement's syntax
+requirements, not from the newest language the declared server offers:
 
 - A statement with no language floor renders without a prefix.
 - A release-only requirement does not add a prefix.
 - A requirement with a Cypher 25 language floor selects ``CYPHER 25`` for that statement.
 
-The same renderer can therefore render an ordinary statement unprefixed and select a language
-for another statement. Selecting a language never bypasses a release floor.
+The same renderer can therefore render an ordinary statement unprefixed and select a
+language for another statement. Selecting a language never bypasses a release floor.
 
 .. code-block:: python
 
@@ -52,8 +60,8 @@ language explicit at the cost of restricting which syntax the statement can use.
     statement = match(person).returning(person)
     for language in (Language.CYPHER_5, Language.CYPHER_25):
         configuration = Configuration(
-        server_version="2026.10.2", language=language
-    )
+            server_version="2026.10.2", language=language
+        )
         print(Renderer.get(configuration).render(statement).cypher)
 
 .. code-block:: cypher
@@ -61,14 +69,14 @@ language explicit at the cost of restricting which syntax the statement can use.
     CYPHER 5 MATCH (p:Person) RETURN p
     CYPHER 25 MATCH (p:Person) RETURN p
 
-The prefixes also have minimum releases, separate from the syntax floors above:
+The prefixes were introduced in these releases, separate from the syntax floors above:
 
 .. list-table::
    :header-rows: 1
 
    * - Selection
      - Prefix
-     - Minimum Neo4j release
+     - Introduced in
    * - ``Language.CYPHER_5``
      - ``CYPHER 5``
      - 5.21
@@ -76,14 +84,14 @@ The prefixes also have minimum releases, separate from the syntax floors above:
      - ``CYPHER 25``
      - 2025.06
 
-- The `Cypher additions manual
-  <https://neo4j.com/docs/cypher-manual/current/deprecations-additions-removals-compatibility/#cypher-deprecations-additions-removals-2025.06>`_
+- The
+  `Cypher additions manual <https://neo4j.com/docs/cypher-manual/current/deprecations-additions-removals-compatibility/#cypher-deprecations-additions-removals-2025.06>`_
   states that selecting ``CYPHER 5`` was introduced in Neo4j 5.21, below the supported
   minimum, so every supported target accepts that prefix and no floor enforces it. The
-  `tagged 5.21 parser test
-  <https://github.com/neo4j/neo4j/blob/5.21/community/cypher/cypher/src/test/scala/org/neo4j/cypher/internal/PreParserTest.scala>`_
+  `tagged 5.21 parser test <https://github.com/neo4j/neo4j/blob/5.21/community/cypher/cypher/src/test/scala/org/neo4j/cypher/internal/PreParserTest.scala>`_
   accepts ``CYPHER 5 RETURN 42``.
-- The `Select Cypher version manual <https://neo4j.com/docs/cypher-manual/current/queries/select-version/>`_
+- The
+  `Select Cypher version manual <https://neo4j.com/docs/cypher-manual/current/queries/select-version/>`_
   requires Neo4j 2025.06 or later for ``CYPHER 25``. This is the one language floor the
   library enforces at construction. Its 2025.06 introduction does not date the older
   ``CYPHER 5`` prefix.
@@ -142,8 +150,11 @@ that use it expect the extra backticks.
 Render statements for reading
 -----------------------------
 
-``Configuration(pretty_print=True)`` renders a statement as multi-line text for a person
-to read, at a fixed width of 120 columns. The default renders one line, which stays
+``Configuration(pretty_print=True)`` permits layout breaks in the body of a statement. The
+layout keeps a group on one line while it fits the remaining 120 columns, so a short
+statement stays on one line. A single token longer than the width is not broken. In pretty
+output, a language prefix always sits on its own line, so ``RETURN 1`` is one line and the
+same statement with a ``CYPHER 25`` pin is two. The default renders one line, which stays
 cacheable and log-friendly.
 
 .. code-block:: python

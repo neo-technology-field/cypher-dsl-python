@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import FrozenInstanceError
 from datetime import date, datetime, time, timedelta
 
 import pytest
@@ -16,11 +15,10 @@ from cypher_dsl import (
     lit,
     name,
     param,
-    same_binding,
-    structurally_equal,
     thaw_value,
 )
 from cypher_dsl.errors import InvalidLiteralError
+from cypher_dsl.parameters import same_binding
 
 
 def test_lit_snapshots_mutable_input():
@@ -32,8 +30,10 @@ def test_lit_snapshots_mutable_input():
 
 def test_literal_value_cannot_be_replaced():
     value = lit([1, 2])
-    with pytest.raises(FrozenInstanceError):
+    with pytest.raises(AttributeError, match="read-only"):
         value.value = freeze_value([])
+    with pytest.raises(AttributeError, match="cannot be deleted"):
+        del value.value
 
 
 def test_thawed_containers_are_independent_objects():
@@ -177,13 +177,6 @@ def test_frozen_map_records_compare_symmetrically():
     assert populated != empty
     assert lit({"x": 1}).value != lit({"x": 1, "y": 2}).value
     assert lit({"x": 1, "y": 2}).value != lit({"x": 1}).value
-
-
-def test_structural_comparison_rejects_unequal_map_cardinality_in_both_orders():
-    assert not structurally_equal(lit({}), lit({"x": 1}))
-    assert not structurally_equal(lit({"x": 1}), lit({}))
-    assert not structurally_equal(lit({"x": 1}), lit({"x": 1, "y": 2}))
-    assert not structurally_equal(lit({"x": 1, "y": 2}), lit({"x": 1}))
 
 
 class _ExplosiveInt(int):

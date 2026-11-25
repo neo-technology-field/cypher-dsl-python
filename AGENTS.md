@@ -110,14 +110,22 @@ These rules come from repeated corrections, not taste.
 - Keep the pages current in the same change. A new or changed function, error, option,
   rendered form or limit updates the page that documents it, and the README example stays
   what the library actually renders. A page describing behaviour the library no longer has
-  is a defect, not a follow-up. `docs/llms.txt` is hand-written: update it when a page is
-  added, removed or changes purpose.
+  is a defect, not a follow-up. Every published page carries a
+  `.. meta:: :description:` block directly under its title; `llms.txt` shows that sentence
+  for the page, so the block changes with the page and a page without one is a defect.
+  Without it the description is the first paragraph cut at 100 characters. An unknown
+  `meta` node warning from the Markdown builder means the block is being dropped, and
+  `make docs` fails under `-W`. `make docs` also runs
+  `tools/check_agent_surfaces.py`, which fails on a broken link or a missing API anchor.
 - `docs/support.rst` is the public inventory of what is covered. A change that implements a
   cheat-sheet feature, adds a gap, or reclassifies one between Not yet and Not planned
-  updates that page in the same change. Its Python examples are executed by
-  `tests/cypher_dsl/test_support_page.py`, so a new supported entry needs a `python` block
-  and the output block beneath it; the output may be wrapped for reading, because line
-  breaks are not compared. The Logseq `Project/Cypher-DSL` Open and Not implementing
+  updates that page in the same change. `tests/cypher_dsl/test_docs_examples.py` executes
+  the examples on every `docs/*.rst` page and compares the printed output, so a new
+  supported entry needs a `python` block and the output block beneath it. The output may be
+  wrapped for reading, because line breaks are not compared. A block that needs a server is
+  marked `.. docs-test: needs-server` and is skipped. A block that states its own
+  expectations with assertions is marked `.. docs-test: asserts`, and its output is not
+  compared. The Logseq `Project/Cypher-DSL` Open and Not implementing
   lists mirror the page; a change that touches one touches both, and the Logseq lists are
   written when the user asks.
 - Give every concept one anchor, `.. _name:`, on the page that explains it. Explain it in

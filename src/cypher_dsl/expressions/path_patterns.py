@@ -1,48 +1,44 @@
-"""
-The path pattern expression.
-
-A relationship chain used as a boolean reads the enclosing scope: it references names
-earlier clauses bind and declares none of its own. That is the difference from
-``EXISTS``, whose body may bind its own names, and it is what keeps the expression
-valid only where Cypher expects a boolean.
-"""
+"""A relationship chain read as a boolean predicate."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.operators import Condition
 from cypher_dsl.patterns.nodes import NodePattern
-from cypher_dsl.patterns.relationships import RelationshipPattern
+from cypher_dsl.patterns.relationships import RelationshipPattern, require_plain_chain
+from cypher_dsl.patterns.writes import (
+    reject_dynamic_colon_list,
+    require_explicit_pattern_properties,
+)
+
+if TYPE_CHECKING:
+    from cypher_dsl.fragment import CypherWriter
+    from cypher_dsl.scope import Scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class PathPatternExpression(Condition):
-    """
-    Test whether a relationship chain matches at least once, as a boolean.
-
-    The value is a predicate, so the expression filters in ``WHERE`` and combines
-    with ``&``, ``|`` and ``~``. Every named node and relationship inside the chain
-    references a name an earlier clause binds; the expression declares no names of
-    its own, and a projection item is not a boolean position for it.
-
-    Attributes:
-        pattern: The relationship chain the expression tests.
-    """
+    """Test whether a relationship chain matches, reading names an earlier clause binds."""
 
     pattern: RelationshipPattern
 
-    def __post_init__(self) -> None:
-        """
-        Reject an input that is not a relationship chain.
+    __slots__ = ("pattern",)
 
-        Raises:
-            DslError: If the input is a node pattern, which is a label predicate in
-                parentheses rather than a path pattern, or any value that is not a
-                relationship chain.
-        """
+    def __init__(self, pattern: RelationshipPattern) -> None:
+        self.pattern = pattern
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(pattern={self.pattern!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the pattern."""
+        return (self.pattern,)
+
+    def _validate(self) -> None:
         if isinstance(self.pattern, NodePattern):
             raise DslError(
                 "A node pattern alone is not a path pattern expression. "
@@ -50,36 +46,50 @@ class PathPatternExpression(Condition):
             )
         if not isinstance(self.pattern, RelationshipPattern):
             raise DslError(f"A path pattern expression takes a relationship chain, not {type(self.pattern).__name__}.")
+        require_plain_chain(
+            self.pattern,
+            "A path pattern expression cannot hold a quantified relationship. "
+            "The boolean pattern grammar has no quantifier; put the quantified chain in a subquery instead.",
+        )
+        require_explicit_pattern_properties(self.pattern, "A path pattern")
+        reject_dynamic_colon_list(self.pattern, "A path pattern")
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the chain as the only child."""
-        return (self.pattern,)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        for node in self.pattern.nodes():
+            self._require_element_name(scope, node.variable.value if node.variable is not None else None)
+        for relationship in self.pattern.relationships:
+            self._require_element_name(
+                scope, relationship.variable.value if relationship.variable is not None else None
+            )
+        self.pattern.build_cypher(scope, writer)
+        return scope
 
-    def local_names(self) -> tuple[str, ...]:
-        """Return no names: every name inside the chain is a reference, not a binding."""
-        return ()
+    @staticmethod
+    def _require_element_name(scope: Scope, name: str | None) -> None:
+        if name is None:
+            return
+        scope.resolve(name)
+        if name in scope.groups:
+            raise DslError(
+                f"A path pattern expression cannot use group variable {name!r} as a node or relationship. "
+                "A group variable is a list."
+            )
 
 
 def path_pattern(pattern: RelationshipPattern) -> PathPatternExpression:
     """
     Build a relationship chain as a boolean predicate.
 
-    A path pattern expression is true when the chain matches at least once. It is the
-    concise counterpart of ``exists()``: the chain references names an earlier clause
-    binds and declares none of its own, and the expression is valid only where Cypher
-    expects a boolean, so a projection negates or combines it instead of returning it
-    bare.
+    Every named node and relationship must already be bound at the position of the
+    expression. The expression binds none of its own.
 
-    Args:
-        pattern: The relationship chain the expression tests.
-
-    Returns:
-        The path pattern expression.
-
-    Raises:
-        DslError: If the input is a node pattern, which is a label predicate in
-            parentheses rather than a path pattern, or any value that is not a
-            relationship chain.
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, path_pattern
+        >>> person = node("Person", name="p")
+        >>> knows = person.relationship_to(node("Person", name="q"), "KNOWS")
+        >>> statement = match(person, node("Person", name="q")).where(path_pattern(knows)).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person), (q:Person) WHERE (p:Person)-[:KNOWS]->(q:Person) RETURN p'
     """
     return PathPatternExpression(pattern)
 

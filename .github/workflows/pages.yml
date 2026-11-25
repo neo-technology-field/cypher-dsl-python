@@ -1,7 +1,19 @@
-# Build the documentation and publish it to GitHub Pages.
+# Build every documentation version and publish the assembled site to GitHub Pages.
 #
-# The build is the same Nox session the checks run, so a warning fails the deployment
-# instead of publishing a page the strict build rejects.
+# Main is the site root and every eligible release tag is a sibling directory. A
+# documentation fix goes live on a push to main, and an eligible release keeps a frozen copy
+# of the site it shipped.
+#
+# Deployment always runs in the default-branch workflow context, because the github-pages
+# environment accepts deployments from main only. A tag push cannot deploy directly: it
+# starts a workflow on the tag ref. The "Documentation tag signal" workflow reports the tag
+# with no permissions, and this workflow listens for its successful completion, checks out
+# main and deploys from there. The Release workflow pushes its tag with the built-in token,
+# which starts no workflow at all, so a successful Release from main is the second path.
+#
+# Each eligible tag supplies its own documentation code, which runs in the build job. Create
+# release tags only by the trusted release process. The build job has read-only repository
+# access and no Pages or OIDC permission. Pages and OIDC are granted to the deploy job alone.
 #
 # Action pins resolve to commits of the versions verified while adding this workflow:
 #   actions/checkout@v7.0.1               -> 3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -18,11 +30,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: [Documentation tag signal, Release]
+    types: [completed]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -31,27 +44,41 @@ concurrency:
 jobs:
   build:
     name: Build the documentation
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.name == 'Documentation tag signal' ||
+        (github.event.workflow_run.name == 'Release' && github.event.workflow_run.head_branch == 'main')))
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the repository
+      - name: Check out main with every version tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
       - name: Install the newest supported Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
-      - name: Build the documentation
-        run: uv run nox -s docs
+      - name: Build every documentation version
+        run: uv run --group docs sphinx-polyversion docs/poly.py
       - name: Package the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
         with:
-          path: docs/_build/html
+          path: docs/_build/versions
 
   deploy:
     name: Publish to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -15,4 +15,19 @@
 - added `EXISTS { … }` subquery expressions through `exists()`
 - added path pattern expressions through `path_pattern()`
 - added `COUNT { … }` and `COLLECT { … }` subquery expressions through `count_subquery()` and `collect_subquery()`
-- a pattern that restates a bound node renders as the bare variable
+
+## [0.1.0a4]
+- added `statement.render(configuration)` and the `CompiledQuery` base, so a finalised statement renders itself
+- added map projections through `map_projection()`
+- added dynamic labels and relationship types through `dynamic_label()`, `label_any()` and `label_all()`
+- added QPPs
+- added path variables and selectors
+- added `nodes()`, `relationships()` and `length()`
+- added `GROUP BY` and `GROUP BY ALL` through `group_by()` and `group_by_all()`
+- added type predicates through `is_type()` and `is_not_type()`
+- added dynamic property writes through a computed key on `assign()` and `remove()`
+- added quantified list predicates through `all_()`, `any_()`, `none()` and `single()`
+- added list comprehensions and folds through `list_comprehension()` and `reduce()`
+- added searched `CASE` expressions through `case()` and `case_when()`
+- added `||` concatenation through `concat()` and regular-expression matching through `matches()`
+- added unlabelled node patterns, so `node(name="p")` writes `(p)` and `node()` writes `()`

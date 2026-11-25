@@ -1,87 +1,86 @@
-"""
-The ``UNWIND`` clause and its row-producing binding.
-
-``UNWIND`` is a reading clause: it adds one variable per row and binds it for the clauses
-that follow. Filtering is not part of the clause, so a caller who needs a predicate adds
-``WITH`` first; attaching ``WHERE`` directly would render syntax the server rejects.
-
-The clause owns the variable as a name, not as rendered text, so identifier quoting stays
-a rendering decision.
-"""
+"""The ``UNWIND`` clause and its row-producing binding."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.clauses.base import Clause
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.base import Expression, ExpressionInput, require_operand
-from cypher_dsl.expressions.values import Variable, validate_name
+from cypher_dsl.expressions.functions import Asterisk
+from cypher_dsl.expressions.values import Variable
+from cypher_dsl.fragment import Name, Text, concat
 
 if TYPE_CHECKING:
-    from cypher_dsl.statements.builder import StatementBuilder
+    from cypher_dsl.builder import Builder
+    from cypher_dsl.fragment import CypherWriter
+    from cypher_dsl.scope import Scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class UnwindClause(Clause):
-    """
-    Turn each element of a collection into one row.
+    """An UNWIND clause holding the collection expression and the variable each row binds.
 
-    Attributes:
-        values: Expression whose runtime value is iterated. It is language syntax, not a
-            Python list, so a parameter or property read stays a parameter or read.
-        variable: Variable bound to the current element. It must be a variable because
-            the grammar has no other form in that position.
+    The variable is bound for the clauses that follow, and the clause does not finalise a
+    statement. The source must be an expression, and an asterisk is rejected.
     """
 
     values: Expression
     variable: Variable
 
-    def __post_init__(self) -> None:
-        """
-        Reject a non-expression source or a target that is not a variable.
+    __slots__ = ("values", "variable")
 
-        Raises:
-            DslError: If the value is not an expression, or the target is not a variable.
-            InvalidIdentifierError: If the bound name cannot be an identifier.
-        """
+    def __init__(self, values: Expression, variable: Variable) -> None:
+        self.values = values
+        self.variable = variable
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(values={self.values!r}, variable={self.variable!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the source expression, then the bound variable."""
+        return (self.values, self.variable)
+
+    def _validate(self) -> None:
         if not isinstance(self.values, Expression):
             raise DslError(f"UNWIND needs an expression to unwind, not {type(self.values).__name__}.")
+        if isinstance(self.values, Asterisk):
+            raise DslError("UNWIND needs a collection expression, not an asterisk.")
         require_operand(self.values)
         if not isinstance(self.variable, Variable):
             raise DslError(
                 f"UNWIND needs a variable target, not {type(self.variable).__name__}. "
                 "Use name() for the variable each row is bound to."
             )
-        validate_name(self.variable.symbol.value)
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the unwound expression; the variable is a declaration, not a child."""
-        return (self.values,)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        """Write the source under the incoming scope, then bind the alias in the output."""
+        inner = writer.child()
+        self.values.build_cypher(scope, inner)
+        writer.append(concat(Text("UNWIND "), inner.finish(), Text(" AS "), Name(self.variable.symbol.value)))
+        return scope.with_bound((self.variable.symbol.value,))
 
 
-def unwind(values: ExpressionInput, variable: Variable) -> StatementBuilder:
+def unwind(values: ExpressionInput, variable: Variable) -> Builder:
     """
-    Start a statement with an ``UNWIND`` clause.
+    Start a statement with an UNWIND clause that turns a collection into rows.
 
-    Args:
-        values: Collection expression or literal data. A Python list becomes a list
-            literal, while ``param()`` keeps the rows out of the query text.
-        variable: Variable bound to the current element.
+    Each element binds the variable for the clauses that follow. The source is an operand
+    expression, so an alias or an asterisk is rejected. A parameter is accepted and its
+    value need not be a list. The clause does not finalise a statement, and ``WHERE`` is
+    not part of it: project the row variable through ``WITH`` first.
 
-    Returns:
-        A new builder whose only clause is ``UNWIND``. It is not finalisable until a
-        ``RETURN`` or a write clause follows.
-
-    Raises:
-        DslError: If the target is not a variable or the value cannot become an
-            expression.
+    Example:
+        >>> from cypher_dsl import Configuration, name, param, unwind
+        >>> statement = unwind(param("rows"), name("item")).returning(name("item"))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'UNWIND $rows AS item RETURN item'
     """
-    from cypher_dsl.statements.builder import StatementBuilder
+    from cypher_dsl.builder import Builder
 
-    return StatementBuilder().unwind(values, variable)
+    return Builder().unwind(values, variable)
 
 
 __all__ = ["UnwindClause", "unwind"]

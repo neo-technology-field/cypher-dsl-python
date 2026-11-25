@@ -6,15 +6,15 @@ driver or installs schema.
 
 ## What the unit suite guarantees
 
-`pytest` discovers `tests/cypher_dsl` only. Every test asserts the complete rendered
-text and the parameter containers of one statement, offline and in milliseconds, so no
-Docker and no driver are needed for a unit run.
+`pytest` discovers `tests/cypher_dsl` only. Many tests assert the complete rendered text
+and the parameter containers of one statement, offline and in milliseconds, so no Docker and
+no driver are needed for a unit run.
 
-`tests/cypher_dsl/test_public_surface.py` holds the surface together: every name in
-`cypher_dsl.__all__` is accounted for with an expected statement or an expected value.
-Adding a public name fails that file until an example exists, and changing a rendering
-rule fails it with the text that changed. The expectations are the contract, not a
-transcription of current output.
+`tests/cypher_dsl/test_public_surface.py` is the exception. It checks that every frozen
+export exists on the package and is listed in ``__all__``, that the builder exposes exactly
+the frozen set of public method names, and that ``cypher_dsl.api`` re-exports the same
+objects. It is a contract record for the deliberately frozen surface, not a check of every
+current ``__all__`` name.
 
 ## Which interpreters run the tests
 

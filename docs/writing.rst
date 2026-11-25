@@ -1,6 +1,10 @@
 Create, merge, update and delete
 ================================
 
+.. meta::
+   :description: Covers creating, merging, updating and deleting data, including dynamic
+      property names and dynamic labels
+
 The write :ref:`clauses <clause>` are ``CREATE``, ``MERGE``, ``SET``, ``REMOVE`` and
 ``DELETE``. Updates are built with ``assign`` and its siblings rather than the operators,
 because ``SET n.x = 1`` and the comparison ``n.x == 1`` differ by one character and mean
@@ -36,8 +40,7 @@ written-out entries. The server reads that map while it creates the element:
     CREATE (p:Person $props) RETURN p.display_name
     {'props': {'email': 'ada@example.com'}}
 
-An explicit property map and a map literal render their entries, and a map expression
-keeps expression values:
+An explicit property map renders its entries, and an entry value may be any expression:
 
 .. code-block:: python
 
@@ -46,8 +49,6 @@ keeps expression values:
         Renderer,
         create,
         lit,
-        map_,
-        name,
         node,
         param,
     )
@@ -56,13 +57,13 @@ keeps expression values:
         node("Person", name="p", properties={"email": param("email")})
     )
     literal = create(
-        node("Person", name="p", properties=lit({"email": "ada@example.com"}))
+        node("Person", name="p", properties={"email": "ada@example.com"})
     )
     computed = create(
         node(
             "Person",
             name="p",
-            properties=map_({"email": name("item")["email"]}),
+            properties={"email": lit("ada") + "@example.com"},
         )
     )
 
@@ -75,15 +76,24 @@ keeps expression values:
 
     CREATE (p:Person {email: $email})
     CREATE (p:Person {email: 'ada@example.com'})
-    CREATE (p:Person {email: item.email})
+    CREATE (p:Person {email: 'ada' + '@example.com'})
 
-A scalar literal or a variable in the property position is rejected, because the grammar
-does not accept it. A variable that holds a map needs a ``SET`` operation after the
-create.
+The slot itself is an explicit map or a whole-map parameter. A scalar literal, a variable
+or a map expression such as ``map_(...)`` in the property position is rejected, because
+the grammar does not accept it. A variable that holds a map needs a ``SET`` operation
+after the create.
 
 Every written relationship needs exactly one type, and ``CREATE`` additionally requires a
 direction. ``relationship_to`` and ``relationship_from`` supply it, while
 ``relationship_with`` is a read-only shape.
+
+A write pattern decides reference or declaration from the name. A node whose name the
+preceding clauses bound, or that an earlier part of the same graph pattern already wrote,
+renders as the bare reference. Any other node declares its labels and property map. The
+reference sends neither labels nor a property map, because the occurrence is an existing
+value, so there is nothing for the server to compare with the earlier declaration.
+Endpoint legality is Neo4j's check on the text it receives.
+:ref:`Reusing a bound pattern <reuse-in-write>` shows the rendered forms.
 
 Merge on an explicit identity
 -----------------------------
@@ -134,8 +144,8 @@ An undirected merge is defined behaviour, not a guess: Cypher matches the relati
 either direction and, when it creates one, creates it left to right. See the `MERGE manual
 <https://neo4j.com/docs/cypher-manual/5/clauses/merge/#undirected-relationships>`_.
 
-A bulk upsert unwinds the rows first and merges per row. See the bulk example in
-:doc:`getting-started`.
+A bulk upsert unwinds the rows first and calls ``merge`` per row. :doc:`getting-started`
+shows the same ``UNWIND`` shape feeding a ``create``.
 
 Set properties and labels
 -------------------------
@@ -266,3 +276,58 @@ parameter:
 Dynamic property writes arrived in Neo4j 5.24, below this library's 5.26 minimum, so
 every release this library supports accepts them. Dynamic subscript reads are not
 subject to this write-only restriction.
+
+.. _dynamic-label-write:
+
+Write a label or a type whose name is decided at runtime
+--------------------------------------------------------
+
+Only the ``$()`` form is writable. ``create`` and ``merge`` take it as a node label and as
+a relationship type; ``set_labels`` takes it for ``SET`` and ``REMOVE``:
+
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        create,
+        dynamic_label,
+        match,
+        node,
+        param,
+        set_labels,
+    )
+
+    student = create(
+        node("Student", name="s").with_labels(dynamic_label(param("school")))
+    )
+    acted = create(
+        node("Person", name="p").relationship_to(
+            node("Movie", name="m"), dynamic_label(param("type"))
+        )
+    )
+
+    person = node("Person", name="p")
+    promoted = match(person).set_(
+        set_labels(person, "Premium", dynamic_label(param("label")))
+    )
+    demoted = match(person).remove(
+        set_labels(person, dynamic_label(param("label")))
+    )
+
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(student).cypher)
+    print(renderer.render(acted).cypher)
+    print(renderer.render(promoted).cypher)
+    print(renderer.render(demoted).cypher)
+
+.. code-block:: cypher
+
+    CREATE (s:Student:$($school))
+    CREATE (p:Person)-[:$($type)]->(m:Movie)
+    MATCH (p:Person) SET p:Premium:$($label)
+    MATCH (p:Person) REMOVE p:$($label)
+
+``label_any()`` and ``label_all()`` are read forms and are rejected in a write clause. A
+read pattern combines a dynamic label with ``&`` or ``|``; see
+:ref:`dynamic labels <dynamic-label>`.

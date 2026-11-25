@@ -1,31 +1,32 @@
-"""
-Predicates, arithmetic and boolean expressions.
-
-Operators are built here rather than in the syntax nodes so that every path applies
-the same coercion and operator validation. The binding strength of each node is
-declared next to its operator, which lets the renderer add parentheses without
-guessing from the rendered text.
-"""
+"""Predicates, comparisons, arithmetic and boolean operations."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.base import (
+    ConditionInput,
     Expression,
     ExpressionInput,
     Precedence,
+    coerce_condition,
     coerce_expression,
     require_operand,
+    write_operand,
 )
+from cypher_dsl.expressions.functions import Asterisk
+from cypher_dsl.fragment import Text
+
+if TYPE_CHECKING:
+    from cypher_dsl.fragment import CypherWriter
+    from cypher_dsl.scope import Scope
 
 _ARITHMETIC_OPERATORS: Final = frozenset({"+", "-", "*", "/", "%"})
 _CONCATENATION_OPERATORS: Final = frozenset({"||"})
 _BOOLEAN_OPERATORS: Final = frozenset({"AND", "OR", "XOR"})
-_BINARY_OPERATORS: Final = _ARITHMETIC_OPERATORS | _BOOLEAN_OPERATORS | _CONCATENATION_OPERATORS
+_BINARY_OPERATORS: Final = _ARITHMETIC_OPERATORS | _CONCATENATION_OPERATORS | _BOOLEAN_OPERATORS
 _NULL_OPERATORS: Final = frozenset({"IS NULL", "IS NOT NULL"})
 _STRING_PREDICATE_OPERATORS: Final = frozenset({"STARTS WITH", "ENDS WITH", "CONTAINS"})
 _REGEX_OPERATORS: Final = frozenset({"=~"})
@@ -39,34 +40,36 @@ _UNARY_OPERATORS: Final = frozenset({"NOT", "-", "+"})
 
 
 class Condition(Expression):
-    """
-    Base for expressions whose value is a predicate.
-
-    The class is a typing and traversal seam, not a claim about server-side types.
-    :func:`condition` wraps an expression the caller knows to be boolean without
-    pretending the library can infer that.
-    """
+    """Base for an expression whose value is a predicate."""
 
     __slots__ = ()
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class Comparison(Condition):
-    """
-    A binary comparison, string predicate, regex match or ``IS NULL`` test.
-
-    Attributes:
-        operator: One of the comparison, membership, string-predicate, regex or null operators.
-        left: Expression on the left of the operator.
-        right: Expression on the right, or ``None`` for a postfix null test.
-    """
+    """A binary comparison, string predicate, regex match or null test."""
 
     operator: str
     left: Expression
-    right: Expression | None = None
+    right: Expression | None
 
-    def __post_init__(self) -> None:
-        """Reject an unknown operator or a null test with a right operand."""
+    __slots__ = ("operator", "left", "right")
+
+    def __init__(self, operator: str, left: Expression, right: Expression | None = None) -> None:
+        self.operator = operator
+        self.left = left
+        self.right = right
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(operator={self.operator!r}, left={self.left!r}, right={self.right!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the left operand, then the right operand when present."""
+        present = (self.left, self.right)
+        return tuple(child for child in present if child is not None)
+
+    def _validate(self) -> None:
         if self.operator not in _COMPARISON_OPERATORS:
             raise DslError(f"{self.operator!r} is not a supported comparison operator.")
         require_operand(self.left)
@@ -78,42 +81,60 @@ class Comparison(Condition):
         if is_null_test:
             raise DslError(f"{self.operator!r} does not take a right operand.")
         require_operand(self.right)
+        if self.operator in _STRING_PREDICATE_OPERATORS | _REGEX_OPERATORS | {"IN"} and (
+            isinstance(self.left, Asterisk) or isinstance(self.right, Asterisk)
+        ):
+            raise DslError(f"{self.operator} needs expressions on both sides, not an asterisk.")
 
     @property
     def precedence(self) -> Precedence:
-        """Return the comparison level, which every comparison operator shares."""
         return Precedence.COMPARISON
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the operands in rendered order."""
-        return (self.left,) if self.right is None else (self.left, self.right)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        write_operand(self.left, self.precedence, True, scope, writer)
+        if self.right is None:
+            writer.append(Text(f" {self.operator}"))
+        else:
+            writer.append(Text(f" {self.operator} "))
+            write_operand(self.right, self.precedence, True, scope, writer)
+        return scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class BinaryOperation(Expression):
-    """
-    Two operands joined by an arithmetic, concatenation or boolean operator.
-
-    Attributes:
-        operator: Symbol or logical word between the operands.
-        left: Operand on the left.
-        right: Operand on the right.
-    """
+    """Two operands joined by an arithmetic or concatenation operator."""
 
     operator: str
     left: Expression
     right: Expression
 
-    def __post_init__(self) -> None:
-        """Reject an operator that is neither arithmetic, concatenation nor logical."""
+    __slots__ = ("operator", "left", "right")
+
+    def __init__(self, operator: str, left: Expression, right: Expression) -> None:
+        self.operator = operator
+        self.left = left
+        self.right = right
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(operator={self.operator!r}, left={self.left!r}, right={self.right!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the left operand, then the right operand."""
+        return (self.left, self.right)
+
+    def _validate(self) -> None:
         if self.operator not in _BINARY_OPERATORS:
             raise DslError(f"{self.operator!r} is not a supported binary operator.")
         require_operand(self.left)
         require_operand(self.right)
+        if self.operator in _BOOLEAN_OPERATORS and (
+            isinstance(self.left, Asterisk) or isinstance(self.right, Asterisk)
+        ):
+            raise DslError(f"{self.operator} needs predicate operands, not an asterisk.")
 
     @property
     def precedence(self) -> Precedence:
-        """Return the binding strength implied by the operator."""
         if self.operator == "AND":
             return Precedence.AND
         if self.operator == "OR":
@@ -124,38 +145,48 @@ class BinaryOperation(Expression):
             return Precedence.ADDITIVE
         return Precedence.MULTIPLICATIVE
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose both operands in rendered order."""
-        return (self.left, self.right)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        write_operand(self.left, self.precedence, False, scope, writer)
+        writer.append(Text(f" {self.operator} "))
+        write_operand(self.right, self.precedence, True, scope, writer)
+        return scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class UnaryOperation(Expression):
-    """
-    An operand preceded by unary arithmetic or ``NOT``.
-
-    Attributes:
-        operator: ``-``, ``+`` or ``NOT``.
-        operand: Expression the operator applies to.
-    """
+    """An operand preceded by unary arithmetic or ``NOT``."""
 
     operator: str
     operand: Expression
 
-    def __post_init__(self) -> None:
-        """Reject an operator that is not a supported unary operator."""
+    __slots__ = ("operator", "operand")
+
+    def __init__(self, operator: str, operand: Expression) -> None:
+        self.operator = operator
+        self.operand = operand
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(operator={self.operator!r}, operand={self.operand!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the operand."""
+        return (self.operand,)
+
+    def _validate(self) -> None:
         if self.operator not in _UNARY_OPERATORS:
             raise DslError(f"{self.operator!r} is not a supported unary operator.")
         require_operand(self.operand)
 
     @property
     def precedence(self) -> Precedence:
-        """Place ``NOT`` below comparisons and unary arithmetic above them."""
         return Precedence.NOT if self.operator == "NOT" else Precedence.UNARY
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the operand."""
-        return (self.operand,)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        separator = "" if self.operator in {"-", "+"} else " "
+        writer.append(Text(f"{self.operator}{separator}"))
+        write_operand(self.operand, self.precedence, self.operator in {"-", "+"}, scope, writer)
+        return scope
 
 
 class _Negation(UnaryOperation, Condition):
@@ -164,172 +195,138 @@ class _Negation(UnaryOperation, Condition):
     __slots__ = ()
 
 
-class _LogicalOperation(BinaryOperation, Condition):
-    """An ``AND``, ``OR`` or ``XOR`` operation, which is a predicate rather than a value."""
+class BooleanOperation(Condition):
+    """Two predicates joined by ``AND``, ``OR`` or ``XOR``."""
 
-    __slots__ = ()
+    operator: str
+    left: Condition
+    right: Condition
+
+    __slots__ = ("operator", "left", "right")
+
+    def __init__(self, operator: str, left: Condition, right: Condition) -> None:
+        self.operator = operator
+        self.left = left
+        self.right = right
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(operator={self.operator!r}, left={self.left!r}, right={self.right!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the left predicate, then the right predicate."""
+        return (self.left, self.right)
+
+    def _validate(self) -> None:
+        if self.operator not in _BOOLEAN_OPERATORS:
+            raise DslError(f"{self.operator!r} is not a logical operator. Use AND, OR or XOR.")
+        for operand in (self.left, self.right):
+            if not isinstance(operand, Condition):
+                raise DslError(f"BooleanOperation holds predicates, not {type(operand).__name__}.")
+
+    @property
+    def precedence(self) -> Precedence:
+        if self.operator == "AND":
+            return Precedence.AND
+        if self.operator == "OR":
+            return Precedence.OR
+        return Precedence.XOR
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        write_operand(self.left, self.precedence, False, scope, writer)
+        writer.append(Text(f" {self.operator} "))
+        write_operand(self.right, self.precedence, True, scope, writer)
+        return scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class _ConditionOperand(Condition):
-    """
-    An explicitly boolean expression used as a predicate.
-
-    The wrapper adds no syntax. It records that the caller vouched for the boolean
-    value, keeping non-predicate expressions out of ``Condition`` positions.
-    """
+    """An explicitly boolean expression used as a predicate."""
 
     operand: Expression
 
-    def __post_init__(self) -> None:
-        """Reject an alias, which cannot be an operand."""
+    __slots__ = ("operand",)
+
+    def __init__(self, operand: Expression) -> None:
+        self.operand = operand
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(operand={self.operand!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the operand."""
+        return (self.operand,)
+
+    def _validate(self) -> None:
         require_operand(self.operand)
 
     @property
     def precedence(self) -> Precedence:
-        """Inherit the operand's binding strength, because the wrapper adds no text."""
         return self.operand.precedence
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the wrapped expression."""
-        return (self.operand,)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        inner = writer.child()
+        self.operand.build_cypher(scope, inner)
+        writer.append(inner.finish())
+        return scope
 
 
-def arithmetic_operation(operator: str, left: Expression, right: ExpressionInput) -> BinaryOperation:
-    """
-    Build an arithmetic operation from an operator and two operands.
-
-    Args:
-        operator: One of ``+``, ``-``, ``*``, ``/`` or ``%``.
-        left: Left operand.
-        right: Right operand or literal value.
-
-    Returns:
-        A binary arithmetic node.
-
-    Raises:
-        DslError: If the operator is not arithmetic or the operands are aliases.
-        InvalidLiteralError: If the right operand cannot become a literal.
-    """
-    return BinaryOperation(operator, require_operand(left), coerce_expression(right))
-
-
-def comparison_operation(operator: str, left: Expression, right: ExpressionInput) -> Comparison:
-    """
-    Build a comparison, membership test, string predicate, regex match or null predicate.
-
-    Args:
-        operator: Comparison, membership, string-predicate (``STARTS WITH``, ``ENDS WITH``,
-            ``CONTAINS``), regex (``=~``) or postfix null operator.
-        left: Left operand, or the tested expression for a null operator.
-        right: Right operand or literal value.
-
-    Returns:
-        A comparison predicate.
-
-    Raises:
-        DslError: If the operator and operands do not form a supported predicate.
-    """
+def comparison_operation(operator: str, left: Expression, right: ExpressionInput | None) -> Comparison:
+    """Build a comparison from an operator and its operands."""
     if operator in _NULL_OPERATORS and right is None:
         return Comparison(operator, require_operand(left), None)
     return Comparison(operator, require_operand(left), coerce_expression(right))
 
 
-def boolean_operation(operator: str, left: Expression, right: ExpressionInput) -> Condition:
+def arithmetic_operation(operator: str, left: Expression, right: ExpressionInput) -> BinaryOperation:
+    """Build an arithmetic operation from an operator and two operands."""
+    return BinaryOperation(operator, require_operand(left), coerce_expression(right))
+
+
+def boolean_operation(operator: str, left: ConditionInput, right: ConditionInput) -> Condition:
     """
-    Join two expressions with ``AND``, ``OR`` or ``XOR``.
+    Join two predicates with a logical operator.
 
-    Python's ``and`` and ``or`` cannot be overloaded, so this function is the only
-    explicit entry point for a caller that does not use the operator syntax.
-
-    Args:
-        operator: ``AND``, ``OR`` or ``XOR``, case-insensitive.
-        left: Left expression.
-        right: Right expression or literal value.
-
-    Returns:
-        A boolean predicate.
-
-    Raises:
-        DslError: If the operator is not a logical operator.
+    Example:
+        >>> from cypher_dsl import Configuration, boolean_operation, contains, match, node
+        >>> person = node("Person", name="p")
+        >>> predicate = boolean_operation("AND", contains(person["title"], "Neo"), contains(person["title"], "Matrix"))
+        >>> statement = match(person).where(predicate).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.title CONTAINS 'Neo' AND p.title CONTAINS 'Matrix' RETURN p"
     """
     normalised = operator.strip().upper()
     if normalised not in _BOOLEAN_OPERATORS:
         raise DslError(f"{operator!r} is not a logical operator. Use AND, OR or XOR.")
-    return _LogicalOperation(normalised, require_operand(left), coerce_expression(right))
+    return BooleanOperation(normalised, coerce_condition(left), coerce_condition(right))
 
 
 def unary_operation(operator: str, operand: Expression) -> UnaryOperation:
-    """
-    Build a unary arithmetic operation.
-
-    Args:
-        operator: ``-`` or ``+``.
-        operand: Expression the operator applies to.
-
-    Returns:
-        A unary arithmetic node.
-
-    Raises:
-        DslError: If the operator is not unary arithmetic or the operand is an alias.
-    """
+    """Build a unary arithmetic operation."""
     if operator.strip().upper() == "NOT":
         raise DslError("Use ~ or unary_condition() to negate a condition.")
     return UnaryOperation(operator, require_operand(operand))
 
 
 def unary_condition(operator: str, operand: Expression) -> Condition:
-    """
-    Negate a condition.
-
-    Args:
-        operator: Only ``NOT`` is accepted.
-        operand: Expression to negate.
-
-    Returns:
-        A negation predicate.
-
-    Raises:
-        DslError: If the operator is not ``NOT`` or the operand is an alias.
-    """
+    """Negate a condition."""
     if operator.strip().upper() != "NOT":
         raise DslError(f"{operator!r} is not a logical operator. Use NOT.")
     return _Negation("NOT", require_operand(operand))
-
-
-def condition(value: ExpressionInput) -> Condition:
-    """
-    Treat an explicitly boolean expression as a predicate.
-
-    No server-side type inference is attempted. The caller states that a parameter,
-    property or function result is boolean, and the wrapper renders it unchanged.
-
-    Args:
-        value: Expression or literal value known to be boolean.
-
-    Returns:
-        The value itself when it is already a condition, otherwise a predicate
-        wrapper around it.
-
-    Raises:
-        DslError: If the value is an alias.
-    """
-    expression = coerce_expression(value)
-    if isinstance(expression, Condition):
-        return expression
-    return _ConditionOperand(expression)
 
 
 def in_(value: ExpressionInput, collection: ExpressionInput) -> Condition:
     """
     Build a membership test.
 
-    Args:
-        value: Item to look up. A bare string is a literal value.
-        collection: Collection expression or literal collection.
-
-    Returns:
-        A predicate rendering ``value IN collection``.
+    Example:
+        >>> from cypher_dsl import Configuration, in_, list_, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).where(in_(person["city"], list_("Berlin", "Paris"))).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.city IN ['Berlin', 'Paris'] RETURN p"
     """
     return Comparison("IN", coerce_expression(value), coerce_expression(collection))
 
@@ -338,12 +335,12 @@ def starts_with(value: ExpressionInput, prefix: ExpressionInput) -> Condition:
     """
     Build a ``STARTS WITH`` string predicate.
 
-    Args:
-        value: Expression whose text is tested.
-        prefix: Text the value must start with, or an expression producing it.
-
-    Returns:
-        A predicate rendering ``value STARTS WITH prefix``.
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, starts_with
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).where(starts_with(person["title"], "The")).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.title STARTS WITH 'The' RETURN p"
     """
     return Comparison("STARTS WITH", coerce_expression(value), coerce_expression(prefix))
 
@@ -352,12 +349,12 @@ def ends_with(value: ExpressionInput, suffix: ExpressionInput) -> Condition:
     """
     Build an ``ENDS WITH`` string predicate.
 
-    Args:
-        value: Expression whose text is tested.
-        suffix: Text the value must end with, or an expression producing it.
-
-    Returns:
-        A predicate rendering ``value ENDS WITH suffix``.
+    Example:
+        >>> from cypher_dsl import Configuration, ends_with, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).where(ends_with(person["title"], "?")).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.title ENDS WITH '?' RETURN p"
     """
     return Comparison("ENDS WITH", coerce_expression(value), coerce_expression(suffix))
 
@@ -366,12 +363,12 @@ def contains(value: ExpressionInput, substring: ExpressionInput) -> Condition:
     """
     Build a ``CONTAINS`` string predicate.
 
-    Args:
-        value: Expression whose text is tested.
-        substring: Text the value must contain, or an expression producing it.
-
-    Returns:
-        A predicate rendering ``value CONTAINS substring``.
+    Example:
+        >>> from cypher_dsl import Configuration, contains, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).where(contains(person["title"], "Neo")).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.title CONTAINS 'Neo' RETURN p"
     """
     return Comparison("CONTAINS", coerce_expression(value), coerce_expression(substring))
 
@@ -380,35 +377,37 @@ def matches(value: ExpressionInput, pattern: ExpressionInput) -> Condition:
     """
     Build a ``=~`` regular expression match.
 
-    Args:
-        value: Expression whose text is tested.
-        pattern: Regular expression, or an expression producing one.
-
-    Returns:
-        A predicate rendering ``value =~ pattern``.
+    Example:
+        >>> from cypher_dsl import Configuration, match, matches, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).where(matches(person["title"], ".*Matrix.*")).returning(person)
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) WHERE p.title =~ '.*Matrix.*' RETURN p"
     """
     return Comparison("=~", coerce_expression(value), coerce_expression(pattern))
 
 
 def concat(left: ExpressionInput, right: ExpressionInput) -> BinaryOperation:
     """
-    Build a ``||`` string concatenation.
+    Build a ``||`` concatenation. Both operands are strings, or both are lists.
 
-    Unlike ``+``, ``||`` joins only strings and converts no other value type,
-    which makes it the GQL-conformant form.
-
-    Args:
-        left: Left operand. A bare string is a literal value.
-        right: Right operand or literal value.
-
-    Returns:
-        A binary operation rendering ``left || right``.
+    Example:
+        >>> from cypher_dsl import Configuration, concat, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(concat(concat(person["first"], " "), person["last"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) RETURN p.first || ' ' || p.last"
     """
-    return BinaryOperation("||", coerce_expression(left), coerce_expression(right))
+    coerced_left = coerce_expression(left)
+    coerced_right = coerce_expression(right)
+    if isinstance(coerced_left, Asterisk) or isinstance(coerced_right, Asterisk):
+        raise DslError("CONCAT needs expressions on both sides, not an asterisk.")
+    return BinaryOperation("||", coerced_left, coerced_right)
 
 
 __all__ = [
     "BinaryOperation",
+    "BooleanOperation",
     "Comparison",
     "Condition",
     "UnaryOperation",
@@ -416,7 +415,6 @@ __all__ = [
     "boolean_operation",
     "comparison_operation",
     "concat",
-    "condition",
     "contains",
     "ends_with",
     "in_",

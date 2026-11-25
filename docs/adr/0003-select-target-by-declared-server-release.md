@@ -1,6 +1,10 @@
 # 0003: Select the target by declared server release
 
 - Status: accepted.
+- Current scope: The caller declares the release and selects the language separately. The library
+  checks release and language floors offline. [0009](0009-build-each-node-once-instead-of-traversing-it.md)
+  replaces the central capability table and the separate target-resolution machinery described below.
+  See [Choose a target](../targets.rst) for current configuration and prefix behaviour.
 
 ## Context
 

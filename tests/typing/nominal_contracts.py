@@ -1,39 +1,18 @@
 """
-Static type-check fixture asserting that `_Visitor` and `NamedExpression` are nominal contracts. A class joins
-them by inheriting, not by matching their members. `pytest` does not collect this module and nothing imports it at
+Static type-check fixture asserting that `NamedExpression` is a nominal contract. A class joins it by
+inheriting, not by matching its members. `pytest` does not collect this module and nothing imports it at
 run time.
 
-`mypy` checks the file in strict mode and every annotation below is a claim it has to hold. Each contract is
+`mypy` checks the file in strict mode and every annotation below is a claim it has to hold. The contract is
 stated twice: one class inherits and is accepted, one offers the same members without inheriting and must be
-rejected. `_Visitor` covers the internal contract, `NamedExpression` the public one, and the pattern nodes show
-that the node builders join it through inheritance.
+rejected. The pattern nodes show that the node builders join it through inheritance.
 
-`warn_unused_ignores = true` turns the two `type: ignore[assignment]` comments into part of the check. Turning
-either contract into a `typing.Protocol` would make the undeclared assignments legal, both ignores would become
-unused, and `make typing` would fail.
+`warn_unused_ignores = true` turns the `type: ignore[assignment]` comment into part of the check. Turning the
+contract into a `typing.Protocol` would make the undeclared assignment legal, the ignore would become unused,
+and `make typing` would fail.
 """
 
-from cypher_dsl import AstNode, Expression, NamedExpression, name, node
-from cypher_dsl.ast import _Visitor
-
-
-class UndeclaredVisitor:
-    """Match the visitor callbacks without inheriting from `_Visitor`."""
-
-    def enter(self, node: AstNode) -> None:
-        """Ignore a node entry."""
-
-    def leave(self, node: AstNode) -> None:
-        """Ignore a node exit."""
-
-
-class DeclaredVisitor(_Visitor):
-    """Inherit the no-op callbacks from `_Visitor`."""
-
-
-declared_visitor: _Visitor = DeclaredVisitor()
-# Rejected: the seam is nominal, matching callbacks alone do not qualify.
-undeclared_visitor: _Visitor = UndeclaredVisitor()  # type: ignore[assignment]
+from cypher_dsl import Expression, NamedExpression, name, node
 
 
 class UndeclaredNamedExpression:

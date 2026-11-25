@@ -10,21 +10,33 @@ excluded from the build. The API reference documents the ``cypher_dsl`` facade p
 ``cypher_dsl.errors``, whose exception types callers import directly, through AutoAPI
 directives; the remaining modules implement those names and are parsed without being
 rendered as separate pages.
+
+Every published page also gets a Markdown copy at the site root, with ``llms.txt`` and
+``llms-full.txt`` beside it, so an agent can read the documentation without parsing HTML.
 """
 
 from __future__ import annotations
 
+import contextlib
+import tomllib
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import Any, ClassVar
 
 import docutils.nodes as dn
 import sphinx.addnodes as an
 from pygments.lexers import CypherLexer
 from pygments.token import Name, Operator
+from sphinx.application import Sphinx
 from sphinx.highlighting import lexers
+from sphinx.util import logging
+from sphinx_polyversion.api import LoadError, load
 
-if TYPE_CHECKING:
-    from sphinx.application import Sphinx
+LOGGER = logging.getLogger(__name__)
+
+# A plain make docs exports no metadata, so it gets neither the version chooser nor the
+# warning a frozen copy carries.
+with contextlib.suppress(LoadError):
+    load(globals())
 
 
 class ParameterCypherLexer(CypherLexer):
@@ -58,6 +70,7 @@ extensions = [
     "sphinx.ext.autodoc",
     "autoapi.extension",
     "sphinx.ext.napoleon",
+    "sphinx_llm.txt",
 ]
 
 autoapi_type = "python"
@@ -72,56 +85,65 @@ napoleon_use_rtype = False
 # with the attribute entries the AutoAPI directive registers from the class fields.
 napoleon_use_ivar = True
 
-exclude_patterns = ["_build", "contributor", "adr"]
+exclude_patterns = ["_build", "contributor", "adr", "superpowers"]
 
 html_theme = "alabaster"
 html_title = "cypher-dsl"
 html_static_path = ["_static"]
 html_css_files = ["docs.css"]
+templates_path = ["_templates"]
+# The version chooser sits directly under the project heading, above the page tree.
+html_sidebars = {
+    "**": ["about.html", "versions.html", "searchfield.html", "navigation.html", "relations.html", "donate.html"]
+}
 
-# Files served from the site root for LLM consumption. llms.txt is curated by hand, and
-# llms-full.txt is written into the output directory by the hook below.
-html_extra_path = ["llms.txt"]
+llms_txt_suffix_mode = "replace"  # reading.md, not reading.html.md
+llms_txt_nested_enabled = False  # the docs are flat; nested indexes add files
+llms_txt_full_build = True  # replaces the hand-written corpus
+llms_txt_suppress_unknown_node_warnings = ["meta"]  # required for the per-page description block
 
-# Pages whose source is directives rather than documentation. The corpus takes their
-# rendered text instead of their source.
-_DOCTREE_PAGES = frozenset({"api"})
+# The generated index blockquote and the package metadata both come from pyproject.toml,
+# so they cannot disagree. The README is not read here. The prefix names the library
+# version rather than calling it a release, because "release" is the project's word for a
+# Neo4j release.
+_pyproject = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
+version = release = _pyproject["project"]["version"]
+llms_txt_description = f"cypher-dsl {version}. {_pyproject['project']['description']}"
 
-# Nodes that carry cross-reference machinery or internal bookkeeping rather than
-# documentation text.
-_SKIPPED_NODES = (an.index, an.toctree, dn.comment, dn.system_message, dn.substitution_definition, dn.target)
+# Read by sphinx-markdown-builder through sphinx-llm's second build.
+markdown_docinfo = False  # no raw docinfo metadata in the Markdown
+markdown_flavor = "github"
+markdown_anchor_sections = True  # every heading gets <a id>, so #fragment links resolve
+markdown_anchor_signatures = True  # every AutoAPI entry gets one too
 
 
-def _page_source(source: Path, docname: str) -> str | None:
-    """Return the source text of a hand-written page, or ``None`` for a generated one.
+def _replace_keyword_only_separator(app: Sphinx, doctree: dn.document, _docname: str) -> None:
+    """Render the keyword-only ``*`` separator as plain text in the Markdown build.
 
-    Args:
-        source: The documentation source directory.
-        docname: Document name relative to the source directory, with ``/`` separators.
-
-    Returns:
-        The page's reStructuredText or Markdown source, or ``None`` when the document has
-        no source file because AutoAPI generated it.
+    Sphinx wraps that separator in a ``docutils.nodes.abbreviation``, which carries the
+    HTML tooltip. The Markdown builder has no visitor for the node and drops it, so the
+    signature loses the separator. Replacing the node in the resolved doctree changes
+    only the Markdown build; the HTML build keeps the abbreviation and its explanation.
     """
-    for suffix in (".rst", ".md"):
-        candidate = source / f"{docname}{suffix}"
-        if candidate.is_file():
-            return candidate.read_text(encoding="utf-8")
-    return None
+    if app.builder.name != "llms-markdown":
+        return
+    for abbreviation in doctree.findall(dn.abbreviation):
+        parent = abbreviation.parent
+        if (
+            abbreviation.astext() == "*"
+            and isinstance(parent, an.desc_sig_operator)
+            and "keyword-only-separator" in parent.get("classes", ())
+        ):
+            abbreviation.replace_self(dn.Text("*"))
 
 
-def _public_documents(app: Sphinx) -> list[str]:
-    """Return every published document in toctree order, starting with the index.
+INVENTORY_FILENAME = "published_documents.txt"
 
-    Args:
-        app: The Sphinx application, used for its environment.
 
-    Returns:
-        Document names depth-first in reading order. Contributor pages are not in the
-        published toctree, so they cannot appear here.
-    """
+def _published_documents(app: Sphinx) -> list[str]:
+    """Return the published documents in toctree order, starting at the root document."""
     includes = app.env.toctree_includes
-    order: list[str] = ["index"]
+    order = [app.config.root_doc]
 
     def visit(docname: str) -> None:
         if docname in order:
@@ -130,190 +152,47 @@ def _public_documents(app: Sphinx) -> list[str]:
         for child in includes.get(docname, ()):
             visit(child)
 
-    for child in includes.get("index", ()):
+    for child in includes.get(app.config.root_doc, ()):
         visit(child)
     return order
 
 
-def _write_list(node: dn.bullet_list | dn.enumerated_list, marker: str, lines: list[str], indent: str) -> None:
-    """Write a bullet or enumerated list, keeping nested lists indented under their item.
+def _record_inventory(app: Sphinx, exception: Exception | None) -> None:
+    """Write the ordered published document names beside the doctrees after a clean build.
 
-    Args:
-        node: The list node.
-        marker: Prefix rendered before each item.
-        lines: Output lines, appended in place.
-        indent: Leading spaces for this list level.
+    The inventory is build bookkeeping rather than a published file: it lives in the
+    doctree directory and the agent surface check reads it there. A clean build is one with
+    no exception and no Sphinx warning, so a warning promoted by ``-W`` records nothing.
     """
-    for item in node.children:
-        if not isinstance(item, dn.list_item):
-            continue
-        nested: list[dn.bullet_list | dn.enumerated_list] = []
-        texts: list[str] = []
-        for child in item.children:
-            if isinstance(child, (dn.bullet_list, dn.enumerated_list)):
-                nested.append(child)
-            else:
-                text = child.astext().strip()
-                if text:
-                    texts.append(" ".join(text.split()))
-        lines.append(f"{indent}{marker} {' '.join(texts)}".rstrip())
-        for child in nested:
-            _write_list(child, "-" if isinstance(child, dn.bullet_list) else "1.", lines, f"{indent}  ")
-
-
-def _write_table(node: dn.table, lines: list[str]) -> None:
-    """Write a table as GitHub-flavoured Markdown pipe rows.
-
-    Args:
-        node: The table node.
-        lines: Output lines, appended in place.
-    """
-    rows = [
-        [" ".join(cell.astext().split()) for cell in row.findall(dn.entry)]
-        for row in node.findall(dn.row)
-        if isinstance(row, dn.row)
-    ]
-    if not rows:
+    if exception is not None or app.builder.name != "html":
         return
-    lines.append("| " + " | ".join(rows[0]) + " |")
-    lines.append("| " + " | ".join(["---"] * len(rows[0])) + " |")
-    lines.extend("| " + " | ".join(row) + " |" for row in rows[1:])
-    lines.append("")
-
-
-def _write_nodes(nodes: list[dn.Node], lines: list[str], depth: int) -> None:
-    """Convert doctree nodes to plain text with Markdown-style structure.
-
-    Known block nodes keep their shape: sections become headings, literal blocks become
-    fenced code, lists and tables keep their rows. Inline markup loses its formatting,
-    because the text is the content that matters. Unknown block nodes fall back to their
-    text, so no documentation content is dropped.
-
-    Args:
-        nodes: Nodes to convert, siblings in document order.
-        lines: Output lines, appended in place.
-        depth: Section nesting level, one per enclosing section.
-    """
-    for node in nodes:
-        if isinstance(node, dn.section):
-            title = node.next_node(dn.title)
-            if title is not None:
-                lines.extend((f"{'#' * min(depth + 1, 6)} {title.astext()}", ""))
-            _write_nodes([child for child in node.children if not isinstance(child, dn.title)], lines, depth + 1)
-        elif isinstance(node, dn.title):
-            lines.extend((f"{'#' * min(depth + 1, 6)} {node.astext()}", ""))
-        elif isinstance(node, dn.paragraph):
-            lines.extend((" ".join(node.astext().split()), ""))
-        elif isinstance(node, dn.literal_block):
-            lines.extend((f"```{node.get('language', '')}", node.astext().rstrip(), "```", ""))
-        elif isinstance(node, dn.bullet_list):
-            _write_list(node, "-", lines, "")
-            lines.append("")
-        elif isinstance(node, dn.enumerated_list):
-            _write_list(node, "1.", lines, "")
-            lines.append("")
-        elif isinstance(node, dn.field_list):
-            for field in node.children:
-                if not isinstance(field, dn.field):
-                    continue
-                name_node = field.next_node(dn.field_name)
-                body_node = field.next_node(dn.field_body)
-                if name_node is not None:
-                    lines.append(f"**{name_node.astext()}**")
-                if body_node is not None:
-                    _write_nodes(list(body_node.children), lines, depth)
-                lines.append("")
-        elif isinstance(node, dn.definition_list):
-            for item in node.children:
-                if not isinstance(item, dn.definition_list_item):
-                    continue
-                term = item.next_node(dn.term)
-                definition = item.next_node(dn.definition)
-                if term is not None:
-                    lines.append(f"**{term.astext()}**")
-                if definition is not None:
-                    _write_nodes(list(definition.children), lines, depth)
-                lines.append("")
-        elif isinstance(node, an.desc):
-            for signature in node.findall(an.desc_signature):
-                text = " ".join(signature.astext().split())
-                if text:
-                    lines.append(f"    {text}")
-            content = node.next_node(an.desc_content)
-            if content is not None:
-                _write_nodes(list(content.children), lines, depth)
-        elif isinstance(node, dn.rubric):
-            lines.extend((f"**{node.astext()}**", ""))
-        elif isinstance(node, dn.table):
-            _write_table(node, lines)
-        elif isinstance(node, _SKIPPED_NODES) or node.__class__.__name__ == "pending_xref":
-            continue
-        else:
-            text = node.astext().strip()
-            if text:
-                lines.extend((text, ""))
-
-
-def _generated_page_text(app: Sphinx, docname: str) -> str:
-    """Return the rendered text of an AutoAPI page.
-
-    Args:
-        app: The Sphinx application, used for its environment and doctree directory.
-        docname: Generated document name, such as ``autoapi/cypher_dsl/index``.
-
-    Returns:
-        The page's documentation as plain text, or an empty string when its doctree was
-        not written, which happens on partial builds.
-    """
-    doctree_path = Path(app.doctreedir) / f"{docname}.doctree"
-    if not doctree_path.is_file():
-        return ""
-    doctree = app.env.get_doctree(docname)
-    lines: list[str] = []
-    _write_nodes(list(doctree.children), lines, 0)
-    return "\n".join(lines).strip()
-
-
-def _page_text(app: Sphinx, docname: str) -> str:
-    """Return the text of one published document.
-
-    Hand-written pages contribute their source, which keeps code examples intact. The
-    API page and generated pages contribute their rendered text, because their source is
-    directives rather than documentation.
-
-    Args:
-        app: The Sphinx application.
-        docname: Document name relative to the source directory.
-
-    Returns:
-        The document's text in the corpus.
-    """
-    if docname in _DOCTREE_PAGES:
-        return _generated_page_text(app, docname)
-    source = _page_source(Path(app.srcdir), docname)
-    return source if source is not None else _generated_page_text(app, docname)
-
-
-def _write_llms_full(app: Sphinx, exception: Exception | None) -> None:
-    """Write the published documentation as one file for LLM consumption.
-
-    The corpus is derived from the published toctree, so it contains exactly the pages a
-    visitor sees and no contributor page. The file lands in the build output so the
-    source tree stays free of generated files, and a failed build writes nothing rather
-    than leaving a partial corpus behind.
-
-    Args:
-        app: The Sphinx application, used for its source and output directories.
-        exception: The build failure, if there is one.
-    """
-    if exception is not None:
+    if app.statuscode != 0 or getattr(app, "_warncount", 0):
         return
-    parts = ["# cypher-dsl documentation"]
-    parts.extend(_page_text(app, docname).strip() for docname in _public_documents(app))
-    (Path(app.outdir) / "llms-full.txt").write_text("\n\n".join(parts), encoding="utf-8")
+    path = Path(app.doctreedir) / INVENTORY_FILENAME
+    path.write_text("\n".join(_published_documents(app)) + "\n", encoding="utf-8")
+
+
+def _reject_raw_html(_app: Sphinx, doctree: dn.document) -> None:
+    """Reject raw HTML contributed by a published source document.
+
+    The generated Markdown gate scans rendered HTML fragments for anchors only, so raw HTML
+    in a source page would reach the published site unchecked. A ``raw`` node is the one
+    reStructuredText construct that emits HTML verbatim, whether a directive or a role
+    produced it; literal examples are ``literal_block`` text and stay valid. The diagnostic
+    carries the source position, and the ``-W`` build turns it into a failure.
+    """
+    for node in doctree.findall(dn.raw):
+        formats = {value.lower() for value in node.get("format", "").split()}
+        if "html" in formats:
+            LOGGER.warning(
+                "raw HTML is not allowed in the published documentation; show HTML as a literal example instead",
+                location=node,
+            )
 
 
 def setup(app: Sphinx) -> dict[str, object]:
-    """Write the LLM corpus after every successful build."""
-    app.connect("build-finished", _write_llms_full)
+    """Adjust resolved doctrees for the Markdown build, reject raw HTML and record the inventory."""
+    app.connect("doctree-read", _reject_raw_html)
+    app.connect("doctree-resolved", _replace_keyword_only_separator)
+    app.connect("build-finished", _record_inventory, priority=900)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

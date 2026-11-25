@@ -1,0 +1,7 @@
+{% extends "!page.html" %}
+{% block body %}
+  {%- if frozen %}
+  <div class="version-warning">This is the documentation for {{ current_label }}. The current documentation is <a href="{{ '../' * (pagename.count('/') + 1) }}">here</a>.</div>
+  {%- endif %}
+  {{ super() }}
+{% endblock %}

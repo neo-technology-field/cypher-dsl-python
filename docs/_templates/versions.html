@@ -1,0 +1,16 @@
+{% if versions %}
+<div class="sidebar-wrapper">
+  <h3>Versions</h3>
+  <ul class="version-list">
+    {%- set up = '../' * pagename.count('/') %}
+    {%- set root = up ~ ('../' if frozen else '') %}
+    {%- for version in versions %}
+      {%- if version.name == current_name %}
+    <li class="current">{{ version.label }}</li>
+      {%- else %}
+    <li><a href="{{ root }}{{ version.name }}{{ '/' if version.name else '' }}">{{ version.label }}</a></li>
+      {%- endif %}
+    {%- endfor %}
+  </ul>
+</div>
+{% endif %}

@@ -15,6 +15,7 @@ from cypher_dsl import (
     AstNode,
     Condition,
     Configuration,
+    DynamicLabel,
     ElementId,
     ExistsExpression,
     Expression,
@@ -24,6 +25,7 @@ from cypher_dsl import (
     ListExpression,
     Literal,
     MapExpression,
+    MapProjection,
     NodePattern,
     Parameter,
     RelationshipPattern,
@@ -33,6 +35,7 @@ from cypher_dsl import (
     Statement,
     StatementBuilder,
     SymbolicName,
+    UnionDraft,
     UnionStatement,
     Variable,
     asc,
@@ -41,14 +44,18 @@ from cypher_dsl import (
     count,
     create,
     desc,
+    dynamic_label,
     element_id,
     exists,
     fn,
     freeze_value,
     in_,
+    label_all,
+    label_any,
     list_,
     lit,
     map_,
+    map_projection,
     match,
     merge,
     name,
@@ -56,8 +63,7 @@ from cypher_dsl import (
     optional_call_procedure,
     param,
     returning,
-    same_binding,
-    structurally_equal,
+    set_labels,
     thaw_value,
     union,
     unwind,
@@ -69,6 +75,7 @@ person = node("Person", name="p")
 
 assert_type(movie, NodePattern)
 assert_type(movie.with_labels("Film", "Feature"), NodePattern)
+assert_type(movie.with_labels(dynamic_label(param("label"))), NodePattern)
 assert_type(movie.as_expression(), Variable)
 assert_type(movie["released"], Expression)
 assert_type(movie[0], Expression)
@@ -92,7 +99,8 @@ assert_type(projection.order_by(desc(movie["released"]), asc(movie["title"])), S
 assert_type(projection.skip(10), StatementBuilder)
 assert_type(projection.limit(param("limit", 10)), StatementBuilder)
 assert_type(query.build(), Statement)
-assert_type(union(query, query, all=True), UnionStatement)
+assert_type(union(query, query, all=True), UnionDraft)
+assert_type(union(query, query).build(), UnionStatement)
 
 assert_type(returning(movie["title"]), StatementBuilder)
 assert_type(with_(movie), StatementBuilder)
@@ -102,6 +110,7 @@ assert_type(call_procedure("db.labels"), StatementBuilder)
 assert_type(optional_call_procedure("apoc.neighbors.tohop", param("start"), "KNOWS>", 1), StatementBuilder)
 assert_type(unwind(param("rows"), name("row")), StatementBuilder)
 assert_type(match(movie).set_(assign(movie["rating"], param("rating", 4.5))), StatementBuilder)
+assert_type(match(person).set_(set_labels(person, dynamic_label(param("label")))), StatementBuilder)
 assert_type(match(movie).delete(movie), StatementBuilder)
 assert_type(match(movie).detach_delete(movie), StatementBuilder)
 
@@ -112,8 +121,14 @@ assert_type(element_id(movie), ElementId)
 assert_type(fn("round", movie["rating"], 2), FunctionInvocation)
 assert_type(list_(1, param("title", "Alien")), ListExpression)
 assert_type(map_({"title": movie["title"]}), MapExpression)
+assert_type(map_projection(movie, properties=("title",)), MapProjection)
+assert_type(map_projection(movie, properties=["title"]), MapProjection)
+assert_type(map_projection(movie, entries={"title": movie["title"]}), MapProjection)
 assert_type(in_(movie["title"], list_("Alien", "Aliens")), Condition)
 assert_type(name("row"), Variable)
+assert_type(dynamic_label(param("label")), DynamicLabel)
+assert_type(label_any(name("labels")), DynamicLabel)
+assert_type(label_all(param("labels")), DynamicLabel)
 assert_type(param("year", 2000), Parameter)
 assert_type(param("year"), Parameter)
 assert_type(lit(2000), Literal)
@@ -125,8 +140,6 @@ assert_type(SymbolicName("m"), SymbolicName)
 frozen = freeze_value([1, 2])
 assert_type(frozen, FrozenValue)
 assert_type(thaw_value(frozen), object)
-assert_type(same_binding(frozen, frozen), bool)
-assert_type(structurally_equal(movie, movie), bool)
 
 renderer = Renderer.get(Configuration(server_version="5.26"))
 assert_type(renderer, Renderer)
@@ -143,7 +156,7 @@ assert_type(Configuration(server_version="5.26").language, Language)
 
 
 statement = query.build()
-assert_type(statement.children(), tuple[AstNode, ...])
+assert_type(statement.children, tuple[AstNode, ...])
 
 
 def main() -> int:

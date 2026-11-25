@@ -1,6 +1,10 @@
 Call procedures
 ===============
 
+.. meta::
+   :description: Shows how to call a procedure, keep its yielded columns and filter rows
+      after YIELD
+
 Cypher has two ``CALL`` forms. The subquery form runs a finalised statement in its own
 scope and is documented on :doc:`subqueries`; the procedure form invokes a stored
 procedure and is documented here. A procedure call holds a procedure name, its arguments
@@ -241,9 +245,12 @@ minimum, so every supported release accepts it.
 Where a procedure call may appear
 ---------------------------------
 
-A procedure call is a reading clause, like ``MATCH`` and ``UNWIND``. It follows another
-reading clause freely, and after an updating clause it needs a ``WITH`` boundary first,
-because Cypher starts a new :ref:`query part <query-part>` there.
+Cypher treats a procedure call as a reading clause, like ``MATCH`` and ``UNWIND``. It
+follows another reading clause freely. Cypher 5 requires a ``WITH`` boundary after a write
+clause, and the
+`WITH manual <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states that
+Cypher 25 no longer requires one. The library does not model query parts, so it renders
+the call in either position and leaves the rule to the server.
 
 .. code-block:: python
 

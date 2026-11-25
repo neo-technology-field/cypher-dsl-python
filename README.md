@@ -4,9 +4,10 @@ Build Cypher queries as Python syntax objects and render them to text plus param
 AST vocabulary and rendering behaviour follow the Java Neo4j
 [Cypher-DSL](https://github.com/neo4j/cypher-dsl). This is not an official Neo4j product.
 
-The library covers a read and write subset of Cypher 5. It has no runtime dependencies,
-ships `py.typed` and never opens a connection. Drivers, transactions and schema
-installation belong to the application or its test harness.
+The library covers a read and write subset of Cypher 5, plus the Cypher 25 syntax it
+models: `GROUP BY`, `IS LABELED` and dynamic label predicates. It has no runtime
+dependencies, ships `py.typed` and never opens a connection. Drivers, transactions and
+schema installation belong to the application or its test harness.
 
 ## Documentation
 
@@ -103,12 +104,15 @@ The `pretty_print` option renders multi-line text for reading; the default rende
 ## What is not available
 
 - No OGM, driver connection, transaction or schema installation.
-- No `SEARCH`, path selectors, quantified path patterns or catalogue analysis.
+- No `SEARCH` and no `SHOW` introspection commands.
 - No Cypher parser. The input is Python construction, not query text.
 - No automatic parameter binding.
 - No inline bytes literal.
-- No complete semantic validator. Clause order, known references and bindings are checked.
-  Server-side semantics are not.
+- No complete semantic validator. Shape rules, the final clause, known references,
+  parameter bindings and target floors are checked. Everything else is left to Neo4j: see
+  [What Neo4j checks](https://neo-technology-field.github.io/cypher-dsl-python/support.html#support-delegated).
+  A bound write occurrence sends only its name, so its labels and property map are not part
+  of the query.
 
 ## Where this comes from
 
@@ -129,7 +133,8 @@ endorsed or governed by Neo4j, Inc.
 The user documentation is the Sphinx site under `docs/`. Contributor documentation is
 repository-only Markdown and is not part of the published site:
 
-- [Architecture](docs/contributor/architecture.md): rendering stages, occurrence analysis, shared rules and target checks.
+- [Architecture](docs/contributor/architecture.md): the build walk, the lexical scope, the fragment layout and the validation boundary.
+- [Query walkthrough](docs/contributor/query-walkthrough.md): one statement traced from Python calls through the build walk to Cypher text and parameters.
 - [Testing the package](docs/contributor/testing.md): what the unit suite guarantees, and the optional server audit of the rendered corpus.
 - [Architecture decisions](docs/adr/index.md): the accepted, superseded and rejected records.
 

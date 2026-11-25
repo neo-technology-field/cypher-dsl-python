@@ -18,10 +18,10 @@
   title.
 - Every record has the fields `Status`, `Context`, `Decision`, `Consequences` and
   `Alternatives considered`.
-- A record is accepted, superseded or rejected by writing a new record. Fixing a typo or adding a
-  superseding link does not need a new decision.
-- Record choices that are costly to reverse or that a reasonable contributor would challenge. Do not
-  document every class or local implementation detail.
+- Accept or reject a proposal by updating its status. Replace an accepted decision with a new
+  record and mark the original superseded without rewriting its decision.
+- Record choices whose reversal would break a supported contract or require substantial rework across
+  the project. Put local design rationale next to the code or in the contributor guide.
 - Index the records in `docs/adr/index.md` so that readers reach them from the contributor pages and from
   links in code review.
 
@@ -36,6 +36,8 @@
 
 ## Alternatives considered
 
+- Keep records with the code, as chosen. Each decision takes time to write and needs a status update
+  when replaced.
 - Comments in the source. Close to the change, but invisible to someone choosing a design before reading
   code, and scattered across many files.
 - A wiki or shared document store. Not versioned with the code, so it drifts and cannot be reviewed

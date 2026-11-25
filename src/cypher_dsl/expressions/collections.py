@@ -1,82 +1,77 @@
-"""
-List and map expressions whose entries stay child syntax.
-
-A collection expression is not a frozen literal. Its entries are expression nodes, so a
-nested parameter, property read or subscript is visited and rendered as syntax instead of
-being flattened into text. Maps keep the caller's insertion order because that order is
-part of the rendered output.
-
-These nodes deliberately duplicate neither ``Literal`` nor a pattern's property map. A
-literal owns data, a pattern map is not an expression, and a map expression is a value
-that can be assigned, returned or passed to a function.
-"""
+"""List and map expressions whose entries are child syntax."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from cypher_dsl.ast import AstNode, _require_tuple
+from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.base import Expression, ExpressionInput, coerce_expression, require_operand
 from cypher_dsl.expressions.values import SymbolicName, validate_name
+from cypher_dsl.fragment import Name, Text, concat, join
+
+if TYPE_CHECKING:
+    from cypher_dsl.fragment import CypherFragment, CypherWriter
+    from cypher_dsl.scope import Scope
 
 MapEntry = tuple[SymbolicName, Expression]
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class ListExpression(Expression):
-    """
-    A list expression rendered as ``[item, ...]``.
-
-    An empty list is a legal Cypher value, so the item collection may be empty. The
-    items are ordered exactly as the caller supplied them.
-
-    Attributes:
-        items: Item expressions in rendered order.
-    """
+    """A list whose items are expressions in rendered order."""
 
     items: tuple[Expression, ...]
 
-    def __post_init__(self) -> None:
-        """Reject a non-tuple collection, an alias item or a non-expression item."""
-        _require_tuple(self.items, "List expression items")
+    __slots__ = ("items",)
+
+    def __init__(self, items: tuple[Expression, ...]) -> None:
+        self.items = items
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(items={self.items!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the items in order."""
+        return self.items
+
+    def _validate(self) -> None:
+        if not isinstance(self.items, tuple):
+            raise DslError(f"List expression items must be a tuple, not {type(self.items).__name__}.")
         for item in self.items:
             if not isinstance(item, Expression):
                 raise DslError(f"A list expression item must be an expression, not {type(item).__name__}.")
             require_operand(item)
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the items in rendered order."""
-        return self.items
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        items: list[CypherFragment] = []
+        for item in self.items:
+            inner = writer.child()
+            item.build_cypher(scope, inner)
+            items.append(inner.finish())
+        writer.append(concat(Text("["), join(items, Text(", ")), Text("]")))
+        return scope
 
 
-@dataclass(frozen=True, eq=False, weakref_slot=True, slots=True)
 class MapExpression(Expression):
-    """
-    A map expression rendered as ``{key: value, ...}``.
-
-    Keys are names, not data, so they are quoted with the identifier rules. Values are
-    expressions, which is what makes ``{uid: row.uid}`` possible without interpolating
-    the read. An empty map is legal, and duplicate keys are rejected because one key
-    cannot stand for two values.
-
-    Attributes:
-        entries: Key and value pairs in the caller's insertion order.
-    """
+    """A map whose keys are names and whose values are expressions, in source order."""
 
     entries: tuple[MapEntry, ...]
 
-    def __post_init__(self) -> None:
-        """
-        Reject an invalid collection, key, duplicate key or value.
+    __slots__ = ("entries",)
 
-        Raises:
-            DslError: If the collection is not a tuple of pairs, a key is not a name, a
-                key repeats, or a value is not an expression or is an alias.
-            InvalidIdentifierError: If a key fails name validation.
-        """
-        _require_tuple(self.entries, "Map expression entries")
+    def __init__(self, entries: tuple[MapEntry, ...]) -> None:
+        self.entries = entries
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(entries={self.entries!r})"
+
+    def _validate(self) -> None:
+        if not isinstance(self.entries, tuple):
+            raise DslError(f"Map expression entries must be a tuple, not {type(self.entries).__name__}.")
         seen: set[str] = set()
         for entry in self.entries:
             if not isinstance(entry, tuple) or len(entry) != 2:
@@ -92,25 +87,18 @@ class MapExpression(Expression):
                 raise DslError(f"A map expression value must be an expression, not {type(value).__name__}.")
             require_operand(value)
 
-    def children(self) -> tuple[AstNode, ...]:
-        """Expose the values in rendered order, matching ``entries``."""
-        return tuple(value for _, value in self.entries)
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        entries: list[CypherFragment] = []
+        for key, value in self.entries:
+            inner = writer.child()
+            value.build_cypher(scope, inner)
+            entries.append(concat(Name(key.value), Text(": "), inner.finish()))
+        writer.append(concat(Text("{"), join(entries, Text(", ")), Text("}")))
+        return scope
 
     @classmethod
     def from_mapping(cls, items: Mapping[str, ExpressionInput]) -> MapExpression:
-        """
-        Snapshot a caller's mapping into typed entries.
-
-        Args:
-            items: String keys and expression or literal values. A bare string stays a
-                literal value, which keeps data and names separate.
-
-        Returns:
-            A map expression that no longer observes later changes to ``items``.
-
-        Raises:
-            DslError: If a key is not a string.
-        """
+        """Snapshot a caller's string-keyed mapping into typed entries."""
         entries: list[MapEntry] = []
         for key, value in items.items():
             if not isinstance(key, str):
@@ -121,38 +109,28 @@ class MapExpression(Expression):
 
 def list_(*items: ExpressionInput) -> ListExpression:
     """
-    Build a list expression from ordered items.
+    Build a list expression from ordered items, allowing an empty list.
 
-    Args:
-        items: Items to place in the list. An empty call renders ``[]``, which is a valid
-            Cypher value rather than an incomplete construct.
-
-    Returns:
-        A list expression whose contents are child syntax.
-
-    Raises:
-        DslError: If an item is an aliased projection.
-        InvalidLiteralError: If an item cannot become a literal.
+    Example:
+        >>> from cypher_dsl import Configuration, list_, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(list_(person["uid"], "active"))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) RETURN [p.uid, 'active']"
     """
-    expressions = tuple(coerce_expression(item) for item in items)
-    return ListExpression(expressions)
+    return ListExpression(tuple(coerce_expression(item) for item in items))
 
 
 def map_(items: Mapping[str, ExpressionInput]) -> MapExpression:
     """
-    Build a map expression from a string-keyed mapping.
+    Build a map expression from a string-keyed mapping, allowing an empty map.
 
-    Args:
-        items: Keys and values. Insertion order is preserved. Values may be expressions
-            such as ``row["uid"]``.
-
-    Returns:
-        A map expression whose contents are child syntax.
-
-    Raises:
-        DslError: If the argument is not a mapping, a key is not a string, or a value is
-            an aliased projection.
-        InvalidLiteralError: If a value cannot become a literal.
+    Example:
+        >>> from cypher_dsl import Configuration, map_, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(map_({"uid": person["uid"], "verified": True}))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN {uid: p.uid, verified: true}'
     """
     if not isinstance(items, Mapping):
         raise DslError(f"map_ needs a string-keyed mapping, not {type(items).__name__}.")
