@@ -1,5 +1,7 @@
-// The version chooser navigates when a version is selected. The template carries the same
-// entries as links inside <noscript>, so navigation does not depend on this file.
-document.querySelectorAll(".version-switcher select").forEach((select) => {
-  select.addEventListener("change", () => window.location.assign(select.value));
+// Sphinx loads this in the head, so listen on the document rather than on the select.
+document.addEventListener("change", (event) => {
+  const select = event.target.closest?.(".version-switcher select");
+  if (select) {
+    window.location.assign(select.value);
+  }
 });
