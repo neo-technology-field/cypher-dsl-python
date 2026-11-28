@@ -155,7 +155,8 @@ class _ModelMeta(type):
     It supplies canonical empty ``__slots__``, requires one base, refuses a non-empty slot
     declaration, refuses a field or link that uses a private name or shadows a core member,
     refuses a link on a non-node declaration, and passes the declaration's class keyword to
-    ``__init_subclass__``.
+    ``__init_subclass__``. A refused declaration raises `DslError` on every supported
+    release, including where the interpreter wraps an error raised in ``__set_name__``.
     """
 
     def __new__(
@@ -207,7 +208,16 @@ class _ModelMeta(type):
                 )
             if isinstance(value, _Link) and not issubclass(base, NodePattern):
                 raise DslError(f"The link member {member_name!r} can only be declared on a node model.")
-        return super().__new__(mcls, name, bases, namespace, **keywords)
+        try:
+            return super().__new__(mcls, name, bases, namespace, **keywords)
+        except RuntimeError as error:
+            # CPython 3.11 wraps an error raised in a descriptor's __set_name__ in a
+            # RuntimeError. 3.12 and later let it through. Unwrap the declaration error so
+            # a bad model fails the same way on every supported release.
+            cause = error.__cause__ or error.__context__
+            if isinstance(cause, DslError):
+                raise cause from None
+            raise
 
 
 class _DeclaredLabel:
