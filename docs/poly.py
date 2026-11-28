@@ -75,8 +75,12 @@ def _part_name(rev: GitRef) -> str:
 
 
 def _label(rev: GitRef, main_version: str) -> str:
-    """Return the version string a ref shows in the chooser."""
-    return main_version if rev.type_ is GitRefType.BRANCH else _name(rev)
+    """Return the label a ref shows in the chooser.
+
+    The root build carries the version it was built from, so the same version as a release
+    tag stays distinguishable from the snapshot that tag froze.
+    """
+    return f"latest ({main_version})" if rev.type_ is GitRefType.BRANCH else _name(rev)
 
 
 def _committed_version(rev: GitRef) -> str:

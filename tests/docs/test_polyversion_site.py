@@ -31,6 +31,7 @@ TEMPLATES = DOCS / "_templates"
 POLY_PATH = DOCS / "poly.py"
 # The fixture's main version and the tag that shares it are independent of the checkout.
 MAIN_LABEL = "9.9.9"
+MAIN_CHOOSER_LABEL = f"latest ({MAIN_LABEL})"
 SHARED_TAG = "9.9.9"
 OLDER_TAG = "0.1.0a3"
 NOW = datetime(2026, 11, 25, tzinfo=UTC)
@@ -202,10 +203,12 @@ def test_labels_come_from_the_committed_main_revision_not_the_checkout(tmp_path:
     shared = json.loads((destination / SHARED_TAG / "index.html").read_text(encoding="utf-8"))
     assert root["versions"] == shared["versions"]
     assert root["versions"] == [
-        {"name": "", "label": MAIN_LABEL},
+        {"name": "", "label": MAIN_CHOOSER_LABEL},
         {"name": SHARED_TAG, "label": SHARED_TAG},
         {"name": OLDER_TAG, "label": OLDER_TAG},
     ]
+    # The root build and the tag share a version, so the label is what tells them apart.
+    assert root["versions"][0]["label"] != root["versions"][1]["label"]
 
 
 @pytest.mark.skipif(not IN_PROJECT_WORKTREE, reason=GIT_WORKTREE_REASON)
@@ -325,33 +328,56 @@ def test_a_ref_without_the_versioned_build_is_not_eligible(
     assert checked == [PurePath(file) for file in poly.ELIGIBLE_FILES]
 
 
-def _render_versions(**context: object) -> str:
+def _chooser_versions() -> list[dict[str, str]]:
+    """Return the entries the chooser fixtures render: the root build and two tags."""
+    return [
+        {"name": "", "label": MAIN_CHOOSER_LABEL},
+        {"name": SHARED_TAG, "label": SHARED_TAG},
+        {"name": OLDER_TAG, "label": OLDER_TAG},
+    ]
+
+
+def _render_versions(versions: list[dict[str, str]] | None = None, **context: object) -> str:
     """Render the chooser template with the given page context."""
     environment = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape())
     return environment.get_template("versions.html").render(
-        versions=[
-            {"name": "", "label": MAIN_LABEL},
-            {"name": SHARED_TAG, "label": SHARED_TAG},
-            {"name": OLDER_TAG, "label": OLDER_TAG},
-        ],
+        versions=_chooser_versions() if versions is None else versions,
         **context,
     )
 
 
-def test_the_chooser_links_are_relative_to_a_nested_main_page() -> None:
+def test_the_chooser_selects_the_current_version_on_a_main_page() -> None:
     rendered = _render_versions(pagename="guide/page", current_name="", frozen=False)
 
-    assert f'<li class="current">{MAIN_LABEL}</li>' in rendered
-    assert f'<a href="../{SHARED_TAG}/">{SHARED_TAG}</a>' in rendered
-    assert f'<a href="../{OLDER_TAG}/">{OLDER_TAG}</a>' in rendered
+    assert '<option value="../" selected>' in rendered
+    assert f'<option value="../{SHARED_TAG}/">{SHARED_TAG}</option>' in rendered
+    assert f'<option value="../{OLDER_TAG}/">{OLDER_TAG}</option>' in rendered
 
 
-def test_the_chooser_links_are_relative_to_a_nested_tag_page() -> None:
+def test_the_chooser_options_are_relative_to_a_nested_tag_page() -> None:
     rendered = _render_versions(pagename="guide/page", current_name=SHARED_TAG, frozen=True)
 
-    assert f'<li class="current">{SHARED_TAG}</li>' in rendered
-    assert f'<a href="../../">{MAIN_LABEL}</a>' in rendered
-    assert f'<a href="../../{OLDER_TAG}/">{OLDER_TAG}</a>' in rendered
+    assert f'<option value="../../{SHARED_TAG}/" selected>' in rendered
+    assert f'<option value="../../">{MAIN_CHOOSER_LABEL}</option>' in rendered
+    assert f'<option value="../../{OLDER_TAG}/">{OLDER_TAG}</option>' in rendered
+
+
+def test_without_javascript_the_chooser_keeps_the_links() -> None:
+    rendered = _render_versions(pagename="guide/page", current_name="", frozen=False)
+
+    assert "<noscript>" in rendered
+    assert f'<a href="../{SHARED_TAG}/">{SHARED_TAG}</a>' in rendered
+
+
+def test_the_chooser_is_absent_with_one_version() -> None:
+    rendered = _render_versions(
+        versions=[{"name": "", "label": MAIN_CHOOSER_LABEL}],
+        pagename="guide/page",
+        current_name="",
+        frozen=False,
+    )
+
+    assert rendered.strip() == ""
 
 
 def test_the_chooser_is_absent_without_polyversion_metadata() -> None:
@@ -437,9 +463,11 @@ def test_the_real_build_serves_main_at_the_root_and_a_tag_beside_it(tmp_path: Pa
     assert warning in tag_index
     assert "version-warning" not in main_index
     assert tag_index.index("version-warning") < tag_index.index('<section id="cypher-dsl">')
-    assert f'<li class="current">{MAIN_LABEL}</li>' in main_index
+    assert f'<option value="" selected>{MAIN_CHOOSER_LABEL}</option>' in main_index
+    assert f'<option value="{SHARED_TAG}/">{SHARED_TAG}</option>' in main_index
     assert f'<a href="{SHARED_TAG}/">{SHARED_TAG}</a>' in main_index
-    assert f'<li class="current">{SHARED_TAG}</li>' in tag_index
-    assert f'<a href="../">{MAIN_LABEL}</a>' in tag_index
+    assert f'<option value="../{SHARED_TAG}/" selected>{SHARED_TAG}</option>' in tag_index
+    assert f'<option value="../">{MAIN_CHOOSER_LABEL}</option>' in tag_index
+    assert f'<a href="../">{MAIN_CHOOSER_LABEL}</a>' in tag_index
     assert (destination / "llms.txt").is_file()
     assert (destination / SHARED_TAG / "llms.txt").is_file()

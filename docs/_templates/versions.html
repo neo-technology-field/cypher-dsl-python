@@ -1,16 +1,25 @@
-{% if versions %}
-<div class="sidebar-wrapper">
-  <h3>Versions</h3>
-  <ul class="version-list">
-    {%- set up = '../' * pagename.count('/') %}
-    {%- set root = up ~ ('../' if frozen else '') %}
+{% if versions and versions|length > 1 %}
+{%- set up = '../' * pagename.count('/') %}
+{%- set root = up ~ ('../' if frozen else '') %}
+<div class="sidebar-wrapper version-switcher">
+  <label for="version-select">Version</label>
+  <select id="version-select">
     {%- for version in versions %}
-      {%- if version.name == current_name %}
-    <li class="current">{{ version.label }}</li>
-      {%- else %}
-    <li><a href="{{ root }}{{ version.name }}{{ '/' if version.name else '' }}">{{ version.label }}</a></li>
-      {%- endif %}
+    {%- set href = root ~ version.name ~ ('/' if version.name else '') %}
+    <option value="{{ href }}"
+      {%- if version.name == current_name %} selected{% endif %}>{{ version.label }}</option>
     {%- endfor %}
-  </ul>
+  </select>
+  <noscript>
+    <ul class="version-list">
+      {%- for version in versions %}
+      {%- if version.name == current_name %}
+      <li class="current">{{ version.label }}</li>
+      {%- else %}
+      <li><a href="{{ root }}{{ version.name }}{{ '/' if version.name else '' }}">{{ version.label }}</a></li>
+      {%- endif %}
+      {%- endfor %}
+    </ul>
+  </noscript>
 </div>
 {% endif %}

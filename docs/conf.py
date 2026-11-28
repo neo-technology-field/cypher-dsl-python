@@ -91,6 +91,7 @@ html_theme = "alabaster"
 html_title = "cypher-dsl"
 html_static_path = ["_static"]
 html_css_files = ["docs.css"]
+html_js_files = ["versions.js"]
 templates_path = ["_templates"]
 # The version chooser sits directly under the project heading, above the page tree.
 html_sidebars = {
