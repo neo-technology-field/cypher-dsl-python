@@ -1,5 +1,5 @@
-Read and filter data
-====================
+Read data
+=========
 
 .. meta::
    :description: Covers reading and filtering data with matches, conditions, projections,
@@ -32,9 +32,10 @@ Match several patterns at once
 
     MATCH (p:Person), (m:Movie) RETURN p, m
 
-A later ``match`` call extends the statement. Cypher starts a new query part after a
-write clause, so a ``MATCH`` there needs a ``WITH`` boundary first. The library renders
-the sequence either way and leaves that order to Neo4j.
+A later ``match`` call extends the statement. The library renders the clauses in the order
+given and leaves the query-part rule to the server: the
+`WITH manual <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states when a
+write-to-read boundary needs a ``WITH``.
 
 .. _optional-match:
 
@@ -42,8 +43,8 @@ Keep rows that have no match
 ----------------------------
 
 ``optional_match`` keeps the incoming rows when its pattern finds nothing, and a filter
-attached after it belongs to the optional match. The clause starts at a bound node with an
-unlabelled :ref:`reference <reference-a-bound-node>`:
+attached after it belongs to the optional match. The clause can start at a bound node,
+written as an unlabelled :ref:`reference <reference-a-bound-node>`:
 
 .. code-block:: python
 
@@ -53,7 +54,8 @@ unlabelled :ref:`reference <reference-a-bound-node>`:
     movie = node("Movie", name="m")
     statement = (
         match(person)
-        .optional_match(node(name="p").relationship_to(movie, "ACTED_IN", name="r"))
+        .optional_match(node(name="p")
+            .relationship_to(movie, "ACTED_IN", name="r"))
         .where(movie["title"] == param("title"))
         .returning(person["display_name"], movie["title"])
     )
@@ -70,8 +72,8 @@ unlabelled :ref:`reference <reference-a-bound-node>`:
 
 .. _condition-builders:
 
-Build conditions with the DSL operators
----------------------------------------
+Build conditions with DSL operators
+-----------------------------------
 
 Python cannot overload ``and``, ``or`` and ``not``, so conditions use ``&``, ``|``,
 ``^`` and ``~``. The table lists every condition builder:
@@ -101,6 +103,10 @@ Python cannot overload ``and``, ``or`` and ``not``, so conditions use ``&``, ``|
      - ``value =~ pattern``
    * - ``condition(value)``
      - ``value`` unchanged, for a boolean read from a parameter
+
+These conditions also stand inside a node or relationship pattern through ``predicate=``,
+which filters while the pattern matches. See :ref:`Test an element while the pattern
+matches <element-predicate>` for that placement and its effect on a path selector.
 
 Keep each comparison in its own parentheses, because Python binds ``&`` tighter than
 ``>``:
@@ -359,8 +365,8 @@ list of caller-supplied filters is folded with ``functools.reduce``:
 
 .. _label-expression-predicate:
 
-Test labels and types in a filter or projection
------------------------------------------------
+Test labels and types
+---------------------
 
 A :ref:`label expression <label-expression>` also works in an expression position.
 ``has_label`` takes the element to test and one label or type name, or a label
@@ -422,12 +428,15 @@ once the declared release meets the floor. See :ref:`dynamic labels <dynamic-lab
         .returning(person["uid"])
     )
 
-    renderer = Renderer.get(Configuration(server_version="2025.07"))
+    renderer = Renderer.get(
+        Configuration(server_version="2025.07", pretty_print=True)
+    )
     print(renderer.render(statement).cypher)
 
 .. code-block:: cypher
 
-    CYPHER 25 MATCH (p:Person) WHERE p:$any($tags) RETURN p.uid
+    CYPHER 25
+    MATCH (p:Person) WHERE p:$any($tags) RETURN p.uid
 
 ``is_labeled`` and ``is_not_labeled`` render the ``IS [NOT] LABELED`` form, which
 Neo4j 2026.04 introduced for Cypher 25. ``IS NOT LABELED`` negates the whole label
@@ -452,7 +461,9 @@ for a node with both labels, while ``p:!A&B`` asks for ``B`` without ``A``:
         .returning(is_labeled(person, "Manager").alias("isManager"))
     )
 
-    renderer = Renderer.get(Configuration(server_version="2026.10"))
+    renderer = Renderer.get(
+        Configuration(server_version="2026.10", pretty_print=True)
+    )
     print(renderer.render(statement).cypher)
 
 .. code-block:: cypher
@@ -471,11 +482,11 @@ Test a value's type
 -------------------
 
 ``is_type`` and ``is_not_type`` render the ``IS [NOT] :: type`` predicate. The type name
-is a name, not query text: one of the server's simple type names or their synonyms, such
+is a name, not Cypher text: one of the server's simple type names or their synonyms, such
 as ``INTEGER``, ``PROPERTY VALUE`` or ``LOCAL DATETIME``, rendered as written and never
 quoted. A closed union, a parametrised or postfix list type such as ``LIST<...>``,
 ``INTEGER LIST`` or ``VECTOR<...>``, and the ``IS TYPED`` spelling are refused at
-construction; ``raw()`` builds them. ``not_null=True`` appends ``NOT NULL``, which makes
+construction. ``raw()`` builds them. ``not_null=True`` appends ``NOT NULL``, which makes
 the tested type non-nullable: it excludes null, so a missing value fails the positive
 form:
 
@@ -550,20 +561,24 @@ everything a path pattern expression can and more, at the cost of a subquery bod
       WHERE NOT (p:Person)-[:WORKS_FOR]->(:Person {uid: 'p1'}) AND p.age > 30
     RETURN p.uid
 
-Every named node and relationship inside the chain must reference a name an earlier clause
-binds. The expression declares no names of its own, which is why a bare node pattern is
-not a path pattern expression at all: test a node's labels with ``has_label`` instead. A
-path pattern is a condition here, so ``~`` negates it and ``&``, ``|`` and ``^`` combine
-it with other predicates. The renderer writes a bare path pattern wherever the caller
-places it, including a projection, but the
+Every named node and relationship in the chain must already be bound by an earlier clause.
+The expression declares no names, so a bare node pattern is not a path pattern expression
+at all. Test a node's labels with ``has_label`` instead. A path pattern is a condition
+here, so ``~`` negates it and ``&``, ``|`` and ``^`` combine it with other predicates.
+
+Name the path in ``MATCH`` when the paths are the result, and write ``~`` or a comparison
+when a boolean is the point. The renderer writes the bare pattern wherever the caller
+places it, including a projection. The
 `path pattern expression manual <https://neo4j.com/docs/cypher-manual/current/expressions/predicates/path-pattern-expressions/>`_
-defines the syntax for a boolean position. Name the path in ``MATCH`` when the paths are
-the result, and write ``~`` or a comparison when a boolean is the point. The chain holds
-no quantifier either: the boolean pattern grammar has none, so a quantified relationship
-or quantified path pattern is built with ``match`` and wrapped in ``exists``. When a
-pattern needs to bind its own names or hold clauses of its own, use ``exists`` as well;
-see
-:ref:`Test whether a subquery matches <exists-subquery>`.
+defines the syntax for a boolean position.
+
+``path_pattern`` refuses three forms:
+
+- A quantifier. The boolean pattern grammar has none, so build the quantified relationship
+  or path pattern with ``match`` and wrap it in ``exists``.
+- An inline element predicate. Use ``exists`` over a ``MATCH`` body.
+- A pattern that binds its own names or holds clauses of its own. Use ``exists``. See
+  :ref:`Test whether a subquery matches <exists-subquery>`.
 
 .. _unwind-with:
 
@@ -574,8 +589,9 @@ Filter an UNWIND through WITH
 is any expression, so a Python list is accepted as it stands, and the second argument is
 the ``name()`` each row binds. The clause may start a statement or follow one.
 
-``WHERE`` belongs to ``MATCH`` or ``WITH``, so a predicate on unwound rows is added after
-a ``WITH`` projects the row variable:
+``WHERE`` attaches to a preceding ``MATCH``, ``OPTIONAL MATCH``, ``WITH`` or procedure call
+with ``YIELD``, so a predicate on unwound rows is added after a ``WITH`` projects the row
+variable:
 
 .. code-block:: python
 
@@ -625,9 +641,9 @@ values and expressions, and a bare string argument stays a literal:
     RETURN coalesce(p.nickname, 'unknown'), point.distance(p.here, p.there)
 
 The library does not inspect installed procedures, and an unknown name may be a
-user-defined function, so ``fn()`` leaves an unmodelled name alone unless a proven path
-argument brings the call into the path check. ``count`` and ``element_id`` have their own
-constructors, and ``count`` takes the explicit ``asterisk()``:
+user-defined function, so ``fn()`` renders the name and arguments it is given. ``count``
+and ``element_id`` have their own constructors, and ``count`` takes the explicit
+``asterisk()``:
 
 .. code-block:: python
 
@@ -663,8 +679,7 @@ caller supplied. For a function or operand the DSL does not model, :ref:`raw-exp
 renders trusted text unchanged.
 
 ``nodes(path)``, ``relationships(path)`` and ``length(path)`` build the three path
-readers. Each is a thin constructor over ``fn()``, so it carries the same argument
-validation as any other call:
+readers. Each takes exactly one argument, which the Python signature enforces:
 
 .. code-block:: python
 
@@ -765,8 +780,9 @@ Use raw text in a projection
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``raw()`` renders trusted Cypher text unchanged. The library does not parse the text or
-check the names, types or syntax inside it. Use a parameter for values supplied by a
-caller.
+check the names, types or syntax inside it. A ``$name`` inside ``raw()`` is not collected
+in either ``parameters`` or ``unbound_parameters``, because the text is opaque. Use a
+parameter for values supplied by a caller.
 
 A bare raw item, such as ``with_(raw("p, true AS flag"))``, states no output name and
 makes the name list unknown. Structured items beside it keep the names they state. In that
@@ -842,7 +858,7 @@ the token should appear:
     MATCH (p:Person) RETURN p.display_name ORDER BY p.rating ASC
 
 Pagination accepts an integer literal, including a negative one, or any expression whose
-runtime value the server decides; the sign is Neo4j's to assess, so a page size is usually
+runtime value the server decides. The sign is Neo4j's to assess, so a page size is usually
 a parameter.
 
 .. _group-by:
@@ -867,13 +883,15 @@ statement that uses one selects the ``CYPHER 25`` prefix under ``Language.AUTO``
         .order_by("genre")
     )
 
-    renderer = Renderer.get(Configuration(server_version="2026.10"))
+    renderer = Renderer.get(
+        Configuration(server_version="2026.10", pretty_print=True)
+    )
     print(renderer.render(statement).cypher)
 
 .. code-block:: cypher
 
-    CYPHER 25 MATCH (m:Movie)
-    RETURN m.genre AS genre, count(m) AS films GROUP BY genre ORDER BY genre
+    CYPHER 25
+    MATCH (m:Movie) RETURN m.genre AS genre, count(m) AS films GROUP BY genre ORDER BY genre
 
 A key may be a name the projection does not return, which implicit grouping cannot
 express. Such a key is not returned, so the result carries the aggregate alone:
@@ -889,7 +907,8 @@ express. Such a key is not returned, so the result carries the aggregate alone:
 
 .. code-block:: cypher
 
-    CYPHER 25 MATCH (m:Movie) RETURN count(m) AS films GROUP BY m.year
+    CYPHER 25
+    MATCH (m:Movie) RETURN count(m) AS films GROUP BY m.year
 
 A bare string in ``group_by`` is a variable name, as in a projection position.
 ``group_by`` and ``group_by_all`` work on both ``RETURN`` and ``WITH``. Repeated
@@ -905,11 +924,25 @@ expression Neo4j accepts or rejects by its own rules.
 ``GROUP BY ALL`` without an aggregate is not the same as omitting the grouping: it removes
 duplicate rows over the projected items, which implicit grouping leaves in place.
 
+.. code-block:: python
+
+    statement = (
+        match(movie)
+        .returning(movie["genre"].alias("genre"), count(movie).alias("films"))
+        .group_by_all()
+    )
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    CYPHER 25
+    MATCH (m:Movie) RETURN m.genre AS genre, count(m) AS films GROUP BY ALL
+
 Grouping makes the projection aggregating, so Cypher restricts ``ORDER BY``, ``SKIP``,
 ``LIMIT`` and the owning ``WITH`` filter to the projected names. The library closes the
 scope after the projection, so a later clause cannot read a name the projection dropped.
 It does not model aggregation, so an ungrouped filter beside an aggregate renders and
-Neo4j rejects it. Check such a statement with the audit or `EXPLAIN` before relying on it.
+Neo4j rejects it. Check such a statement with ``EXPLAIN`` before relying on it.
 
 .. _computed-values:
 
@@ -988,6 +1021,9 @@ for how literal and map values are snapshotted.
 
 .. _conditional-expression:
 
+Choose between values with CASE
+-------------------------------
+
 A conditional expression chooses between values. ``case_when`` builds one ``WHEN
 condition THEN value`` branch, and ``case`` tests the branches in order and falls back
 to ``else_``, or to null when no fallback is given:
@@ -1023,7 +1059,7 @@ The branch condition is a predicate, built with the DSL operators or wrapped wit
 ``condition()``, and the branch value is an expression. A name that a preceding ``WITH``
 no longer provides is rejected, except where a ``raw()`` projection leaves the names
 unknown. A CASE is an atom in the expression grammar, so it nests inside a branch
-without parentheses and needs none of its own. Only the searched form is built; the form
+without parentheses and needs none of its own. Only the searched form is built. The form
 that compares one operand against each branch is refused at construction, and ``raw()``
 builds it.
 
@@ -1104,8 +1140,9 @@ variable, and neither name is visible outside the expression:
     MATCH (p:Person) RETURN [x IN p.`roles` WHERE x.kind = 'lead' | x.title]
 
 The predicate and the mapping expression are optional: without a mapping the kept element
-itself is the result, and a comprehension with neither filters unknown values from the
-list. ``reduce`` folds a list into one value through a combining expression:
+itself is the result. With neither option, the comprehension renders ``[x IN list]``, with
+no ``WHERE`` clause and no mapping expression, and does not filter anything. ``reduce``
+folds a list into one value through a combining expression:
 
 .. code-block:: python
 

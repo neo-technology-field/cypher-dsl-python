@@ -24,6 +24,7 @@ from cypher_dsl import (
     Expression,
     FunctionInvocation,
     GraphPattern,
+    InTransactions,
     LabelName,
     Language,
     Literal,
@@ -101,16 +102,16 @@ MOVIE = node("Movie", name="m")
 
 # Ported from test_parameters.py: one name bound once and read in another occurrence.
 def test_a_later_bound_occurrence_resolves_an_earlier_unbound_one() -> None:
-    rendered = RENDERER.render(returning(param("p"), param("p", 1)))
+    rendered = RENDERER.render(returning(param("p").alias("alpha"), param("p", 1).alias("beta")))
 
-    assert rendered.cypher == "RETURN $p, $p"
+    assert rendered.cypher == "RETURN $p AS alpha, $p AS beta"
     assert rendered.parameters == {"p": 1}
     assert rendered.unbound_parameters == frozenset()
 
 
 # Ported from test_parameters.py: the same rule with the occurrences in the other order.
 def test_an_earlier_bound_occurrence_resolves_a_later_unbound_one() -> None:
-    rendered = RENDERER.render(returning(param("p", 1), param("p")))
+    rendered = RENDERER.render(returning(param("p", 1).alias("alpha"), param("p").alias("beta")))
 
     assert rendered.parameters == {"p": 1}
     assert rendered.unbound_parameters == frozenset()
@@ -118,15 +119,19 @@ def test_an_earlier_bound_occurrence_resolves_a_later_unbound_one() -> None:
 
 # Ported from test_parameters.py: unbound occurrences collapse to one name.
 def test_repeated_unbound_occurrences_collapse_to_one_name() -> None:
-    rendered = RENDERER.render(returning(param("p"), param("p"), param("q")))
+    rendered = RENDERER.render(
+        returning(param("p").alias("alpha"), param("p").alias("beta"), param("q").alias("gamma"))
+    )
 
-    assert rendered.cypher == "RETURN $p, $p, $q"
+    assert rendered.cypher == "RETURN $p AS alpha, $p AS beta, $q AS gamma"
     assert rendered.unbound_parameters == frozenset({"p", "q"})
 
 
 # Ported from test_parameters.py: equal bindings produce one parameter value.
 def test_repeated_equal_bindings_produce_one_parameter() -> None:
-    rendered = RENDERER.render(returning(param("p", [1, {"a": 2}]), param("p", [1, {"a": 2}])))
+    rendered = RENDERER.render(
+        returning(param("p", [1, {"a": 2}]).alias("alpha"), param("p", [1, {"a": 2}]).alias("beta"))
+    )
 
     assert rendered.parameters == {"p": [1, {"a": 2}]}
 
@@ -153,7 +158,11 @@ def test_type_aware_bindings_conflict(left: object, right: object) -> None:
 @pytest.mark.parametrize("bound_first", [True, False])
 # Ported from test_parameters.py: a bound null resolves an unbound occurrence.
 def test_unbound_and_null_are_resolved_by_the_bound_occurrence(bound_first: bool) -> None:
-    occurrences = (param("p", None), param("p")) if bound_first else (param("p"), param("p", None))
+    occurrences = (
+        (param("p", None).alias("alpha"), param("p").alias("beta"))
+        if bound_first
+        else (param("p").alias("alpha"), param("p", None).alias("beta"))
+    )
 
     rendered = RENDERER.render(returning(*occurrences))
 
@@ -171,14 +180,18 @@ def test_a_binding_conflict_crosses_a_nested_syntax_boundary() -> None:
         RENDERER.render(statement)
 
 
-class _ExplodingEquality:
-    """Object whose equality must never be consulted while comparing bindings."""
+class _ExplodingEquality(bytearray):
+    """
+    A Bolt-encodable value whose equality must never be consulted while comparing bindings.
+
+    The audit sends every recorded binding to Neo4j, so the value has to be one the driver can
+    pack. A bytearray is packed as a byte string; the DSL still treats it as an opaque value.
+    """
 
     def __eq__(self, other: object) -> bool:
         raise AssertionError("third-party equality called")
 
-    def __hash__(self) -> int:
-        return id(self)
+    __hash__ = object.__hash__  # type: ignore[assignment]
 
 
 # Ported from test_parameters.py: object identity decides, not third-party equality.
@@ -191,7 +204,7 @@ def test_conflicting_opaque_values_never_call_their_equality() -> None:
 def test_the_same_opaque_object_twice_is_one_binding() -> None:
     value = _ExplodingEquality()
 
-    rendered = RENDERER.render(returning(param("p", value), param("p", value)))
+    rendered = RENDERER.render(returning(param("p", value).alias("alpha"), param("p", value).alias("beta")))
 
     assert rendered.parameters["p"] is value
 
@@ -655,8 +668,8 @@ def test_nested_body_and_row_count_conflicts_are_query_global(
 ) -> None:
     leaf = create(node("Clone", properties={"uid": param("batch", body_value)})).build()
     body = call(leaf).build()
-    query = call(body, in_transactions=param("batch", first_rows)).call(
-        body, in_transactions=param("batch", second_rows)
+    query = call(body, in_transactions=InTransactions(rows=param("batch", first_rows))).call(
+        body, in_transactions=InTransactions(rows=param("batch", second_rows))
     )
 
     with pytest.raises(ConflictingParameterError):
@@ -786,14 +799,11 @@ def test_empty_function_name_segments_are_refused(function_name: str) -> None:
 
 
 # Ported from test_functions.py: unusual segments are quoted; forced escaping skips function names.
-def test_function_segments_are_quoted_and_forced_escaping_excepts_function_names() -> None:
+def test_forced_escaping_excepts_function_names() -> None:
     person = node("Person", name="a")
     other = node("Person", name="b")
     forced = Renderer.get(Configuration(server_version="5.26", always_escape_names=True))
 
-    assert RENDERER.render(match(person).returning(fn("x`) MATCH (n) //", name("a")))).cypher == (
-        "MATCH (a:Person) RETURN `x``) MATCH (n) //`(a)"
-    )
     assert RENDERER.render(match(person).returning(fn("count", name("a")))).cypher == (
         "MATCH (a:Person) RETURN count(a)"
     )
@@ -834,13 +844,13 @@ def test_operator_truth_value_refusal_reflected_order_and_null_comparison() -> N
     with pytest.raises(TypeError, match="boolean"):
         compare(name("x"))
 
-    reflected = match(node("Person", name="x"), node("Person", name="y")).returning((10 - name("x")) * (name("y") + 2))
+    reflected = with_(lit(10).alias("x"), lit(3).alias("y")).returning((10 - name("x")) * (name("y") + 2))
     nulls = match(node("Person", name="x")).returning(
         (name("x") == None).alias("missing"),  # noqa: E711
         (name("x") != None).alias("present"),  # noqa: E711
     )
 
-    assert RENDERER.render(reflected).cypher == "MATCH (x:Person), (y:Person) RETURN (10 - x) * (y + 2)"
+    assert RENDERER.render(reflected).cypher == "WITH 10 AS x, 3 AS y RETURN (10 - x) * (y + 2)"
     assert RENDERER.render(nulls).cypher == ("MATCH (x:Person) RETURN x IS NULL AS missing, x IS NOT NULL AS present")
 
 
@@ -879,9 +889,9 @@ def test_an_overflowing_call_body_renders_clause_per_line() -> None:
         .where(MOVIE["released"] > param("since"))
         .returning(
             PERSON["display_name"].alias("actor"),
-            MOVIE["title"],
-            PERSON["rating"],
-            MOVIE["released"],
+            MOVIE["title"].alias("title"),
+            PERSON["rating"].alias("rating"),
+            MOVIE["released"].alias("released"),
         )
         .build()
     )
@@ -893,7 +903,7 @@ def test_an_overflowing_call_body_renders_clause_per_line() -> None:
         "CALL (p) {\n"
         "  MATCH (p)-[r:ACTED_IN]->(m:Movie)\n"
         "    WHERE m.released > $since\n"
-        "  RETURN p.display_name AS actor, m.title, p.rating, m.released\n"
+        "  RETURN p.display_name AS actor, m.title AS title, p.rating AS rating, m.released AS released\n"
         "}\n"
         "RETURN actor"
     )

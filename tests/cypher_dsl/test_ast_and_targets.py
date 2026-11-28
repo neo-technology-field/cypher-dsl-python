@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from cypher_dsl import (
@@ -12,8 +14,10 @@ from cypher_dsl import (
     DslError,
     Expression,
     GraphPattern,
+    InTransactions,
     Language,
     Literal,
+    PathSelector,
     QuantifiedPathPattern,
     Quantifier,
     Renderer,
@@ -21,6 +25,7 @@ from cypher_dsl import (
     SubqueryCallClause,
     UnsupportedFeatureError,
     Where,
+    any_paths,
     asterisk,
     count,
     create,
@@ -75,6 +80,67 @@ def test_cypher_25_is_refused_below_2025_06_at_construction() -> None:
 
     accepted = Configuration(server_version="2025.06", language=Language.CYPHER_25)
     assert accepted.language is Language.CYPHER_25
+
+
+def _parameterised_shortest_statement() -> Builder:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=shortest(param("k")))
+    return match(phrase).returning("route")
+
+
+@pytest.mark.parametrize("version", ["5.26", "2025.05"])
+def test_a_parameterised_selector_requires_2025_06(version: str) -> None:
+    configuration = Configuration(server_version=version)
+
+    with pytest.raises(UnsupportedFeatureError, match=r"PARAMETERISED PATH SELECTOR requires Neo4j 2025\.06 or later"):
+        Renderer.get(configuration).render(_parameterised_shortest_statement())
+
+
+@pytest.mark.parametrize(
+    ("language", "prefix"),
+    [
+        (Language.AUTO, "CYPHER 25 "),
+        (Language.CYPHER_25, "CYPHER 25 "),
+        (Language.NONE, ""),
+    ],
+)
+def test_a_parameterised_selector_selects_cypher_25(language: Language, prefix: str) -> None:
+    configuration = Configuration(server_version="2025.06", language=language)
+
+    rendered = Renderer.get(configuration).render(_parameterised_shortest_statement())
+
+    assert rendered.cypher == (f"{prefix}MATCH route = SHORTEST $k (p:Person)-[:KNOWS]->(:Person) RETURN route")
+
+
+def test_a_parameterised_selector_refuses_a_cypher_5_pin() -> None:
+    configuration = Configuration(server_version="2025.06", language=Language.CYPHER_5)
+
+    with pytest.raises(UnsupportedFeatureError, match=r"PARAMETERISED PATH SELECTOR requires CYPHER 25"):
+        Renderer.get(configuration).render(_parameterised_shortest_statement())
+
+
+def test_language_none_does_not_lower_the_parameterised_selector_floor() -> None:
+    configuration = Configuration(server_version="2025.05", language=Language.NONE)
+
+    with pytest.raises(UnsupportedFeatureError, match=r"requires Neo4j 2025\.06 or later"):
+        Renderer.get(configuration).render(_parameterised_shortest_statement())
+
+
+@pytest.mark.parametrize("factory", [shortest, any_paths])
+def test_a_selector_factory_rejects_a_missing_count(factory: Callable[[object], PathSelector]) -> None:
+    with pytest.raises(DslError, match=r"positive integer or a parameter built with param\(\)"):
+        factory(None)
+
+
+@pytest.mark.parametrize("count", [True, "k", lit(2), name("k"), param("k") + lit(1), 0, -1])
+def test_a_selector_count_must_be_a_positive_integer_or_a_parameter(count: object) -> None:
+    with pytest.raises(DslError, match=r"positive integer or a parameter built with param\(\)"):
+        shortest(count)
+
+
+def test_all_shortest_refuses_a_parameter_count() -> None:
+    with pytest.raises(DslError, match="all_shortest"):
+        PathSelector(param("k"), shortest=True, groups=True, _all_shortest=True)
 
 
 def test_configuration_rejects_a_language_value_that_is_not_the_enum() -> None:
@@ -219,13 +285,16 @@ def test_children_of_a_subquery_call_place_the_imports_before_the_body() -> None
     assert clause.children == (*clause.imports, clause.subquery)
 
 
-def test_children_of_a_subquery_call_place_the_row_operand_last() -> None:
+def test_children_of_a_subquery_call_place_the_modifier_last() -> None:
     body = create(node("Clone"))
-    statement = match(PERSON).call(body, imports=("p",), in_transactions=param("rows")).returning(PERSON)
+    workers = param("workers", 4)
+    rows = param("rows", 100)
+    modifier = InTransactions(rows=rows, concurrency=workers)
+    statement = match(PERSON).call(body, imports=("p",), in_transactions=modifier).returning(PERSON)
     clause = next(child for child in statement.clauses if isinstance(child, SubqueryCallClause))
 
-    assert clause.of_rows is not None
-    assert clause.children == (*clause.imports, clause.subquery, clause.of_rows)
+    assert clause.children == (*clause.imports, clause.subquery, modifier)
+    assert modifier.children == (workers, rows)
 
 
 def test_children_of_a_quantified_path_place_the_predicate_before_the_quantifier() -> None:

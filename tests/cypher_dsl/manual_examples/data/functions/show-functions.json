@@ -1,0 +1,85 @@
+{
+  "page": "functions/show-functions.adoc",
+  "entries": [
+    {
+      "id": "functions/show-functions#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS YIELD *",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS YIELD name, signature",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS YIELD name\nWHERE name CONTAINS 'vector'\nRETURN count(name) AS numVectorFunctions",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW BUILT IN FUNCTIONS YIELD name, isBuiltIn\nWHERE name STARTS WITH 'a'",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "SHOW FUNCTIONS EXECUTABLE BY CURRENT USER YIELD name, category, description, rolesExecution, rolesBoostedExecution\nLIMIT 5",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "SHOW FUNCTIONS EXECUTABLE BY jake",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/show-functions#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS\nYIELD name, signature\nWITH name, collect(signature) AS signatures\nFILTER size(signatures) > 1\nRETURN name, signatures",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    }
+  ]
+}

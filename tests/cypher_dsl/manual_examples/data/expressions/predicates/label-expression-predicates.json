@@ -1,0 +1,111 @@
+{
+  "page": "expressions/predicates/label-expression-predicates.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/label-expression-predicates#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (alice:Person&Manager {name:'Alice', age: 65, skills: ['Java', 'Python']}),\n       (cecil:Person&Developer {name: 'Cecil', age: 25, skills: ['Java', 'Python']}),\n       (cecilia:Person&Developer {name: 'Cecilia', age: 31, skills: ['JavaScript', 'TypeScript']}),\n       (charlie:Person&Engineer {name: 'Charlie', age: 61, skills: ['C++', 'Python']}),\n       (daniel:Person&Director {name: 'Daniel', age: 39, skills: ['JavaScript', 'Slides']}),\n       (eskil:Person&CEO {name: 'Eskil', age: 39, skills: ['Slides', 'ChatGPT']}),\n\n       (cecil)-[:WORKS_FOR]->(alice),\n       (cecilia)-[:WORKS_FOR]->(alice),\n       (charlie)-[:WORKS_FOR]->(daniel),\n       (alice)-[:REPORTS_TO]->(daniel),\n       (daniel)-[:REPORTS_TO]->(eskil)",
+      "status": "not-yet",
+      "gap": "label expressions in write patterns",
+      "reason": "CREATE takes label names, not a label expression"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.name AS name, p:Manager AS isManager",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#one_label"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.name AS name,\n       p:Manager|Director|CEO AS isManager",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#a_label_disjunction"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[r]->(m)\nRETURN p.name AS name,\n       m:!CEO AS doesNotWorkDirectlyForTheCEO",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#a_negated_label"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nOPTIONAL MATCH (p)-[r]->(m)\nRETURN p.name AS name,\n       m:!CEO AS doesNotWorkDirectlyForTheCEO",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#a_negated_label_on_an_optional_match"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nOPTIONAL MATCH (p)-[r]->(m)\nRETURN p.name AS name,\n       coalesce(m:!CEO, false) AS doesNotWorkDirectlyForTheCEO",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#a_coalesced_negated_label"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[r]->()\nRETURN p.name AS name,\n       r:WORKS_FOR AS isNotManager",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/label-expression-predicates#one_relationship_type"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nOPTIONAL MATCH ()-[r]->(p)\nRETURN DISTINCT\n  p.name AS name,\n  coalesce(r:WORKS_FOR|REPORTS_TO, false) AS hasReports",
+      "status": "modified",
+      "transcription": "expressions/predicates/label-expression-predicates#a_relationship_type_disjunction",
+      "expected": "MATCH (p:Person) OPTIONAL MATCH ()-[r]->(p:Person) RETURN DISTINCT p.`name` AS `name`, coalesce(r:WORKS_FOR|REPORTS_TO, false) AS hasReports",
+      "reason": "A restated node in a relationship pattern renders its label."
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ()-[r]->(p:Person)\nUNWIND labels(p) AS label\nFILTER label <> \"Person\"\nRETURN COLLECT(label) AS managerLabels\nNEXT\nMATCH (p)\nRETURN p.name AS name, p:$any(managerLabels) AS isManager",
+      "status": "not-yet",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.name AS name, p IS LABELED Manager AS isManager",
+      "status": "modified",
+      "transcription": "expressions/predicates/label-expression-predicates#is_labeled_predicate",
+      "expected": "CYPHER 25 MATCH (p:Person) RETURN p.`name` AS `name`, p IS LABELED Manager AS isManager",
+      "reason": "IS LABELED needs Neo4j 2026.04, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "expressions/predicates/label-expression-predicates#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.name AS name,\n       CASE p\n         WHEN IS LABELED CEO THEN 'executive'\n         WHEN IS LABELED Manager|Director THEN 'lead'\n         ELSE 'ic'\n       END AS role\nORDER BY name",
+      "status": "not-yet",
+      "gap": "simple CASE",
+      "reason": "the simple CASE form is refused at construction"
+    }
+  ]
+}

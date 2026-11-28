@@ -1,0 +1,141 @@
+{
+  "page": "clauses/where.adoc",
+  "entries": [
+    {
+      "id": "clauses/where#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (andy:Swedish:Person {name: 'Andy', age: 36}),\n       (timothy:Person {name: 'Timothy', age: 38}),\n       (peter:Person {name: 'Peter', age: 35}),\n       (lisa:Person {name: 'Lisa', age: 48}),\n       (john:Person {name: 'John', age: 40}),\n       (susan:Person {name: 'Susan', age: 32}),\n       (andy)-[:KNOWS {since: 2012}]->(timothy),\n       (andy)-[:KNOWS {since: 1999}]->(peter),\n       (peter)-[:KNOWS {since: 2005}]->(lisa),\n       (lisa)-[:KNOWS {since: 2010}]->(john),\n       (john)-[:KNOWS {since: 2021}]->(susan)",
+      "status": "unmodified",
+      "transcription": "clauses/where#setup_example_graph"
+    },
+    {
+      "id": "clauses/where#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE n:Swedish\nRETURN n.name AS name",
+      "status": "unmodified",
+      "transcription": "clauses/where#has_label_predicate"
+    },
+    {
+      "id": "clauses/where#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age < 35\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "clauses/where#age_comparison"
+    },
+    {
+      "id": "clauses/where#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name:'Andy'})-[k:KNOWS]->(f)\nWHERE k.since < 2000\nRETURN f.name AS oldFriend",
+      "status": "unmodified",
+      "transcription": "clauses/where#relationship_property_comparison"
+    },
+    {
+      "id": "clauses/where#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE n:$($label)\nRETURN labels(n) AS labels",
+      "status": "modified",
+      "transcription": "clauses/where#dynamic_label_predicate",
+      "expected": "CYPHER 25 MATCH (n) WHERE n:$($label) RETURN labels(n) AS labels",
+      "reason": "A dynamic label predicate needs Neo4j 2025.07, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "clauses/where#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n[$propname] > 40\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "clauses/where#dynamic_property_comparison"
+    },
+    {
+      "id": "clauses/where#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (n:Person)\nWITH n.name as name\nRETURN n",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the WITH drops the name the RETURN reads"
+    },
+    {
+      "id": "clauses/where#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWITH n.name as name\nWHERE n.age = 38\nRETURN name",
+      "status": "modified",
+      "transcription": "clauses/where#where_after_a_projection",
+      "expected": "MATCH (n:Person) WITH n.name AS name WHERE n.age = 38 RETURN name",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "clauses/where#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 35 AS minAge\nMATCH (a:Person WHERE a.name = 'Andy')-[:KNOWS]->(b:Person WHERE b.age > minAge)\nRETURN b.name AS name",
+      "status": "unmodified",
+      "transcription": "clauses/where#inline_pattern_predicates"
+    },
+    {
+      "id": "clauses/where#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Person {name: 'Andy'})\nRETURN [(a)-->(b WHERE b:Person) | b.name] AS friends",
+      "status": "not-yet",
+      "gap": "pattern comprehensions",
+      "reason": "a pattern comprehension is an expression the builders do not emit"
+    },
+    {
+      "id": "clauses/where#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 2000 AS minYear\nMATCH (a:Person)-[r:KNOWS WHERE r.since < minYear]->(b:Person)\nRETURN a.name AS person, b.name AS friend, r.since AS knowsSince",
+      "status": "unmodified",
+      "transcription": "clauses/where#relationship_inline_predicate"
+    },
+    {
+      "id": "clauses/where#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 2000 AS minYear\nMATCH (a:Person {name: 'Andy'})\nRETURN [(a)-[r:KNOWS WHERE r.since < minYear]->(b:Person) | r.since] AS years",
+      "status": "not-yet",
+      "gap": "pattern comprehensions",
+      "reason": "a pattern comprehension is an expression the builders do not emit"
+    },
+    {
+      "id": "clauses/where#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a:Person {name: \"Andy\"})-[r:KNOWS WHERE r.since < 2011]->{1,4}(:Person)\nRETURN [n IN nodes(p) | n.name] AS paths",
+      "status": "modified",
+      "transcription": "clauses/where#quantified_relationship_predicate",
+      "expected": "MATCH p = ((a:Person {name: 'Andy'})-[r:KNOWS WHERE r.since < 2011]->(:Person)){1,4} RETURN [n IN nodes(p) | n.name] AS paths",
+      "reason": "A quantified path pattern renders its group in parentheses, and string literals render single-quoted."
+    },
+    {
+      "id": "clauses/where#14",
+      "block": 14,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH p = (a:Person {name: 'Andy'})-[r:KNOWS*1..4 WHERE r.since < 2011]->(b:Person)\nRETURN [n IN nodes(p) | n.name] AS path",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "the legacy variable-length relationship replaces a quantified path pattern"
+    }
+  ]
+}

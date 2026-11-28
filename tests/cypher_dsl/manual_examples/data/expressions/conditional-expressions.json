@@ -1,0 +1,82 @@
+{
+  "page": "expressions/conditional-expressions.adoc",
+  "entries": [
+    {
+      "id": "expressions/conditional-expressions#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (alice:Person {name:'Alice', age: 38, eyes: 'brown'}),\n  (bob:Person {name: 'Bob', age: 25, eyes: 'blue'}),\n  (charlie:Person {name: 'Charlie', age: 53, eyes: 'green'}),\n  (daniel:Person {name: 'Daniel', eyes: 'brown'}),\n  (eskil:Person {name: 'Eskil', age: 41, eyes: 'blue'}),\n  (alice)-[:KNOWS]->(bob),\n  (alice)-[:KNOWS]->(charlie),\n  (bob)-[:KNOWS]->(daniel),\n  (charlie)-[:KNOWS]->(daniel),\n  (bob)-[:MARRIED]->(eskil)",
+      "status": "unmodified",
+      "transcription": "expressions/conditional-expressions#setup_example_graph"
+    },
+    {
+      "id": "expressions/conditional-expressions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN\nCASE n.eyes\n  WHEN 'blue'  THEN 1\n  WHEN 'brown', 'hazel' THEN 2\n  ELSE 3\nEND AS result, n.eyes",
+      "status": "not-yet",
+      "gap": "simple CASE",
+      "reason": "the simple CASE form is refused at construction"
+    },
+    {
+      "id": "expressions/conditional-expressions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN n.name,\nCASE n.age\n  WHEN IS NULL, IS NOT TYPED INTEGER | FLOAT THEN \"Unknown\"\n  WHEN = 0, = 1, = 2 THEN \"Baby\"\n  WHEN <= 13 THEN \"Child\"\n  WHEN < 20 THEN \"Teenager\"\n  WHEN < 30 THEN \"Young Adult\"\n  WHEN > 1000 THEN \"Immortal\"\n  ELSE \"Adult\"\nEND AS result",
+      "status": "not-yet",
+      "gap": "simple CASE",
+      "reason": "the simple CASE form is refused at construction"
+    },
+    {
+      "id": "expressions/conditional-expressions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN\nCASE\n  WHEN n.eyes = 'blue' THEN 1\n  WHEN n.age < 40      THEN 2\n  ELSE 3\nEND AS result, n.eyes, n.age",
+      "status": "unmodified",
+      "transcription": "expressions/conditional-expressions#searched_case_result"
+    },
+    {
+      "id": "expressions/conditional-expressions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN n.name,\nCASE n.age  // <1>\n  WHEN null THEN -1  // <2>\n  ELSE n.age - 10 // <3>\nEND AS age_10_years_ago",
+      "status": "not-yet",
+      "gap": "simple CASE",
+      "reason": "the simple CASE form is refused at construction"
+    },
+    {
+      "id": "expressions/conditional-expressions#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN n.name,\nCASE  // <1>\n  WHEN n.age IS NULL THEN -1  // <2>\n  ELSE n.age - 10\nEND AS age_10_years_ago",
+      "status": "unmodified",
+      "transcription": "expressions/conditional-expressions#searched_case_for_missing_age"
+    },
+    {
+      "id": "expressions/conditional-expressions#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWITH n,\nCASE n.eyes\n  WHEN 'blue'  THEN 1\n  WHEN 'brown' THEN 2\n  ELSE 3\nEND AS colorCode\nSET n.colorCode = colorCode\nRETURN n.name, n.colorCode",
+      "status": "not-yet",
+      "gap": "simple CASE",
+      "reason": "the simple CASE form is refused at construction"
+    },
+    {
+      "id": "expressions/conditional-expressions#8",
+      "block": 8,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WITH \"2024-08-05\" AS date, \"string\" AS type\nRETURN CASE type\n    WHEN \"string\" THEN datetime(date)\n    WHEN \"date\" THEN datetime({year: date.year, month: date.month, day: date.day})\n    ELSE datetime(date)\nEND AS dateTime",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the simple CASE form is a deliberate failure"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "page": "functions/index.adoc",
+  "entries": [
+    {
+      "id": "functions/index#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    }
+  ]
+}

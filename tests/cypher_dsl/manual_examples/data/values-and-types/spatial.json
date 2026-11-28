@@ -1,0 +1,52 @@
+{
+  "page": "values-and-types/spatial.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/spatial#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({latitude: toFloat('13.43'), longitude: toFloat('56.21')}) AS p1,\n  point({latitude: toFloat('13.10'), longitude: toFloat('56.41')}) AS p2\nRETURN toInteger(point.distance(p1, p2)/1000) AS km",
+      "status": "modified",
+      "transcription": "values-and-types/spatial#distance_between_points",
+      "expected": "WITH point({latitude: toFloat('13.43'), longitude: toFloat('56.21')}) AS p1, point({latitude: toFloat('13.10'), longitude: toFloat('56.41')}) AS p2 RETURN toInteger(point.distance(p1, p2) / 1000) AS km",
+      "reason": "An arithmetic operator renders with a space on each side."
+    },
+    {
+      "id": "values-and-types/spatial#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({x: 3, y: 0}) AS p2d,\n  point({x: 0, y: 4, z: 1}) AS p3d\nRETURN\n  point.distance(p2d, p3d) AS bad,\n  point.distance(p2d, point({x: p3d.x, y: p3d.y})) AS good",
+      "status": "unmodified",
+      "transcription": "values-and-types/spatial#distance_across_dimensions"
+    },
+    {
+      "id": "values-and-types/spatial#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  point({x: 3, y: 0}) AS cartesian_2d,\n  point({x: 0, y: 4, z: 1}) AS cartesian_3d,\n  point({latitude: 12, longitude: 56}) AS geo_2d,\n  point({latitude: 12, longitude: 56, height: 1000}) AS geo_3d",
+      "status": "unmodified",
+      "transcription": "values-and-types/spatial#point_types"
+    },
+    {
+      "id": "values-and-types/spatial#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH point({x: 3, y: 4}) AS p\nRETURN\n  p.x AS x,\n  p.y AS y,\n  p.crs AS crs,\n  p.srid AS srid",
+      "status": "unmodified",
+      "transcription": "values-and-types/spatial#cartesian_components"
+    },
+    {
+      "id": "values-and-types/spatial#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH point({latitude: 3, longitude: 4, height: 4321}) AS p\nRETURN\n  p.latitude AS latitude,\n  p.longitude AS longitude,\n  p.height AS height,\n  p.x AS x,\n  p.y AS y,\n  p.z AS z,\n  p.crs AS crs,\n  p.srid AS srid",
+      "status": "unmodified",
+      "transcription": "values-and-types/spatial#geographic_components"
+    }
+  ]
+}

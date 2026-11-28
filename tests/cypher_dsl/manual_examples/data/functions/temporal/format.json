@@ -1,0 +1,104 @@
+{
+  "page": "functions/temporal/format.adoc",
+  "entries": [
+    {
+      "id": "functions/temporal/format#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"MM/dd/yyyy\") AS US, format(dt, \"dd/MM/yyyy\") AS EU",
+      "status": "modified",
+      "transcription": "functions/temporal/format#us_and_eu_dates",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'MM/dd/yyyy') AS US, format(dt, 'dd/MM/yyyy') AS EU",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "functions/temporal/format#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"EEEE, MMMM d, G uuuu\") AS instanceString",
+      "status": "modified",
+      "transcription": "functions/temporal/format#long_date",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'EEEE, MMMM d, G uuuu') AS instanceString",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "functions/temporal/format#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"DDD'nd day of the year,' c'rd day of the week'\") AS instanceString",
+      "status": "modified",
+      "transcription": "functions/temporal/format#day_of_year_and_week",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'DDD\\'nd day of the year,\\' c\\'rd day of the week\\'') AS instanceString",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    },
+    {
+      "id": "functions/temporal/format#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"k:mm z\") AS CET, format(dt, \"K:mm O\") AS GMT",
+      "status": "modified",
+      "transcription": "functions/temporal/format#hours_and_offsets",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'k:mm z') AS CET, format(dt, 'K:mm O') AS GMT",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "functions/temporal/format#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"LLL d,' minute 'm', second 's', millisecond of the day 'A\") AS instanceString",
+      "status": "modified",
+      "transcription": "functions/temporal/format#minute_second_and_millisecond",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'LLL d,\\' minute \\'m\\', second \\'s\\', millisecond of the day \\'A') AS instanceString",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    },
+    {
+      "id": "functions/temporal/format#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"pppYY\") AS instanceString",
+      "status": "modified",
+      "transcription": "functions/temporal/format#padded_year",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'pppYY') AS instanceString",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "functions/temporal/format#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({years: 1, months: 4}) AS d\nRETURN format(d, \"y 'years' q 'quarters' M 'months'\") AS withYears, format(d, \"q 'quarters' M 'months'\") AS withoutYears",
+      "status": "modified",
+      "transcription": "functions/temporal/format#duration_years_and_months",
+      "expected": "WITH duration({years: 1, months: 4}) AS d RETURN format(d, 'y \\'years\\' q \\'quarters\\' M \\'months\\'') AS withYears, format(d, 'q \\'quarters\\' M \\'months\\'') AS withoutYears",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    },
+    {
+      "id": "functions/temporal/format#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({weeks: 3, days: 4}) AS d\nRETURN format(d, \"w 'weeks' d 'days'\") AS withWeeks, format(d, \"d 'days'\") AS withoutWeeks",
+      "status": "modified",
+      "transcription": "functions/temporal/format#duration_weeks_and_days",
+      "expected": "WITH duration({weeks: 3, days: 4}) AS d RETURN format(d, 'w \\'weeks\\' d \\'days\\'') AS withWeeks, format(d, 'd \\'days\\'') AS withoutWeeks",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    },
+    {
+      "id": "functions/temporal/format#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({days: 4, hours: 5, minutes: 6, seconds: 7}) AS d\nRETURN format(d, \"h 'hours' m 'minutes'\") AS withHours, format(d, \"m 'minutes'\") AS withoutHours",
+      "status": "modified",
+      "transcription": "functions/temporal/format#duration_hours_and_minutes",
+      "expected": "WITH duration({days: 4, hours: 5, minutes: 6, `seconds`: 7}) AS d RETURN format(d, 'h \\'hours\\' m \\'minutes\\'') AS withHours, format(d, 'm \\'minutes\\'') AS withoutHours",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    }
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "page": "functions/spatial.adoc",
+  "entries": [
+    {
+      "id": "functions/spatial#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (copenhagen:TrainStation {latitude: 55.672874, longitude: 12.564590, city: 'Copenhagen'}),\n  (malmo:Office {latitude: 55.611784, longitude: 12.994341, city: 'Malmö'}),\n  (copenhagen)-[:TRAVEL_ROUTE]->(malmo)",
+      "status": "modified",
+      "transcription": "functions/spatial#setup_example_graph",
+      "expected": "CREATE (copenhagen:TrainStation {latitude: 55.672874, longitude: 12.56459, city: 'Copenhagen'}), (malmo:Office {latitude: 55.611784, longitude: 12.994341, city: 'Malmö'}), (copenhagen)-[:TRAVEL_ROUTE]->(malmo)",
+      "reason": "a float literal renders without trailing zeros"
+    },
+    {
+      "id": "functions/spatial#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point({longitude: 56.7, latitude: 12.78}) AS point",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_from_longitude_latitude"
+    },
+    {
+      "id": "functions/spatial#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point({x: 2.3, y: 4.5, crs: 'WGS-84'}) AS point",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_from_xy_wgs84"
+    },
+    {
+      "id": "functions/spatial#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Office)\nRETURN point({longitude: p.longitude, latitude: p.latitude}) AS officePoint",
+      "status": "unmodified",
+      "transcription": "functions/spatial#office_point"
+    },
+    {
+      "id": "functions/spatial#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point({longitude: 56.7, latitude: 12.78, height: 8}) AS point",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_with_height"
+    },
+    {
+      "id": "functions/spatial#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point({x: 2.3, y: 4.5}) AS point",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_from_xy"
+    },
+    {
+      "id": "functions/spatial#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point({x: 2.3, y: 4.5, z: 2}) AS point",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_from_xyz"
+    },
+    {
+      "id": "functions/spatial#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point(null) AS p",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_from_null"
+    },
+    {
+      "id": "functions/spatial#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({x: 2.3, y: 4.5, crs: 'cartesian'}) AS p1,\n  point({x: 1.1, y: 5.4, crs: 'cartesian'}) AS p2\nRETURN point.distance(p1,p2) AS dist",
+      "status": "unmodified",
+      "transcription": "functions/spatial#cartesian_distance"
+    },
+    {
+      "id": "functions/spatial#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({longitude: 12.78, latitude: 56.7, height: 100}) AS p1,\n  point({latitude: 56.71, longitude: 12.79, height: 100}) AS p2\nRETURN point.distance(p1, p2) AS dist",
+      "status": "unmodified",
+      "transcription": "functions/spatial#geographic_distance"
+    },
+    {
+      "id": "functions/spatial#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:TrainStation)-[:TRAVEL_ROUTE]->(o:Office)\nWITH\n  point({longitude: t.longitude, latitude: t.latitude}) AS trainPoint,\n  point({longitude: o.longitude, latitude: o.latitude}) AS officePoint\nRETURN round(point.distance(trainPoint, officePoint)) AS travelDistance",
+      "status": "unmodified",
+      "transcription": "functions/spatial#travel_distance"
+    },
+    {
+      "id": "functions/spatial#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN point.distance(null, point({longitude: 56.7, latitude: 12.78})) AS d",
+      "status": "unmodified",
+      "transcription": "functions/spatial#distance_with_null"
+    },
+    {
+      "id": "functions/spatial#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({x: 0, y: 0, crs: 'cartesian'}) AS lowerLeft,\n  point({x: 10, y: 10, crs: 'cartesian'}) AS upperRight\nRETURN point.withinBBox(point({x: 5, y: 5, crs: 'cartesian'}), lowerLeft, upperRight) AS result",
+      "status": "unmodified",
+      "transcription": "functions/spatial#point_within_bbox_cartesian"
+    },
+    {
+      "id": "functions/spatial#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({longitude: 12.53, latitude: 55.66}) AS lowerLeft,\n  point({longitude: 12.614, latitude: 55.70}) AS upperRight\nMATCH (t:TrainStation)\nWHERE point.withinBBox(point({longitude: t.longitude, latitude: t.latitude}), lowerLeft, upperRight)\nRETURN count(t)",
+      "status": "modified",
+      "transcription": "functions/spatial#train_stations_in_bbox",
+      "expected": "WITH point({longitude: 12.53, latitude: 55.66}) AS lowerLeft, point({longitude: 12.614, latitude: 55.7}) AS upperRight MATCH (t:TrainStation) WHERE point.withinBBox(point({longitude: t.longitude, latitude: t.latitude}), lowerLeft, upperRight) RETURN count(t)",
+      "reason": "a float literal renders without trailing zeros"
+    },
+    {
+      "id": "functions/spatial#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  point({longitude: 179, latitude: 55.66}) AS lowerLeft,\n  point({longitude: -179, latitude: 55.70}) AS upperRight\nRETURN point.withinBBox(point({longitude: 180, latitude: 55.66}), lowerLeft, upperRight) AS result",
+      "status": "modified",
+      "transcription": "functions/spatial#point_within_bbox_antimeridian",
+      "expected": "WITH point({longitude: 179, latitude: 55.66}) AS lowerLeft, point({longitude: -179, latitude: 55.7}) AS upperRight RETURN point.withinBBox(point({longitude: 180, latitude: 55.66}), lowerLeft, upperRight) AS result",
+      "reason": "a float literal renders without trailing zeros"
+    },
+    {
+      "id": "functions/spatial#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  point.withinBBox(\n    null,\n    point({longitude: 56.7, latitude: 12.78}),\n    point({longitude: 57.0, latitude: 13.0})\n  ) AS in",
+      "status": "unmodified",
+      "transcription": "functions/spatial#within_bbox_with_null"
+    }
+  ]
+}

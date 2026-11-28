@@ -44,6 +44,7 @@ from cypher_dsl.clauses.call_procedure import (
 from cypher_dsl.clauses.call_subquery import SubqueryCallClause, call, optional_call
 from cypher_dsl.clauses.create import CreateClause, create
 from cypher_dsl.clauses.delete import DeleteClause
+from cypher_dsl.clauses.in_transactions import DisjointBy, InTransactions, OnError, RetryOnError
 from cypher_dsl.clauses.match import MatchClause, match, optional_match
 from cypher_dsl.clauses.merge import MergeAction, MergeClause, merge
 from cypher_dsl.clauses.remove import RemoveClause, RemoveTarget
@@ -211,6 +212,7 @@ __all__ = [
     "CypherFragment",
     "CypherWriter",
     "DeleteClause",
+    "DisjointBy",
     "DslError",
     "DynamicLabel",
     "ElementId",
@@ -222,6 +224,7 @@ __all__ = [
     "FunctionInvocation",
     "GraphPattern",
     "HasLabel",
+    "InTransactions",
     "InvalidClauseOrderError",
     "InvalidIdentifierError",
     "InvalidLiteralError",
@@ -241,6 +244,7 @@ __all__ = [
     "MergeClause",
     "NamedExpression",
     "NodePattern",
+    "OnError",
     "Parameter",
     "ParameterCollector",
     "PathPatternExpression",
@@ -267,6 +271,7 @@ __all__ = [
     "Rendered",
     "Renderer",
     "Requirement",
+    "RetryOnError",
     "ReturnClause",
     "Scope",
     "SetClause",

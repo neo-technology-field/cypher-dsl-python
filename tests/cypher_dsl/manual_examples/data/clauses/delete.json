@@ -1,0 +1,118 @@
+{
+  "page": "clauses/delete.adoc",
+  "entries": [
+    {
+      "id": "clauses/delete#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (keanu:Person {name: 'Keanu Reever'}),\n  (laurence:Person {name: 'Laurence Fishburne'}),\n  (carrie:Person {name: 'Carrie-Anne Moss'}),\n  (tom:Person {name: 'Tom Hanks'}),\n  (theMatrix:Movie {title: 'The Matrix'}),\n  (keanu)-[:ACTED_IN]->(theMatrix),\n  (laurence)-[:ACTED_IN]->(theMatrix),\n  (carrie)-[:ACTED_IN]->(theMatrix)",
+      "status": "unmodified",
+      "transcription": "clauses/delete#setup_example_graph"
+    },
+    {
+      "id": "clauses/delete#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Tom Hanks'})\nDELETE n",
+      "status": "unmodified",
+      "transcription": "clauses/delete#delete_tom_hanks"
+    },
+    {
+      "id": "clauses/delete#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Tom Hanks'})\nNODETACH DELETE n",
+      "status": "not-yet",
+      "gap": "NODETACH DELETE",
+      "reason": "the builders emit DELETE and DETACH DELETE, not the explicit NODETACH form"
+    },
+    {
+      "id": "clauses/delete#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Laurence Fishburne'})-[r:ACTED_IN]->()\nDELETE r",
+      "status": "unmodified",
+      "transcription": "clauses/delete#delete_laurence_relationship"
+    },
+    {
+      "id": "clauses/delete#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Carrie-Anne Moss'})\nDETACH DELETE n",
+      "status": "unmodified",
+      "transcription": "clauses/delete#detach_delete_carrie"
+    },
+    {
+      "id": "clauses/delete#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nDETACH DELETE n",
+      "status": "unmodified",
+      "transcription": "clauses/delete#detach_delete_all"
+    },
+    {
+      "id": "clauses/delete#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nCALL (n) {\n  DETACH DELETE n\n} IN TRANSACTIONS",
+      "status": "unmodified",
+      "transcription": "clauses/delete#detach_delete_people_in_batches"
+    },
+    {
+      "id": "clauses/delete#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nCALL (n) {\n DETACH DELETE n\n} IN TRANSACTIONS",
+      "status": "unmodified",
+      "transcription": "clauses/delete#detach_delete_all_in_batches"
+    },
+    {
+      "id": "clauses/delete#9",
+      "block": 9,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT person_name_key\nFOR (p:Person)\nREQUIRE p.name IS NODE KEY;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/delete#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS YIELD name, createStatement",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/delete#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE OR REPLACE DATABASE actors",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "creating a database is an administrative command"
+    },
+    {
+      "id": "clauses/delete#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "DROP DATABASE actors IF EXISTS",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "dropping a database is an administrative command"
+    }
+  ]
+}

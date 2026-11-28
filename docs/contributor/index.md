@@ -9,5 +9,7 @@ excluded from the published Sphinx site, which contains only the user documentat
 - [Query walkthrough](query-walkthrough.md): one statement followed from its Python calls
   through the build walk to text and parameters.
 - [Testing the package](testing.md): what the unit suite guarantees, the server audit of
-  the rendered corpus and the packaging sessions.
+  rendered text and the packaging sessions.
+- [The Cypher Manual examples](manual-examples.md): the entries copied from the manual, how
+  each one is reviewed and transcribed, and how the examples are rebuilt and checked.
 - [Architecture decisions](../adr/index.md): the accepted, superseded and rejected records.

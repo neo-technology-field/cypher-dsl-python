@@ -1,0 +1,72 @@
+{
+  "page": "patterns/acyclic-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/acyclic-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ACYCLIC (:Router {name: 'A'})-[:LINK]-+(:Router {name: 'Z'})\nRETURN p",
+      "status": "not-yet",
+      "reason": "the statement selects paths with the ACYCLIC path mode, which the library does not build",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/acyclic-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (a:Router {name: 'A'}), (b:Router {name: 'B'}), (c:Router {name: 'C'}),\n  (d:Router {name: 'D'}), (e:Router {name: 'E'}), (f:Router {name: 'F'}),\n  (g:Router {name: 'G'}), (h:Router {name: 'H'}), (i:Router {name: 'I'}),\n  (j:Router {name: 'J'}), (k:Router {name: 'K'}), (z:Router {name: 'Z'}),\n\n  (a)-[:LINK]->(b), (a)-[:LINK]->(c), (a)-[:LINK]->(d), (c)-[:LINK]->(b),\n  (c)-[:LINK]->(d), (b)-[:LINK]->(e), (c)-[:LINK]->(e), (d)-[:LINK]->(f),\n  (e)-[:LINK]->(g), (f)-[:LINK]->(g), (h)-[:LINK]->(i), (h)-[:LINK]->(j),\n  (i)-[:LINK]->(j), (i)-[:LINK]->(z), (g)-[:LINK]->(j), (g)-[:LINK]->(k),\n  (j)-[:LINK]->(k), (j)-[:LINK]->(z), (k)-[:LINK]->(z)",
+      "status": "unmodified",
+      "transcription": "patterns/acyclic-paths#setup_router_graph"
+    },
+    {
+      "id": "patterns/acyclic-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (:Router {name: 'A'})\n          ((l WHERE l.name <> 'Z')-[:LINK]-(m WHERE m.name <> 'A'))+\n          (:Router {name: 'Z'}) // <1>\nWHERE size(nodes(p)) > COUNT { UNWIND nodes(p) AS n RETURN DISTINCT n } AND length(p) = 8 // <2>\nRETURN [n IN nodes(p) | n.name] AS routeWithCycles // <3>\nORDER BY length(p), p LIMIT 1",
+      "status": "unmodified",
+      "transcription": "patterns/acyclic-paths#route_with_cycles"
+    },
+    {
+      "id": "patterns/acyclic-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ACYCLIC (:Router {name: 'A'})-[:LINK]-+(:Router {name: 'Z'})\nRETURN [n IN nodes(p) | n.name] AS routeWithoutCycles\nORDER BY p LIMIT 1",
+      "status": "not-yet",
+      "reason": "the statement selects paths with the ACYCLIC path mode, which the library does not build",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/acyclic-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "LET middleNodesOfPaths = COLLECT {\n  MATCH p = ACYCLIC (start:Router {name: 'A'})-[:LINK]-+(end:Router {name: 'Z'}) // <1>\n  RETURN nodes(p)[1..-1] // <2>\n}\nLET numPaths = size(middleNodesOfPaths) // <3>\nUNWIND coll.flatten(middleNodesOfPaths) AS node // <4>\nWITH node.name AS node, count(*) AS numPathsWithNode, numPaths // <5>\nRETURN node, round(100.0 * numPathsWithNode / numPaths, 1) AS `% of paths with node`\nORDER BY numPathsWithNode DESC",
+      "status": "never",
+      "reason": "the statement binds its values with LET, which is outside the library's scope; WITH ... AS covers the same binding",
+      "gap": "LET"
+    },
+    {
+      "id": "patterns/acyclic-paths#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (start:User {id: 1})-[:FRIEND]->+(target:User)\n  WHERE size(nodes(p)) = COUNT { UNWIND nodes(p) AS n RETURN DISTINCT n }\nRETURN p",
+      "status": "unmodified",
+      "transcription": "patterns/acyclic-paths#paths_without_repeated_nodes"
+    },
+    {
+      "id": "patterns/acyclic-paths#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "MATCH p = ACYCLIC (start:User {id: 1})-[:FRIEND]->+(target:User)\nRETURN p",
+      "status": "not-yet",
+      "reason": "the statement selects paths with the ACYCLIC path mode, which the library does not build",
+      "gap": "match modes and path modes"
+    }
+  ]
+}

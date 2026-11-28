@@ -1,0 +1,45 @@
+{
+  "page": "planning-and-tuning/runtimes/concepts.adoc",
+  "entries": [
+    {
+      "id": "planning-and-tuning/runtimes/concepts#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (pmr:Station {name: 'Peckham Rye'}), \n  (dmk:Station {name: 'Denmark Hill'}),\n  (clp:Station {name: 'Clapham High Street'}), \n  (wwr:Station {name: 'Wandsworth Road'}),\n  (clj:Station {name: 'Clapham Junction'}),\n  (s1:Stop {arrives: time('17:19'), departs: time('17:20')}),\n  (s2:Stop {arrives: time('17:12'), departs: time('17:13')}),\n  (s3:Stop {arrives: time('17:10'), departs: time('17:11')}),\n  (s4:Stop {arrives: time('17:06'), departs: time('17:07')}),\n  (s5:Stop {arrives: time('16:58'), departs: time('17:01')}),\n  (s6:Stop {arrives: time('17:17'), departs: time('17:20')}),\n  (s7:Stop {arrives: time('17:08'), departs: time('17:10')}),\n  (clj)<-[:CALLS_AT]-(s1), (wwr)<-[:CALLS_AT]-(s2),\n  (clp)<-[:CALLS_AT]-(s3), (dmk)<-[:CALLS_AT]-(s4),\n  (pmr)<-[:CALLS_AT]-(s5), (clj)<-[:CALLS_AT]-(s6),\n  (dmk)<-[:CALLS_AT]-(s7),\n  (s5)-[:NEXT {distance: 1.2}]->(s4),(s4)-[:NEXT {distance: 0.34}]->(s3),\n  (s3)-[:NEXT {distance: 0.76}]->(s2), (s2)-[:NEXT {distance: 0.3}]->(s1),\n  (s7)-[:NEXT {distance: 1.4}]->(s6)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/runtimes/concepts#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "EXPLAIN\nCYPHER runtime = slotted\nMATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop) \n      ((:Stop)-[:NEXT]->(:Stop))+\n      (a:Stop)-[:CALLS_AT]->(:Station { name: 'Clapham Junction' })\nRETURN count(*)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/runtimes/concepts#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "EXPLAIN\nMATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop) \n      ((:Stop)-[:NEXT]->(:Stop))+\n      (a:Stop)-[:CALLS_AT]->(:Station { name: 'Clapham Junction' })\nRETURN count(*)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/runtimes/concepts#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "EXPLAIN\nCYPHER runtime = parallel\nMATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop) \n      ((:Stop)-[:NEXT]->(:Stop))+\n      (a:Stop)-[:CALLS_AT]->(:Station { name: 'Clapham Junction' })\nRETURN count(*)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    }
+  ]
+}

@@ -61,7 +61,7 @@ class Variable(Expression):
         validate_name(self.symbol.value)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
-        scope.resolve(self.symbol.value)
+        writer.read(scope, self.symbol.value)
         writer.append(Name(self.symbol.value))
         return scope
 

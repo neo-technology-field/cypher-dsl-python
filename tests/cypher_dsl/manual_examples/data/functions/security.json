@@ -1,0 +1,35 @@
+{
+  "page": "functions/security.adoc",
+  "entries": [
+    {
+      "id": "functions/security#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE AUTH RULE nativeAdminRule\nSET CONDITION 'admin' IN abac.native.user_tags()",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/security#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "GRANT READ {*} ON GRAPH * FOR (n:Document)\nWHERE n.classification IN abac.native.user_tags() TO regularUsers",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "functions/security#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE AUTH RULE salesRule\nSET CONDITION abac.oidc.user_attribute('department') = 'sales'",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    }
+  ]
+}

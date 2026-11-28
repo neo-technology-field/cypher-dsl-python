@@ -1,0 +1,86 @@
+{
+  "page": "clauses/optional-match.adoc",
+  "entries": [
+    {
+      "id": "clauses/optional-match#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (charlie:Person {name: 'Charlie Sheen'}),\n  (martin:Person {name: 'Martin Sheen'}),\n  (michael:Person {name: 'Michael Douglas'}),\n  (oliver:Person {name: 'Oliver Stone'}),\n  (rob:Person {name: 'Rob Reiner'}),\n  (wallStreet:Movie {title: 'Wall Street'}),\n  (charlie)-[:ACTED_IN]->(wallStreet),\n  (martin)-[:ACTED_IN]->(wallStreet),\n  (michael)-[:ACTED_IN]->(wallStreet),\n  (oliver)-[:DIRECTED]->(wallStreet),\n  (thePresident:Movie {title: 'The American President'}),\n  (martin)-[:ACTED_IN]->(thePresident),\n  (michael)-[:ACTED_IN]->(thePresident),\n  (rob)-[:DIRECTED]->(thePresident),\n  (martin)-[:FATHER_OF]->(charlie)",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#setup_example_graph"
+    },
+    {
+      "id": "clauses/optional-match#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Person {name: 'Martin Sheen'})\nMATCH (a)-[r:DIRECTED]->()\nRETURN a.name, r",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#second_match_drops_the_row"
+    },
+    {
+      "id": "clauses/optional-match#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Martin Sheen'})\nOPTIONAL MATCH (p)-[r:DIRECTED]->()\nRETURN p.name, r",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_second_match"
+    },
+    {
+      "id": "clauses/optional-match#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Movie {title: 'Wall Street'})\nOPTIONAL MATCH (a)-->(x)\nRETURN x",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_outgoing_from_movie"
+    },
+    {
+      "id": "clauses/optional-match#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Person {name: 'Charlie Sheen'})\nOPTIONAL MATCH (a)-->(x)\nRETURN x",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_outgoing_from_person"
+    },
+    {
+      "id": "clauses/optional-match#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Movie {title: 'Wall Street'})\nOPTIONAL MATCH (a)-->(x)\nRETURN x, x.name",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_outgoing_with_null_property"
+    },
+    {
+      "id": "clauses/optional-match#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Person {name: 'Martin Sheen'})\nOPTIONAL MATCH (a)-->(x)\nRETURN x, x.name",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_outgoing_from_person_with_property"
+    },
+    {
+      "id": "clauses/optional-match#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Movie {title: 'Wall Street'})\nOPTIONAL MATCH (a)-[r:ACTED_IN]->()\nRETURN a.title, r",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_incoming_credit"
+    },
+    {
+      "id": "clauses/optional-match#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Movie {title: 'Wall Street'})\nOPTIONAL MATCH (x)-[r:ACTED_IN]->(a)\nRETURN a.title, x.name, type(r)",
+      "status": "unmodified",
+      "transcription": "clauses/optional-match#optional_credit_with_actor_and_type"
+    }
+  ]
+}

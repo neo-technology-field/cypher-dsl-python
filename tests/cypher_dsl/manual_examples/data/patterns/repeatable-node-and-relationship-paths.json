@@ -1,0 +1,65 @@
+{
+  "page": "patterns/repeatable-node-and-relationship-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH REPEATABLE ELEMENTS p = (start)--{,2}(end)\nRETURN p",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (kneiphof:Location {name: \"Kneiphof\"}),\n       (northBank:Location {name: \"North Bank\"}),\n       (southBank:Location {name: \"South Bank\"}),\n       (lomse:Location {name: \"Lomse\"}),\n\n       (kneiphof)-[:BRIDGE {id: 1}]->(northBank),\n       (kneiphof)-[:BRIDGE {id: 6}]->(southBank),\n       (kneiphof)-[:BRIDGE {id: 7}]->(lomse),\n       (northBank)-[:BRIDGE {id: 5}]->(kneiphof),\n       (northBank)-[:BRIDGE {id: 2}]->(lomse),\n       (southBank)-[:BRIDGE {id: 4}]->(kneiphof),\n       (southBank)-[:BRIDGE {id: 3}]->(lomse)",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH REPEATABLE ELEMENTS p = (:Location {name: 'Kneiphof'})-[:BRIDGE]-{7}()\nWITH collect(p)[0] AS samplePath\nRETURN [n IN nodes(samplePath) | n.name] AS samplePathLocations,\n       [r IN relationships(samplePath) | r.id] AS samplePathBridges",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH REPEATABLE ELEMENTS p = (start:Location {name: 'Kneiphof'})-[:BRIDGE]-{,9}(start) // <1>\nWHERE all(bridge IN range(1,7) WHERE bridge IN [r IN relationships(p) | r.id]) // <2>\nRETURN [n IN nodes(p) | n.name] AS visitedLocations,\n       [r IN relationships(p) | r.id] AS crossedBridges\nORDER BY length(p), crossedBridges\nLIMIT 1",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH REPEATABLE ELEMENTS p = (:Location {name: 'Kneiphof'})-[:BRIDGE]-{7}()\nRETURN count(p) AS pathCount",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/repeatable-node-and-relationship-paths#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH REPEATABLE ELEMENTS p = (start:Location {name: 'Kneiphof'})-[:BRIDGE]-+(start)\nWHERE all(bridge IN range(1,7) WHERE bridge IN [r IN relationships(p) | r.id])\nRETURN count(p) AS pathCount",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    }
+  ]
+}

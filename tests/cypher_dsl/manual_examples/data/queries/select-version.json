@@ -1,0 +1,104 @@
+{
+  "page": "queries/select-version.adoc",
+  "entries": [
+    {
+      "id": "queries/select-version#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE DATABASE actors SET DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "reason": "Creating a database is an administrative command, not a query the builders produce.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "queries/select-version#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE DATABASE movies DEFAULT LANGUAGE CYPHER 5",
+      "status": "never",
+      "reason": "Creating a database is an administrative command, not a query the builders produce.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "queries/select-version#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER DATABASE movies SET DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "reason": "Altering a database is an administrative command, not a query the builders produce.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "queries/select-version#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER DATABASE actors SET DEFAULT LANGUAGE CYPHER 5",
+      "status": "never",
+      "reason": "Altering a database is an administrative command, not a query the builders produce.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "queries/select-version#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "MATCH (n:Order)-[r:SHIPPED_TO]->(:Address)\nSET n = r",
+      "status": "unmodified",
+      "transcription": "queries/select-version#node_replaced_from_relationship",
+      "server_version": "5.26"
+    },
+    {
+      "id": "queries/select-version#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Order)-[r:SHIPPED_TO]->(:Address)\nSET n = properties(r)",
+      "status": "unmodified",
+      "transcription": "queries/select-version#node_replaced_from_properties"
+    },
+    {
+      "id": "queries/select-version#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER 25\nMATCH (n:Order)-[r:SHIPPED_TO]->(:Address)\nSET n = properties(r)",
+      "status": "not-yet",
+      "reason": "The builders select the Cypher language on the render configuration, so a statement cannot pin `CYPHER 25` for itself.",
+      "gap": "query options"
+    },
+    {
+      "id": "queries/select-version#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER 5\nMATCH (n:Order)-[r:SHIPPED_TO]->(:Address)\nSET n = r",
+      "status": "not-yet",
+      "reason": "The builders select the Cypher language on the render configuration, so a statement cannot pin `CYPHER 5` for itself.",
+      "gap": "query options"
+    },
+    {
+      "id": "queries/select-version#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER 5\nCALL apoc.create.uuids(10)",
+      "status": "not-yet",
+      "reason": "The builders select the Cypher language on the render configuration, so a statement cannot pin `CYPHER 5` for itself.",
+      "gap": "query options"
+    },
+    {
+      "id": "queries/select-version#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER 5 runtime=parallel\nMATCH (n:Person)\nRETURN n.name",
+      "status": "not-yet",
+      "reason": "The builders have no query option for `runtime=parallel`, and the Cypher language is selected on the render configuration.",
+      "gap": "query options"
+    }
+  ]
+}

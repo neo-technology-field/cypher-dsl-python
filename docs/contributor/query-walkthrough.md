@@ -322,16 +322,16 @@ MATCH (p:Person) CALL (p) { MATCH (m:Movie) WHERE m.title = p.favourite RETURN m
 
 ```text
 outer before CALL   names=('p',)
-body seed           names=('p',), reserved={'p'}, outer={'p'}
+body seed           names=('p',), reserved={'p'}, outer={'p'}, read_only_outer={'p'}
 body after MATCH    names=('p', 'm')
-body after RETURN   names=('title', 'p')
+body after RETURN   names=('title',)
 outer after CALL    names=('p', 'title')
 ```
 
 The body's `MATCH` declares only `m`. `p` resolves against the seed, which is what lets the
-filter read it. The body's `RETURN` closes the projection, but `p` stays visible because the
-seed records it as an outer binding. `body_output_names` reads the final `RETURN` and
-returns `('title',)`, so only that name joins the outer scope.
+filter read it. The body's `RETURN` leaves exactly the columns it projects, so `('title',)`
+joins the outer scope and the import `p` does not. A wildcard adds every name it
+projects.
 
 This body reads `p`, which it does not declare, so standalone validation cannot resolve it
 and the body is attached as a builder. Calling

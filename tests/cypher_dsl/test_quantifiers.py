@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import pytest
 
-from cypher_dsl import DslError, Quantifier, node
+from cypher_dsl import Configuration, DslError, Quantifier, Renderer, match, name, node
 from cypher_dsl.patterns.quantified import _Form
+
+RENDERER = Renderer.get(Configuration(server_version="5.26"))
 
 
 @pytest.mark.parametrize("bound", [-1, 1.5, True])
@@ -46,11 +48,14 @@ def test_between_requires_an_upper_bound() -> None:
         Quantifier(1, None, _Form.BETWEEN)
 
 
-def test_a_quantified_path_pattern_rejects_a_repeated_inner_name() -> None:
+def test_a_quantified_path_pattern_renders_a_repeated_inner_name() -> None:
     chain = (
         node("Station", name="s")
         .relationship_to(node("Station", name="t"), "LINK", name="g")
         .relationship_to(node("Station", name="u"), "LINK", name="g")
     )
-    with pytest.raises(DslError, match="more than once"):
-        chain.quantified(Quantifier.one_or_more())
+    statement = match(chain.quantified(Quantifier.one_or_more())).returning(name("s"))
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH ((s:Station)-[g:LINK]->(t:Station)-[g:LINK]->(u:Station))+ RETURN s"
+    )

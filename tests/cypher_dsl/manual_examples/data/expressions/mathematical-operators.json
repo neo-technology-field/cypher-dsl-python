@@ -1,0 +1,111 @@
+{
+  "page": "expressions/mathematical-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/mathematical-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 + 5 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#addition"
+    },
+    {
+      "id": "expressions/mathematical-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN + 5 AS result",
+      "status": "modified",
+      "transcription": "expressions/mathematical-operators#unary_plus",
+      "expected": "RETURN +5 AS result",
+      "reason": "A unary operator renders without a space before its operand."
+    },
+    {
+      "id": "expressions/mathematical-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 - 5 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#subtraction"
+    },
+    {
+      "id": "expressions/mathematical-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN - 5 AS result",
+      "status": "modified",
+      "transcription": "expressions/mathematical-operators#unary_minus",
+      "expected": "RETURN -5 AS result",
+      "reason": "A unary operator renders without a space before its operand."
+    },
+    {
+      "id": "expressions/mathematical-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 * 5 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#multiplication"
+    },
+    {
+      "id": "expressions/mathematical-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 / 5 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#division"
+    },
+    {
+      "id": "expressions/mathematical-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 % 3 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#modulo"
+    },
+    {
+      "id": "expressions/mathematical-operators#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 10 ^ 5 AS result",
+      "status": "not-yet",
+      "gap": "power operator",
+      "reason": "the library holds no power operator"
+    },
+    {
+      "id": "expressions/mathematical-operators#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Product {price: 10})\nSET p.discountPrice = p.price * (1 - 0.15)\nRETURN p.discountPrice AS discountPrice",
+      "status": "unmodified",
+      "transcription": "expressions/mathematical-operators#discounted_price"
+    },
+    {
+      "id": "expressions/mathematical-operators#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN -50 + 6 * 3 - 100 / 5 ^ 2 % 12 AS result1, \n       (((-50) + (6 * 3)) - ((100 / (5 ^ 2)) % 12)) AS result2",
+      "status": "not-yet",
+      "gap": "power operator",
+      "reason": "the library holds no power operator"
+    },
+    {
+      "id": "expressions/mathematical-operators#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN (-50 + 6) * 3 - 100 / 5 ^ 2 % 12 AS result",
+      "status": "not-yet",
+      "gap": "power operator",
+      "reason": "the library holds no power operator"
+    }
+  ]
+}

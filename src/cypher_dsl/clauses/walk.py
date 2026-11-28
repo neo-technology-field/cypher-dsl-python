@@ -36,7 +36,10 @@ def write_clauses(clauses: tuple[Clause, ...], scope: Scope, writer: CypherWrite
     for index, clause in enumerate(clauses):
         if index:
             body.append(Line())
-        scope = clause.build_cypher(scope, body)
+        frame = CypherWriter(writer.state, collects=bool(scope.read_only_outer))
+        clause_scope = clause.build_cypher(scope, frame)
+        scope = clause.localise_reads(clause_scope, frame.reads)
+        body.append(frame.finish())
     writer.append(Group(body.finish()))
     return scope
 

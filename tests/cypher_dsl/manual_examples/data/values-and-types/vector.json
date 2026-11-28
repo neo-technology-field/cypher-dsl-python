@@ -1,0 +1,68 @@
+{
+  "page": "values-and-types/vector.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/vector#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector([1, 2, 3], 3, INTEGER) AS vector",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#vector_integer"
+    },
+    {
+      "id": "values-and-types/vector#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector($integerList, 5, INTEGER8) AS vector",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#vector_integer_parameter"
+    },
+    {
+      "id": "values-and-types/vector#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label {vectorProp: vector([1,2,3], 3, INTEGER)})\nRETURN n.vectorProp AS vectorProp",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#create_integer_vector_property"
+    },
+    {
+      "id": "values-and-types/vector#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label {vectorProp: vector($floatList, 5, FLOAT)})\nRETURN n.vectorProp AS vectorProp",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#create_float_vector_property"
+    },
+    {
+      "id": "values-and-types/vector#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN VECTOR([128], 1, INT8)\n// 22N28: data exception - overflow error. The result of the operation 'vector()' has caused an overflow.\n//   22003: data exception - numeric value out of range. The numeric value 128 is outside the required range.",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#vector_int8_overflow"
+    },
+    {
+      "id": "values-and-types/vector#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN VECTOR([987374677], 1, FLOAT32)\n// vector([9.8737466E8], 1, FLOAT32 NOT NULL)",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#vector_float32_precision"
+    },
+    {
+      "id": "values-and-types/vector#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN VECTOR([1.2], 1, INT)\n// vector([1], 1, INTEGER NOT NULL)",
+      "status": "unmodified",
+      "transcription": "values-and-types/vector#vector_int_truncation"
+    }
+  ]
+}

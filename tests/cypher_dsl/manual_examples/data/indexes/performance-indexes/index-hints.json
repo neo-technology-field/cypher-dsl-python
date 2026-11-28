@@ -1,0 +1,235 @@
+{
+  "page": "indexes/performance-indexes/index-hints.adoc",
+  "entries": [
+    {
+      "id": "indexes/performance-indexes/index-hints#1.1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "FOREACH(i IN range(1, 100) |\n  CREATE (:Scientist {born: 1800 + i})-[:RESEARCHED]->\n         (:Science)<-[:INVENTED_BY {year: 530 + (i % 50), location: 'Location' + i}]-\n         (:Pioneer {born: 500 + (i % 50)})-[:LIVES_IN]->\n         (:City)-[:PART_OF]->\n         (:Country {formed: 400 + i, name:'Country' + i})\n);",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.2",
+      "block": 1,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\n\nCREATE RANGE INDEX FOR (s:Scientist) ON (s.born);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.3",
+      "block": 1,
+      "statement": 3,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX FOR (p:Pioneer) ON (p.born);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.4",
+      "block": 1,
+      "statement": 4,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX FOR (c:Country) ON (c.formed);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.5",
+      "block": 1,
+      "statement": 5,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX FOR (c:Country) ON (c.name);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.6",
+      "block": 1,
+      "statement": 6,
+      "role": "test-setup",
+      "original": "\nCREATE TEXT INDEX FOR (c:Country) ON (c.name);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.7",
+      "block": 1,
+      "statement": 7,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX FOR ()-[i:INVENTED_BY]-() ON (i.year);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.8",
+      "block": 1,
+      "statement": 8,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX FOR ()-[i:INVENTED_BY]-() ON (i.location);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.9",
+      "block": 1,
+      "statement": 9,
+      "role": "test-setup",
+      "original": "\nCREATE TEXT INDEX FOR ()-[i:INVENTED_BY]-() ON (i.location);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#1.10",
+      "block": 1,
+      "statement": 10,
+      "role": "test-setup",
+      "original": "\nCALL db.awaitIndexes;",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING INDEX p:Pioneer(born)\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (c:Country)\nUSING TEXT INDEX c:Country(name)\nWHERE c.name = 'Country7'\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING INDEX i:INVENTED_BY(year)\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[i:INVENTED_BY]->()\nUSING TEXT INDEX i:INVENTED_BY(location)\nWHERE i.location = 'Location7'\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING INDEX s:Scientist(born)\nUSING INDEX cc:Country(formed)\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (country:Country)\nUSING INDEX country:Country(name)\nUSING INDEX country:Country(formed)\nWHERE country.formed = 500 OR country.name STARTS WITH \"A\"\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING SCAN s:Scientist\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING SCAN i:INVENTED_BY\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (person)\nUSING SCAN person:Pioneer\nUSING SCAN person:Scientist\nWHERE person:Pioneer OR person:Scientist\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (s:Scientist {born: 1850})-[:RESEARCHED]->\n  (sc:Science)<-[i:INVENTED_BY {year: 560}]-\n  (p:Pioneer {born: 525})-[:LIVES_IN]->\n  (c:City)-[:PART_OF]->\n  (cc:Country {formed: 411})\nUSING INDEX s:Scientist(born)\nUSING INDEX cc:Country(formed)\nUSING JOIN ON p\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Scientist {born: 1850})\nOPTIONAL MATCH (s)-[:RESEARCHED]->(sc:Science)\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    },
+    {
+      "id": "indexes/performance-indexes/index-hints#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Scientist {born: 1850})\nOPTIONAL MATCH (s)-[:RESEARCHED]->(sc:Science)\nUSING JOIN ON s\nRETURN *",
+      "status": "never",
+      "gap": "planner hints",
+      "reason": "USING INDEX, SCAN and JOIN are planner hints"
+    }
+  ]
+}

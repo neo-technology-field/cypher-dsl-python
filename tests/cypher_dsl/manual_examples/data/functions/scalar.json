@@ -1,0 +1,318 @@
+{
+  "page": "functions/scalar.adoc",
+  "entries": [
+    {
+      "id": "functions/scalar#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (alice:Developer {name:'Alice', age: 38, eyes: 'Brown'}),\n  (bob:Administrator {name: 'Bob', age: 25, eyes: 'Blue'}),\n  (charlie:Administrator {name: 'Charlie', age: 53, eyes: 'Green'}),\n  (daniel:Adminstrator {name: 'Daniel', age: 54, eyes: 'Brown'}),\n  (eskil:Designer {name: 'Eskil', age: 41, eyes: 'blue', likedColors: ['Pink', 'Yellow', 'Black']}),\n  (alice)-[:KNOWS]->(bob),\n  (alice)-[:KNOWS]->(charlie),\n  (bob)-[:KNOWS]->(daniel),\n  (charlie)-[:KNOWS]->(daniel),\n  (bob)-[:MARRIED]->(eskil)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#setup_example_graph"
+    },
+    {
+      "id": "functions/scalar#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "RETURN cardinality([1, 2, 3]) AS result",
+      "status": "unmodified",
+      "transcription": "functions/scalar#cardinality_of_list"
+    },
+    {
+      "id": "functions/scalar#3",
+      "block": 3,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "RETURN cardinality({a: 1, b: 2}) AS result,\n       cardinality({a: 1, b: 2}) = size(keys({a: 1, b: 2})) AS sameAsSizeKeys",
+      "status": "unmodified",
+      "transcription": "functions/scalar#cardinality_of_map"
+    },
+    {
+      "id": "functions/scalar#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "MATCH p = (a:Developer)-[:KNOWS]->(b:Administrator)\nWHERE a.name = 'Alice' AND b.name = 'Bob'\nRETURN cardinality(p) AS cardinality, length(p) AS length",
+      "status": "unmodified",
+      "transcription": "functions/scalar#cardinality_of_path"
+    },
+    {
+      "id": "functions/scalar#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN char_length('Alice')",
+      "status": "unmodified",
+      "transcription": "functions/scalar#char_length_of_string"
+    },
+    {
+      "id": "functions/scalar#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN character_length('Alice')",
+      "status": "unmodified",
+      "transcription": "functions/scalar#character_length_of_string"
+    },
+    {
+      "id": "functions/scalar#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nWHERE a.name = 'Alice'\nRETURN coalesce(a.hairColor, a.eyes)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#coalesce_hair_colour_or_eyes"
+    },
+    {
+      "id": "functions/scalar#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Developer)\nRETURN elementId(n)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#element_id_of_node"
+    },
+    {
+      "id": "functions/scalar#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Developer)-[r]-()\nRETURN elementId(r)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#element_id_of_relationship"
+    },
+    {
+      "id": "functions/scalar#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (x:Developer)-[r]-()\nRETURN endNode(r)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#end_node_of_relationship"
+    },
+    {
+      "id": "functions/scalar#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nWHERE a.name = 'Eskil'\nRETURN a.likedColors, head(a.likedColors)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#head_of_liked_colours"
+    },
+    {
+      "id": "functions/scalar#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nRETURN id(a)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#id_of_node"
+    },
+    {
+      "id": "functions/scalar#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nWHERE a.name = 'Eskil'\nRETURN a.likedColors, last(a.likedColors)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#last_of_liked_colours"
+    },
+    {
+      "id": "functions/scalar#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-->(b)-->(c)\nWHERE a.name = 'Alice'\nRETURN length(p)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#length_of_path"
+    },
+    {
+      "id": "functions/scalar#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-->(b)-->(c)\nWHERE a.name = 'Alice'\nRETURN path_length(p)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#path_length_function"
+    },
+    {
+      "id": "functions/scalar#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN nullIf(4, 4)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#null_if_equal"
+    },
+    {
+      "id": "functions/scalar#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN nullIf(\"abc\", \"def\")",
+      "status": "modified",
+      "transcription": "functions/scalar#null_if_different",
+      "expected": "RETURN nullIf('abc', 'def')",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "functions/scalar#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nRETURN a.name AS name, coalesce(nullIf(a.eyes, \"Brown\"), \"Hazel\") AS eyeColor",
+      "status": "modified",
+      "transcription": "functions/scalar#coalesce_null_if_eye_colour",
+      "expected": "MATCH (a) RETURN a.`name` AS `name`, coalesce(nullIf(a.eyes, 'Brown'), 'Hazel') AS eyeColor",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "functions/scalar#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Person {name: 'Stefan', city: 'Berlin'})\nRETURN properties(p)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#properties_of_created_node"
+    },
+    {
+      "id": "functions/scalar#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN randomUUID() AS uuid",
+      "status": "unmodified",
+      "transcription": "functions/scalar#random_uuid"
+    },
+    {
+      "id": "functions/scalar#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN size(['Alice', 'Bob'])",
+      "status": "unmodified",
+      "transcription": "functions/scalar#size_of_list"
+    },
+    {
+      "id": "functions/scalar#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nWHERE a.name = 'Alice'\nRETURN size([p=(a)-->()-->() | p]) AS fof",
+      "status": "not-yet",
+      "reason": "the library builds no pattern comprehension",
+      "gap": "pattern comprehensions"
+    },
+    {
+      "id": "functions/scalar#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)\nWHERE size(a.name) > 6\nRETURN size(a.name)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#size_of_property"
+    },
+    {
+      "id": "functions/scalar#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN size(vector([1, 2, 3], 3, INTEGER8)) AS size",
+      "status": "unmodified",
+      "transcription": "functions/scalar#size_of_vector"
+    },
+    {
+      "id": "functions/scalar#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (x:Developer)-[r]-()\nRETURN startNode(r)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#start_node_of_relationship"
+    },
+    {
+      "id": "functions/scalar#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN timestamp()",
+      "status": "unmodified",
+      "transcription": "functions/scalar#timestamp"
+    },
+    {
+      "id": "functions/scalar#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toBoolean('true'), toBoolean('not a boolean'), toBoolean(0)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_boolean"
+    },
+    {
+      "id": "functions/scalar#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toBooleanOrNull('true'), toBooleanOrNull('not a boolean'), toBooleanOrNull(0), toBooleanOrNull(1.5)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_boolean_or_null"
+    },
+    {
+      "id": "functions/scalar#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toFloat('11.5'), toFloat('not a number')",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_float"
+    },
+    {
+      "id": "functions/scalar#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toFloatOrNull('11.5'), toFloatOrNull('not a number'), toFloatOrNull(true)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_float_or_null"
+    },
+    {
+      "id": "functions/scalar#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toInteger('42'), toInteger('not a number'), toInteger(true)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_integer"
+    },
+    {
+      "id": "functions/scalar#32",
+      "block": 32,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toIntegerOrNull('42'), toIntegerOrNull('not a number'), toIntegerOrNull(true), toIntegerOrNull(['A', 'B', 'C'])",
+      "status": "unmodified",
+      "transcription": "functions/scalar#to_integer_or_null"
+    },
+    {
+      "id": "functions/scalar#33",
+      "block": 33,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)-[r]->()\nWHERE n.name = 'Alice'\nRETURN type(r)",
+      "status": "unmodified",
+      "transcription": "functions/scalar#type_of_relationship"
+    },
+    {
+      "id": "functions/scalar#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\"abc\", 1, 2.0, true, [date()]] AS value\nRETURN valueType(value) AS result",
+      "status": "modified",
+      "transcription": "functions/scalar#value_type",
+      "expected": "UNWIND ['abc', 1, 2.0, true, [date()]] AS `value` RETURN valueType(`value`) AS result",
+      "reason": "A string in a list renders single-quoted."
+    }
+  ]
+}

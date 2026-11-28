@@ -1,0 +1,115 @@
+{
+  "page": "expressions/string-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/string-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'The number is: ' + 42 AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#concatenate_string_and_number_with_plus"
+    },
+    {
+      "id": "expressions/string-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'Neo' || '4j' AS result1,\n       'Neo' + '4j' AS result2",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#concatenation_operators"
+    },
+    {
+      "id": "expressions/string-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'The number is: ' || toString(42) AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#concatenate_with_converted_number"
+    },
+    {
+      "id": "expressions/string-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'Alpha' || 'Beta' AS result1, \n       'Alpha' || ' ' || 'Beta' AS result2",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#concatenate_with_and_without_separator"
+    },
+    {
+      "id": "expressions/string-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Person {firstName: 'Keanu', lastName: 'Reeves'})\nSET p.fullName = p.firstName || ' ' || p.lastName\nRETURN p.fullName AS fullName",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#build_full_name_from_properties"
+    },
+    {
+      "id": "expressions/string-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'Hello' || ', ' || 'World' AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#concatenate_greeting"
+    },
+    {
+      "id": "expressions/string-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'My favorite fruits are: ' || 'apples' || ', ' || 'bananas' || ', and ' || 'oranges' || '.' AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#build_fruit_sentence"
+    },
+    {
+      "id": "expressions/string-operators#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['Neo', '4j'] AS list\nRETURN reduce(acc = '', item IN list| acc || item) AS result",
+      "status": "modified",
+      "transcription": "expressions/string-operators#fold_list_into_string",
+      "expected": "WITH ['Neo', '4j'] AS list\nRETURN reduce(acc = '', item IN list | acc || item) AS result",
+      "reason": "the builder always spaces the pipe that separates the reduce() binding list from its combining expression"
+    },
+    {
+      "id": "expressions/string-operators#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['Apples', 'Bananas', 'Oranges'] AS list\nRETURN 'My favorite fruits are: ' || reduce(acc = head(list), item IN tail(list) | acc || ', ' || item) || '.' AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#fold_list_with_separator"
+    },
+    {
+      "id": "expressions/string-operators#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['Apples', null, 'Bananas', null, 'Oranges', null] AS list\nRETURN 'My favorite fruits are: ' || reduce(acc = head(list), item IN tail(list) | acc || coalesce(', ' || item, '')) || '.' AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#fold_list_skipping_null_entries"
+    },
+    {
+      "id": "expressions/string-operators#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [['Apples', 'Bananas', 'Oranges'], ['Pears'], []] AS list \nRETURN 'My favorite fruits are: ' || coalesce(reduce(acc = head(list), item IN tail(list) | acc || ', ' || item), 'none') || '.' AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#unwind_and_fold_lists"
+    },
+    {
+      "id": "expressions/string-operators#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['Apples', 'Bananas', 'Oranges'] AS list \nRETURN [item IN list | 'Eat more ' || item || '!'] AS result",
+      "status": "unmodified",
+      "transcription": "expressions/string-operators#map_list_to_shouted_sentences"
+    }
+  ]
+}

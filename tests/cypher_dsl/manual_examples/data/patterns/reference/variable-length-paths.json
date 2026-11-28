@@ -1,0 +1,55 @@
+{
+  "page": "patterns/reference/variable-length-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/reference/variable-length-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE ({name: 'Filipa'})-[:KNOWS]->({name:'Anders'})-[:KNOWS]->\n         ({name:'Dilshad'})",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "patterns/reference/variable-length-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a {name: 'Dilshad'})<-[r*1..2]-(b)\nMATCH (c)<-[r*1..2]-(d)\nRETURN a = c, b = d, size(r)",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "a variable-length relationship and its repetition range are not built; quantified path patterns express repetition instead"
+    },
+    {
+      "id": "patterns/reference/variable-length-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a {name: 'Dilshad'})<-[r*1..2]-(b)\nMATCH (c)-[r*1..2]->(d)\nRETURN a = c, b = d, size(r)",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "a variable-length relationship and its repetition range are not built; quantified path patterns express repetition instead"
+    },
+    {
+      "id": "patterns/reference/variable-length-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a {name: 'Dilshad'})<-[r*1..2]-(b)\nWITH a, b, reverse(r) AS s\nMATCH (c)-[s*1..2]->(d)\nRETURN a = d, b = c, size(s)",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "a variable-length relationship and its repetition range are not built; quantified path patterns express repetition instead"
+    },
+    {
+      "id": "patterns/reference/variable-length-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a {name: 'Dilshad'})<-[r*1..2]-(b)\nMATCH (c)<-[r*2..3]-(d)\nRETURN a = c, b = d, size(r)",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "a variable-length relationship and its repetition range are not built; quantified path patterns express repetition instead"
+    }
+  ]
+}

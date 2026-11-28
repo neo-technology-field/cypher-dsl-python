@@ -1,0 +1,71 @@
+{
+  "page": "expressions/node-relationship-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/node-relationship-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {firstName:'Alice', middleName: 'Catherine', lastName: 'Baxter'}),\n       (cecil:Person {firstName: 'Cecil', middleName: 'David', lastName: 'Ericson'}),\n       (cecilia:Person {firstName: 'Cecilia', lastName: 'Farega'}),\n       (cecil)-[:WORKS_FOR {since: 2023}]->(alice),\n       (cecilia)-[:WORKS_FOR {since: 2015}]->(alice)",
+      "status": "unmodified",
+      "transcription": "expressions/node-relationship-operators#setup_example_graph"
+    },
+    {
+      "id": "expressions/node-relationship-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.firstName AS name",
+      "status": "unmodified",
+      "transcription": "expressions/node-relationship-operators#read_one_property"
+    },
+    {
+      "id": "expressions/node-relationship-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (employee:Person)-[r:WORKS_FOR]->(manager:Person)\nRETURN employee.firstName AS employee,\n       r.since AS employedSince,\n       manager.firstName AS manager",
+      "status": "unmodified",
+      "transcription": "expressions/node-relationship-operators#read_relationship_and_both_endpoints"
+    },
+    {
+      "id": "expressions/node-relationship-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "LET nodeProperty = 'lastName'\nMATCH (p:Person)\nRETURN p[nodeProperty] AS lastName",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "expressions/node-relationship-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p[$propertyName] AS middleName",
+      "status": "unmodified",
+      "transcription": "expressions/node-relationship-operators#read_a_property_by_parameter_name"
+    },
+    {
+      "id": "expressions/node-relationship-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.firstName || ' ' || p.middleName || ' ' || p.lastName AS fullName",
+      "status": "unmodified",
+      "transcription": "expressions/node-relationship-operators#concatenate_three_properties"
+    },
+    {
+      "id": "expressions/node-relationship-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.firstName || coalesce(' ' + p.middleName, '') || ' ' || p.lastName AS fullName",
+      "status": "modified",
+      "transcription": "expressions/node-relationship-operators#concatenate_with_coalesce",
+      "expected": "MATCH (p:Person) RETURN p.firstName || coalesce(' ' || p.middleName, '') || ' ' || p.lastName AS fullName",
+      "reason": "String concatenation renders with ||."
+    }
+  ]
+}

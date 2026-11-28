@@ -1,0 +1,123 @@
+{
+  "page": "indexes/search-indexes/vector-indexes.adoc",
+  "entries": [
+    {
+      "id": "indexes/search-indexes/vector-indexes#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE VECTOR INDEX moviePlots IF NOT EXISTS\nFOR (m:Movie)\nON m.embedding\nOPTIONS { indexConfig: {\n `vector.dimensions`: 1536,\n `vector.similarity_function`: 'cosine'\n}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE VECTOR INDEX name IF NOT EXISTS\nFOR ()-[r:REL_TYPE]-() ON (r.embedding)\nOPTIONS { indexConfig: {\n `vector.dimensions`: $dimension,\n `vector.similarity_function`: $similarityFunction\n}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE VECTOR INDEX multiLabelAdditionalProperties IF NOT EXISTS\nFOR (n:Movie|Actor)\nON n.embedding\nWITH [n.title, n.plot, n.name, n.born]\nOPTIONS { indexConfig: {\n `vector.dimensions`: 1536,\n `vector.similarity_function`: 'cosine'\n}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE VECTOR INDEX name IF NOT EXISTS\nFOR ()-[r:REL_TYPE1|REL_TYPE2|REL_TYPE3]-()\nON (r.embedding)\nWITH [r.property]\nOPTIONS { indexConfig: {\n `vector.dimensions`: $dimension,\n `vector.similarity_function`: $similarityFunction\n}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CALL db.awaitIndexes()",
+      "status": "untranscribed",
+      "reason": "the same procedure call is transcribed at appendix/tutorials/advanced-query-tuning#await_indexes."
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m:Movie {title: 'Godfather, The'})\nMATCH (movie: Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR m.embedding\n    LIMIT 5\n  ) SCORE AS score\nRETURN movie.title AS title, movie.plot AS plot, score",
+      "status": "not-yet",
+      "gap": "vector and full-text search",
+      "reason": "SEARCH is a clause the builders do not emit"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m:Movie {title: 'Godfather, The'})\nCALL db.index.vector.queryNodes('moviePlots', 5, m.embedding)\nYIELD node AS movie, score\nRETURN movie.title AS title, movie.plot AS plot, score",
+      "status": "unmodified",
+      "transcription": "indexes/search-indexes/vector-indexes#query_similar_films"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW VECTOR INDEXES",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW VECTOR INDEXES YIELD *",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW VECTOR INDEXES YIELD name, type, entityType, labelsOrTypes, properties",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "DROP INDEX moviePlots",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index management is not query construction"
+    },
+    {
+      "id": "indexes/search-indexes/vector-indexes#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW VECTOR INDEXES YIELD name, type, indexProvider",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    }
+  ]
+}

@@ -2,24 +2,34 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from cypher_dsl import (
     Builder,
     Configuration,
+    ConflictingParameterError,
     DslError,
     Expression,
+    PathSelector,
     Quantifier,
     RelationshipDirection,
     Renderer,
+    Statement,
     UnionStatement,
     UnsupportedFeatureError,
     all_paths,
     all_shortest,
     any_paths,
+    asterisk,
+    call,
     collect_subquery,
     count_subquery,
+    create,
     exists,
+    list_,
+    list_comprehension,
     lit,
     match,
     name,
@@ -32,13 +42,28 @@ from cypher_dsl import (
     returning,
     shortest,
     union,
+    unwind,
+    with_,
 )
+from cypher_dsl.fragment import CypherWriter
+from cypher_dsl.scope import Scope
+from cypher_dsl.statements.composition import build_body
 
 RENDERER = Renderer.get(Configuration(server_version="5.26"))
 
 PERSON = node("Person", name="p")
 DOG = node("Dog", name="d")
 CAT = node("Cat", name="c")
+
+
+class _LabelledCount(int):
+    """An integer whose display text is not its Cypher literal form."""
+
+    def __str__(self) -> str:
+        return f"{int(self)} paths"
+
+    def __format__(self, format_spec: str) -> str:
+        return str(int(self)) if not format_spec else super().__format__(format_spec)
 
 
 class CountingExpression(Expression):
@@ -129,15 +154,122 @@ def test_a_path_name_and_selector_render_before_the_segments() -> None:
     assert RENDERER.render(match(all_).returning("p")).cypher == ("MATCH ALL (p:Person)-[:KNOWS]->(:Person) RETURN p")
 
 
-def test_a_quantified_relationship_binds_a_list_outside_the_pattern() -> None:
+@pytest.mark.parametrize(
+    ("selector", "written"),
+    [
+        (lambda: shortest(param("k")), "SHORTEST $k"),
+        (lambda: shortest(param("k"), groups=True), "SHORTEST $k GROUPS"),
+        (lambda: any_paths(param("k")), "ANY $k"),
+    ],
+)
+def test_a_path_selector_takes_a_parameter_as_its_count(selector: Callable[[], PathSelector], written: str) -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=selector())
+
+    rendered = Renderer.get(Configuration(server_version="2025.06")).render(match(phrase).returning("route"))
+
+    assert rendered.cypher == (f"CYPHER 25 MATCH route = {written} (p:Person)-[:KNOWS]->(:Person) RETURN route")
+    assert rendered.parameters == {}
+    assert rendered.unbound_parameters == frozenset({"k"})
+
+
+def test_a_bound_parameter_count_passes_its_value_through() -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=any_paths(param("k", 0)))
+
+    rendered = Renderer.get(Configuration(server_version="2025.06")).render(match(phrase).returning("route"))
+
+    assert rendered.cypher == "CYPHER 25 MATCH route = ANY $k (p:Person)-[:KNOWS]->(:Person) RETURN route"
+    assert rendered.parameters == {"k": 0}
+    assert rendered.unbound_parameters == frozenset()
+
+
+def test_a_compiled_query_refuses_conflicting_bindings_across_a_selector_and_a_filter() -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=shortest(param("k", 2)))
+    statement = match(phrase).where(PERSON["age"] > param("k", 3)).returning("route")
+
+    with pytest.raises(ConflictingParameterError, match=r"Conflicting bindings for \$k"):
+        statement.build()
+
+
+@pytest.mark.parametrize(
+    ("parameter_name", "always_escape", "expected"),
+    [
+        ("k", False, "CYPHER 25 MATCH route = ANY $k (p:Person)-[:KNOWS]->(:Person) RETURN route"),
+        (
+            "k",
+            True,
+            "CYPHER 25 MATCH `route` = ANY $`k` (`p`:`Person`)-[:`KNOWS`]->(:`Person`) RETURN `route`",
+        ),
+        (
+            "path count",
+            False,
+            "CYPHER 25 MATCH route = ANY $`path count` (p:Person)-[:KNOWS]->(:Person) RETURN route",
+        ),
+    ],
+)
+def test_a_parameterised_selector_escapes_its_name(parameter_name: str, always_escape: bool, expected: str) -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=any_paths(param(parameter_name)))
+    configuration = Configuration(server_version="2025.06", always_escape_names=always_escape)
+
+    assert Renderer.get(configuration).render(match(phrase).returning("route")).cypher == expected
+
+
+def test_an_unbound_selector_parameter_is_resolved_by_a_bound_occurrence_with_an_escaped_name() -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    selector = shortest(param("path count"))
+    phrase = path_phrase(chain, variable=name("route"), selector=selector)
+    statement = match(phrase).where(PERSON["age"] > param("path count", 3)).returning("route")
+
+    rendered = Renderer.get(Configuration(server_version="2025.06")).render(statement)
+
+    assert rendered.cypher == (
+        "CYPHER 25 MATCH route = SHORTEST $`path count` (p:Person)-[:KNOWS]->(:Person) "
+        "WHERE p.age > $`path count` RETURN route"
+    )
+    assert rendered.parameters == {"path count": 3}
+    assert rendered.unbound_parameters == frozenset()
+    assert selector.source_text() == "SHORTEST $`path count`"
+
+
+@pytest.mark.parametrize(
+    ("selector", "written"),
+    [
+        (lambda: shortest(param("k")), "SHORTEST $k"),
+        (lambda: shortest(param("k"), groups=True), "SHORTEST $k GROUPS"),
+        (lambda: any_paths(param("k")), "ANY $k"),
+    ],
+)
+def test_a_parameterised_selector_reports_the_parameter_as_its_child(
+    selector: Callable[[], PathSelector], written: str
+) -> None:
+    value = selector()
+
+    assert value.children == (value.count,)
+    assert value.source_text() == written
+
+
+def test_a_literal_selector_has_no_children() -> None:
+    assert shortest(2).children == ()
+
+
+def test_a_literal_selector_formats_its_integer_value_not_its_display_text() -> None:
+    chain = PERSON.relationship_to(node("Person"), "KNOWS")
+    phrase = path_phrase(chain, variable=name("route"), selector=shortest(_LabelledCount(2)))
+
+    assert RENDERER.render(match(phrase).returning("route")).cypher == (
+        "MATCH route = SHORTEST 2 (p:Person)-[:KNOWS]->(:Person) RETURN route"
+    )
+
+
+def test_a_quantified_relationship_name_is_a_list_in_the_projection() -> None:
     chain = PERSON.relationship_to(node("Person", name="c"), "KNOWS", name="k", quantifier=Quantifier.one_or_more())
 
     assert RENDERER.render(match(chain).returning("p", "k")).cypher == (
         "MATCH (p:Person)-[k:KNOWS]->+(c:Person) RETURN p, k"
     )
-
-    with pytest.raises(DslError, match="group variable"):
-        match(chain).match(node("Person", name="k")).returning("p").build()
 
 
 def test_a_quantified_path_pattern_filter_sees_single_nodes() -> None:
@@ -152,16 +284,6 @@ def test_a_quantified_path_pattern_filter_sees_single_nodes() -> None:
     )
 
 
-def test_a_bound_name_inside_a_quantified_path_pattern_keeps_its_label() -> None:
-    station = node("Station", name="s")
-    route = station.relationship_to(node("Station", name="t"), "LINK").quantified(Quantifier.between(1, 2))
-    statement = match(node("Station", name="s")).match(route).returning("s", "t")
-
-    assert RENDERER.render(statement).cypher == (
-        "MATCH (s:Station) MATCH ((s:Station)-[:LINK]->(t:Station)){1,2} RETURN s, t"
-    )
-
-
 def test_a_path_phrase_joins_simple_and_quantified_segments() -> None:
     source = node("Station", name="s")
     target = node("Station", name="t")
@@ -173,38 +295,15 @@ def test_a_path_phrase_joins_simple_and_quantified_segments() -> None:
     )
 
 
-def test_the_enclosing_clause_sees_quantified_path_pattern_names_as_lists() -> None:
+def test_a_masked_quantified_name_is_rejected_by_its_filter() -> None:
     source = node("Station", name="s")
     target = node("Station", name="t")
     route = source.relationship_to(target, "LINK").quantified(Quantifier.one_or_more())
     uses_singleton = path_pattern(node("Station", name="s").relationship_to(node("Station"), "HOP"))
 
-    with pytest.raises(DslError, match="group variable"):
-        match(route).where(uses_singleton).returning("s").build()
-
-    with pytest.raises(DslError, match="group variable"):
-        match(route).with_("s").where(uses_singleton).returning("s").build()
-
     distinct = match(route).with_(lit(1).alias("one")).distinct().where(uses_singleton).returning("one")
     with pytest.raises(DslError, match="masked"):
         distinct.build()
-
-
-def test_a_quantified_path_pattern_rejects_nesting_and_duplicate_names() -> None:
-    nested = node("Station", name="s").relationship_to(
-        node("Station", name="t"), "LINK", quantifier=Quantifier.one_or_more()
-    )
-
-    with pytest.raises(DslError, match="nest a quantified relationship"):
-        nested.quantified(Quantifier.one_or_more())
-
-    doubled = (
-        node("Station", name="s")
-        .relationship_to(node("Station", name="t"), "LINK", name="g", quantifier=Quantifier.one_or_more())
-        .relationship_to(node("Station", name="u"), "LINK", name="g", quantifier=Quantifier.one_or_more())
-    )
-    with pytest.raises(DslError, match="more than once"):
-        match(doubled).returning("s").build()
 
 
 def test_quantifiers_keep_the_spelling_their_factory_chose() -> None:
@@ -239,11 +338,9 @@ def test_a_path_pattern_expression_checks_the_names_it_reads() -> None:
             .build()
         )
 
-    with pytest.raises(DslError, match="node pattern alone"):
-        path_pattern(PERSON)
-
-    with pytest.raises(DslError, match="quantified relationship"):
-        path_pattern(PERSON.relationship_to(node("Person"), "KNOWS", quantifier=Quantifier.one_or_more()))
+    assert RENDERER.render(match(PERSON).where(path_pattern(PERSON)).returning("p")).cypher == (
+        "MATCH (p:Person) WHERE (p:Person) RETURN p"
+    )
 
 
 def test_a_builder_body_is_not_built_at_attachment_and_is_visited_once_per_walk() -> None:
@@ -392,9 +489,6 @@ def test_call_exports_only_the_names_its_body_projects() -> None:
     with pytest.raises(DslError, match="not bound"):
         match(PERSON).call(exported, imports=("p",)).returning("d").build()
 
-    with pytest.raises(DslError, match="already holds"):
-        match(PERSON, node("Person", name="x")).call(returning(lit(1).alias("x"))).returning("p").build()
-
 
 def test_optional_call_renders_the_modifier() -> None:
     body = match(DOG).returning(name("d").alias("dog"))
@@ -445,13 +539,6 @@ def test_union_all_and_branch_shape() -> None:
     with pytest.raises(DslError, match="standalone UNION"):
         RENDERER.render(union(match(DOG), match(CAT)))
 
-    # Neo4j checks that branches agree on column count and names; the DSL leaves that to the server.
-    arity = union(match(DOG).returning("d"), match(CAT).returning("c", "c"))
-    assert RENDERER.render(arity).cypher == "MATCH (d:Dog) RETURN d UNION MATCH (c:Cat) RETURN c, c"
-
-    names = union(match(DOG).returning(name("d").alias("dog")), match(CAT).returning(name("c").alias("cat")))
-    assert RENDERER.render(names).cypher == "MATCH (d:Dog) RETURN d AS dog UNION MATCH (c:Cat) RETURN c AS cat"
-
 
 def test_a_union_agrees_on_explicit_names_not_column_position() -> None:
     root = union(
@@ -493,40 +580,11 @@ def test_a_union_agrees_on_partially_named_columns_in_both_orders() -> None:
     )
 
 
-def test_a_union_leaves_more_explicit_names_than_columns_to_neo4j() -> None:
-    first = returning(lit(1).alias("x"), lit(2))
-    second = returning(lit(3).alias("y"), lit(4))
-    third = returning(lit(5).alias("z"), lit(6))
-
-    # Neo4j checks that the branches agree on column count and names.
-    assert RENDERER.render(union(first, second, third)).cypher == (
-        "RETURN 1 AS x, 2 UNION RETURN 3 AS y, 4 UNION RETURN 5 AS z, 6"
-    )
-
-
-def test_a_union_leaves_duplicate_names_to_neo4j() -> None:
-    first = returning(lit(1).alias("x"), lit(2).alias("y"), lit(3).alias("x"))
-    second = returning(lit(4).alias("x"), lit(5).alias("y"), lit(6).alias("x"))
-
-    # Neo4j rejects duplicate column names in a branch; the DSL does not inspect them.
-    assert RENDERER.render(union(first, second)).cypher == (
-        "RETURN 1 AS x, 2 AS y, 3 AS x UNION RETURN 4 AS x, 5 AS y, 6 AS x"
-    )
-
-
-def test_a_terminal_return_cannot_shadow_a_fixed_name() -> None:
+def test_a_terminal_return_may_read_a_fixed_name() -> None:
     direct = match(DOG).returning(name("p"))
     assert RENDERER.render(match(PERSON).where(exists(direct)).returning("p")).cypher == (
         "MATCH (p:Person) WHERE EXISTS { MATCH (d:Dog) RETURN p } RETURN p"
     )
-
-    shadowing = match(DOG).returning(lit(1).alias("p"))
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).where(exists(shadowing)).returning("p").build()
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).where(count_subquery(shadowing) > 1).returning("p").build()
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).returning(collect_subquery(shadowing).alias("pets")).build()
 
 
 def test_union_bodies_compose_in_exists_count_and_collect() -> None:
@@ -601,7 +659,7 @@ def test_a_subquery_body_must_be_query_syntax() -> None:
         exists(Builder())
 
 
-def test_a_call_import_survives_an_inner_with_and_cannot_be_rebound() -> None:
+def test_a_call_import_survives_an_inner_with() -> None:
     body = (
         match(DOG).where(DOG["city"] == PERSON["city"]).with_(lit(1).alias("one")).returning(name("p").alias("person"))
     )
@@ -613,10 +671,6 @@ def test_a_call_import_survives_an_inner_with_and_cannot_be_rebound() -> None:
         "} RETURN person"
     )
 
-    shadowing = match(DOG).with_(lit(1).alias("p")).returning(name("d").alias("dog"))
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).call(shadowing, imports=("p",)).returning("dog").build()
-
 
 def test_a_fixed_binding_passes_through_with_unchanged() -> None:
     body = match(DOG).with_(name("p")).with_(name("p").alias("p")).returning(name("p").alias("person"))
@@ -625,18 +679,6 @@ def test_a_fixed_binding_passes_through_with_unchanged() -> None:
     assert RENDERER.render(statement).cypher == (
         "MATCH (p:Person) CALL (p) { MATCH (d:Dog) WITH p WITH p AS p RETURN p AS person } RETURN person"
     )
-
-
-def test_a_call_export_keeps_the_group_mark_from_the_body_walk() -> None:
-    route = (
-        node("Station", name="s")
-        .relationship_to(node("Station", name="t"), "LINK")
-        .quantified(Quantifier.one_or_more())
-    )
-    body = match(route).returning("s")
-
-    with pytest.raises(DslError, match="group variable"):
-        match(PERSON).call(body).match(node("Station", name="s")).returning("s").build()
 
 
 def test_expression_correlations_survive_an_inner_with() -> None:
@@ -662,12 +704,6 @@ def test_expression_correlations_survive_an_inner_with() -> None:
         "MATCH (p:Person) WHERE EXISTS { MATCH (d:Dog) WITH 1 AS one RETURN p AS person } RETURN p"
     )
 
-    shadowing = match(DOG).with_(lit(1).alias("p")).returning(name("d").alias("dog"))
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).where(exists(shadowing)).returning("p").build()
-    with pytest.raises(DslError, match="cannot rebind"):
-        match(PERSON).returning(count_subquery(shadowing).alias("count")).build()
-
 
 def test_a_masked_name_is_not_imported_into_a_nested_body() -> None:
     dropped = match(PERSON).with_(lit(1).alias("only")).distinct()
@@ -686,73 +722,7 @@ def test_a_masked_name_is_not_imported_into_a_nested_body() -> None:
         filter_with_body.build()
 
 
-def test_an_imported_or_correlated_group_keeps_its_group_mark_through_with() -> None:
-    chain = PERSON.relationship_to(node("Person", name="f"), "KNOWS", name="g", quantifier=Quantifier.one_or_more())
-    uses_group = path_pattern(node("Person", name="g").relationship_to(node("Person"), "HOP"))
-
-    imported = match(DOG).with_(lit(1).alias("one")).where(uses_group).returning("d")
-    with pytest.raises(DslError, match="group variable"):
-        match(chain).call(imported, imports=("g",)).returning("p").build()
-
-    correlated = match(DOG).with_(lit(1).alias("one")).where(uses_group).returning("d")
-    with pytest.raises(DslError, match="group variable"):
-        match(chain).where(exists(correlated)).returning("p").build()
-
-
-def test_a_with_filter_carries_the_group_mark_of_an_incoming_name() -> None:
-    chain = PERSON.relationship_to(node("Person", name="f"), "KNOWS", name="g", quantifier=Quantifier.one_or_more())
-    uses_group = path_pattern(node("Person", name="g").relationship_to(node("Person"), "HOP"))
-    statement = match(chain).with_(lit(1).alias("one")).where(uses_group).returning("one")
-
-    with pytest.raises(DslError, match="group variable"):
-        statement.build()
-
-
-def test_a_single_pattern_cannot_use_one_name_as_an_element_and_a_group() -> None:
-    chain = node("Station", name="s").relationship_to(
-        node("Station", name="t"), "LINK", name="s", quantifier=Quantifier.one_or_more()
-    )
-    with pytest.raises(DslError, match="group variable"):
-        match(chain).returning("s").build()
-
-    shared = node("Station", name="s")
-    phrase = path_phrase(
-        shared,
-        shared.relationship_to(node("Station"), "LINK").quantified(Quantifier.one_or_more()),
-    )
-    with pytest.raises(DslError, match="group variable"):
-        match(phrase).returning("s").build()
-
-    first = node("Station", name="a").relationship_to(
-        node("Station"), "LINK", name="g", quantifier=Quantifier.one_or_more()
-    )
-    second = node("Station", name="b").relationship_to(
-        node("Station"), "LINK", name="g", quantifier=Quantifier.one_or_more()
-    )
-    with pytest.raises(DslError, match="group variable"):
-        match(first).match(second).returning("a").build()
-
-
-def test_a_with_keeps_group_status_only_for_a_direct_reference_or_alias() -> None:
-    ordinary = node("Station", name="x")
-    grouped = node("Station", name="a").relationship_to(
-        node("Station"), "LINK", name="s", quantifier=Quantifier.one_or_more()
-    )
-    uses_s = path_pattern(node("Station", name="s").relationship_to(node("Station"), "HOP"))
-
-    unrelated = match(ordinary, grouped).with_(name("x").alias("s")).where(uses_s).returning("s")
-    assert RENDERER.render(unrelated).cypher == (
-        "MATCH (x:Station), (a:Station)-[s:LINK]->+(:Station) WITH x AS s WHERE (s:Station)-[:HOP]->(:Station) RETURN s"
-    )
-
-    aliased = match(grouped).with_(name("s").alias("stations"))
-    with pytest.raises(DslError, match="group variable"):
-        aliased.where(path_pattern(node("Station", name="stations").relationship_to(node("Station"), "HOP"))).returning(
-            "stations"
-        ).build()
-
-
-def test_a_quantified_path_predicate_is_a_singleton_inside_and_a_group_outside() -> None:
+def test_a_quantified_path_predicate_is_a_singleton_inside() -> None:
     source = node("Station", name="s")
     target = node("Station", name="t")
     predicate = path_pattern(source.relationship_to(node("Station"), "HOP"))
@@ -762,9 +732,200 @@ def test_a_quantified_path_predicate_is_a_singleton_inside_and_a_group_outside()
         "MATCH ((s:Station)-[:LINK]->(t:Station) WHERE (s:Station)-[:HOP]->(:Station))+ RETURN s, t"
     )
 
-    outside = path_pattern(node("Station", name="s").relationship_to(node("Station"), "HOP"))
-    with pytest.raises(DslError, match="group variable"):
-        match(route).where(outside).returning("s").build()
+
+def test_a_wildcard_projects_only_the_local_query_part() -> None:
+    """An import retained for reads is not a wildcard column after a WITH omits it."""
+    body = with_((name("p") + 1).alias("item")).returning(asterisk())
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("p"), name("item"))
+
+    assert RENDERER.render(statement).cypher == ("WITH 1 AS p CALL (p) { WITH p + 1 AS item RETURN * } RETURN p, item")
+
+
+def test_an_unused_import_is_not_a_wildcard_column() -> None:
+    """A wildcard does not turn an import the body never uses into an export."""
+    body = unwind([1], name("item")).returning(asterisk())
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("item"))
+
+    assert RENDERER.render(statement).cypher == "WITH 1 AS p CALL (p) { UNWIND [1] AS item RETURN * } RETURN item"
+
+
+def test_a_direct_read_of_an_omitted_import_is_local_to_the_body() -> None:
+    """Reading an omitted import in a clause brings it into the current query part."""
+    body = with_((name("p") + 1).alias("item")).unwind(list_(name("p")), name("x")).returning(asterisk())
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("x"))
+
+    assert RENDERER.render(statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH p + 1 AS item UNWIND [p] AS x RETURN * } RETURN x"
+    )
+
+
+def test_a_later_projection_omits_the_read_name_again() -> None:
+    """A WITH after the read drops it again, so the wildcard no longer projects it."""
+    body = (
+        with_((name("p") + 1).alias("item")).unwind(list_(name("p")), name("x")).with_(name("x")).returning(asterisk())
+    )
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("x"))
+
+    assert RENDERER.render(statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH p + 1 AS item UNWIND [p] AS x WITH x RETURN * } RETURN x"
+    )
+
+
+def test_a_contained_read_does_not_become_a_wildcard_column() -> None:
+    """A WITH filter, an expression subquery and a comprehension body are not local contributions."""
+    filtered = with_((name("p") + 1).alias("item")).where(name("p") > 0).returning(asterisk())
+    asserted = with_((name("p") + 1).alias("item")).returning(asterisk(), exists(returning(name("p"))).alias("seen"))
+    comprehended = with_((name("p") + 1).alias("item")).returning(
+        asterisk(), list_comprehension(name("x"), [1], where=name("p") > 0).alias("ys")
+    )
+    nested = (
+        with_((name("p") + 1).alias("item"))
+        .call(create(node("X", properties={"uid": name("p")})), imports=("p",))
+        .returning(asterisk())
+    )
+
+    for body, suffix in (
+        (filtered, "WITH p + 1 AS item WHERE p > 0 RETURN *"),
+        (asserted, "WITH p + 1 AS item RETURN *, EXISTS { RETURN p } AS seen"),
+        (comprehended, "WITH p + 1 AS item RETURN *, [x IN [1] WHERE p > 0] AS ys"),
+        (nested, "WITH p + 1 AS item CALL (p) { CREATE (:X {uid: p}) } RETURN *"),
+    ):
+        statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("item"))
+        assert RENDERER.render(statement).cypher == f"WITH 1 AS p CALL (p) {{ {suffix} }} RETURN item"
+
+
+def test_a_comprehension_source_read_is_local_to_the_body() -> None:
+    """A comprehension source read is in the clause itself, so it contributes a wildcard column."""
+    body = with_((name("p") + 1).alias("item")).returning(
+        asterisk(), list_comprehension(name("x"), list_(name("p")), result=name("x")).alias("ys")
+    )
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("item"))
+
+    assert RENDERER.render(statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH p + 1 AS item RETURN *, [x IN [p] | x] AS ys } RETURN item"
+    )
+
+
+def test_return_item_reads_count_but_projection_modifiers_do_not() -> None:
+    """A read beside a wildcard contributes the name; a read in ORDER BY does not."""
+    item_read = with_((name("p") + 1).alias("item")).returning(asterisk(), (name("p") + 1).alias("x"))
+    modifier_read = with_((name("p") + 1).alias("item")).returning(asterisk()).order_by(name("p"))
+
+    item_statement = with_(lit(1).alias("p")).call(item_read, imports=("p",)).returning(name("item"))
+    assert RENDERER.render(item_statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH p + 1 AS item RETURN *, p + 1 AS x } RETURN item"
+    )
+
+    statement = with_(lit(1).alias("p")).call(modifier_read, imports=("p",)).returning(name("item"))
+    assert RENDERER.render(statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH p + 1 AS item RETURN * ORDER BY p } RETURN item"
+    )
+
+
+def test_a_quantified_predicate_read_does_not_become_a_wildcard_column() -> None:
+    """A quantified path and its predicate are a lexical child, so their reads stay inside it."""
+    route = (
+        node("Station", name="s")
+        .relationship_to(node("Station", name="t"), "LINK")
+        .quantified(Quantifier.one_or_more(), where=name("p") > 0)
+    )
+    body = with_(lit(1).alias("one")).match(route).returning(asterisk())
+    statement = with_(lit(1).alias("p")).call(body, imports=("p",)).returning(name("s"))
+
+    assert RENDERER.render(statement).cypher == (
+        "WITH 1 AS p CALL (p) { WITH 1 AS one MATCH ((s:Station)-[:LINK]->(t:Station) WHERE p > 0)+ RETURN * } RETURN s"
+    )
+
+
+def test_a_top_level_pattern_and_filter_read_render_with_the_import() -> None:
+    """A MATCH pattern reference and a MATCH filter read are in the clause itself."""
+    pattern_read = (
+        with_(PERSON["uid"].alias("item"))
+        .match(node(name="p").relationship_to(node("Node", name="m"), "R"))
+        .returning(asterisk())
+    )
+    filter_read = (
+        with_(PERSON["uid"].alias("item")).match(node("Node", name="m")).where(PERSON["uid"] > 0).returning(asterisk())
+    )
+
+    pattern_statement = match(PERSON).call(pattern_read, imports=("p",)).returning(name("item"))
+    assert RENDERER.render(pattern_statement).cypher == (
+        "MATCH (p:Person) CALL (p) { WITH p.uid AS item MATCH (p)-[:R]->(m:`Node`) RETURN * } RETURN item"
+    )
+
+    filter_statement = match(PERSON).call(filter_read, imports=("p",)).returning(name("item"))
+    assert RENDERER.render(filter_statement).cypher == (
+        "MATCH (p:Person) CALL (p) { WITH p.uid AS item MATCH (m:`Node`) WHERE p.uid > 0 RETURN * } RETURN item"
+    )
+
+
+def test_the_scope_constructor_keeps_the_unknown_position() -> None:
+    """A positional argument still sets unknown, not the newer read-only field."""
+    scope = Scope((), frozenset(), frozenset(), frozenset(), frozenset(), True)
+
+    assert scope.unknown is True
+    assert scope.read_only_outer == frozenset()
+    assert scope.with_bound(("p",)).names == ("p",)
+
+
+def test_scope_membership_methods_consume_their_input_once() -> None:
+    """A one-shot iterable is enough for a membership update."""
+    scope = Scope(names=("p",), outer=frozenset({"p"}), read_only_outer=frozenset({"p"}))
+
+    bound = scope.with_bound(iter(("p",)))
+    masked = scope.with_masked(iter(("p",)))
+    local = scope.with_local(iter(("p",)))
+
+    assert bound.read_only_outer == frozenset()
+    assert masked.read_only_outer == frozenset()
+    assert "p" in masked.masked
+    assert local.read_only_outer == frozenset()
+
+
+def test_a_returning_wildcard_body_exports_its_columns() -> None:
+    """A wildcard exports the columns it projects."""
+    chain = PERSON.relationship_to(node("Person", name="c"), "KNOWS", name="k", quantifier=Quantifier.one_or_more())
+    body = match(chain).returning(asterisk()).as_draft()
+
+    scope = build_body(body, Scope.root(), CypherWriter())
+
+    assert scope.names == ("p", "c", "k")
+
+    grouped = call(body).returning(name("p"), name("k"))
+
+    assert RENDERER.render(grouped).cypher == (
+        "CALL () { MATCH (p:Person)-[k:KNOWS]->+(c:Person) RETURN * } RETURN p, k"
+    )
+
+
+def test_an_imported_name_the_body_does_not_project_is_not_an_export() -> None:
+    """The terminal RETURN reports its columns, not the imports it received for its own read."""
+    body = match(node("Movie", name="m")).returning(name("m")).as_draft()
+    # The seed a call builds for its body: the import is readable and reserved, and fixed
+    # by the enclosing query.
+    seed = Scope(names=("p",), reserved=frozenset({"p"}), outer=frozenset({"p"}))
+
+    scope = build_body(body, seed, CypherWriter())
+
+    assert scope.names == ("m",)
+
+    statement = (
+        match(PERSON).call(match(node("Movie", name="m")).returning(name("m")), imports=("p",)).returning(name("m"))
+    )
+    assert RENDERER.render(statement).cypher == ("MATCH (p:Person) CALL (p) { MATCH (m:Movie) RETURN m } RETURN m")
+
+
+def test_a_returning_body_is_not_a_unit_subquery() -> None:
+    """Finalisation follows the body shape, so RETURN, including a wildcard, needs a clause after it."""
+    for body in (returning(asterisk()), returning(lit(1)), union(returning(asterisk()), returning(asterisk()))):
+        with pytest.raises(DslError, match="does not finalise"):
+            call(body).build()
+
+    unit = call(create(node("Clone"))).build()
+    unit_union = call(union(create(node("Clone")), create(node("Clone")))).build()
+
+    assert isinstance(unit, Statement)
+    assert isinstance(unit_union, Statement)
 
 
 def test_call_rejects_a_malformed_body_and_a_non_tuple_import_list() -> None:
@@ -777,10 +938,9 @@ def test_call_rejects_a_malformed_body_and_a_non_tuple_import_list() -> None:
     with pytest.raises(DslError, match="tuple"):
         match(PERSON).call(returning(lit(1).alias("one")), imports=None)
 
-    # Neo4j names an unaliased RETURN column; the DSL does not validate CALL column names.
-    assert RENDERER.render(match(PERSON).call(returning(lit(1))).returning("p")).cypher == (
-        "MATCH (p:Person) CALL () { RETURN 1 } RETURN p"
-    )
+    # The DSL renders the subquery without checking its RETURN column names.
+    rendered = RENDERER.render(match(PERSON).call(returning(lit(1).alias("one"))).returning("p"))
+    assert rendered.cypher == "MATCH (p:Person) CALL () { RETURN 1 AS one } RETURN p"
 
 
 def test_a_union_draft_keeps_syntax_until_finalised() -> None:

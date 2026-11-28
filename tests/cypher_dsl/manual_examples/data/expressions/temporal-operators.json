@@ -1,0 +1,54 @@
+{
+  "page": "expressions/temporal-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/temporal-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "WITH localdatetime({year:1984, month:10, day:11, hour:12, minute:31, second:14}) AS aDateTime,\n     duration({years: 12, nanoseconds: 2}) AS aDuration\nRETURN aDateTime + aDuration AS addition,\n      aDateTime - aDuration AS subtraction",
+      "status": "unmodified",
+      "transcription": "expressions/temporal-operators#add_and_subtract_a_duration"
+    },
+    {
+      "id": "expressions/temporal-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date(\"2011-01-31\") + duration(\"P1M\") AS truncatedDate",
+      "status": "modified",
+      "transcription": "expressions/temporal-operators#add_a_month_to_a_date",
+      "expected": "RETURN date('2011-01-31') + duration('P1M') AS truncatedDate",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "expressions/temporal-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN (date(\"2011-01-31\") + duration(\"P1M\")) + duration(\"P12M\") AS date1,\n       date(\"2011-01-31\") + (duration(\"P1M\") + duration(\"P12M\")) AS date2",
+      "status": "modified",
+      "transcription": "expressions/temporal-operators#add_months_with_and_without_parentheses",
+      "expected": "RETURN date('2011-01-31') + duration('P1M') + duration('P12M') AS date1, date('2011-01-31') + (duration('P1M') + duration('P12M')) AS date2",
+      "reason": "String literals render single-quoted and parentheses render only where precedence needs them."
+    },
+    {
+      "id": "expressions/temporal-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH date({year:1984, month:10, day:11}) AS aDate,\n     duration({years: 12, nanoseconds: 2}) AS aDuration\nRETURN aDate + aDuration AS addition,\n       aDate - aDuration AS subtraction",
+      "status": "unmodified",
+      "transcription": "expressions/temporal-operators#add_and_subtract_from_a_date"
+    },
+    {
+      "id": "expressions/temporal-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({days: 14, minutes: 12, seconds: 70, nanoseconds: 1}) AS aDuration\nRETURN aDuration,\n       aDuration * 2 AS multipliedDuration,\n       aDuration / 3 AS dividedDuration",
+      "status": "unmodified",
+      "transcription": "expressions/temporal-operators#multiply_and_divide_a_duration"
+    }
+  ]
+}

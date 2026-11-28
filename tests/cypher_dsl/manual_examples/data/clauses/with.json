@@ -1,0 +1,162 @@
+{
+  "page": "clauses/with.adoc",
+  "entries": [
+    {
+      "id": "clauses/with#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (techCorp:Supplier {name: 'TechCorp', email: 'contact@techcorp.com'}),\n       (foodies:Supplier {name: 'Foodies Inc.', email: 'info@foodies.com'}),\n             \n       (laptop:Product {name: 'Laptop', price: 1000}),\n       (phone:Product {name: 'Phone', price: 500}),\n       (headphones:Product {name: 'Headphones', price: 250}),\n       (chocolate:Product {name: 'Chocolate', price: 5}),\n       (coffee:Product {name: 'Coffee', price: 10}),\n             \n       (amir:Customer {firstName: 'Amir', lastName: 'Rahman', email: 'amir.rahman@example.com', discount: 0.1}),\n       (keisha:Customer {firstName: 'Keisha', lastName: 'Nguyen', email: 'keisha.nguyen@example.com', discount: 0.2}),\n       (mateo:Customer {firstName: 'Mateo', lastName: 'Ortega', email: 'mateo.ortega@example.com', discount: 0.05}),\n       (hannah:Customer {firstName: 'Hannah', lastName: 'Connor', email: 'hannah.connor@example.com', discount: 0.15}),\n       (leila:Customer {firstName: 'Leila', lastName: 'Haddad', email: 'leila.haddad@example.com', discount: 0.1}),\n       (niko:Customer {firstName: 'Niko', lastName: 'Petrov', email: 'niko.petrov@example.com', discount: 0.25}),\n       (yusuf:Customer {firstName: 'Yusuf', lastName: 'Abdi', email: 'yusuf.abdi@example.com', discount: 0.1}),\n\n       (amir)-[:BUYS {date: date('2024-10-09')}]->(laptop),\n       (amir)-[:BUYS {date: date('2025-01-10')}]->(chocolate),\n       (keisha)-[:BUYS {date: date('2023-07-09')}]->(headphones),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(chocolate),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(coffee),\n       (mateo)-[:BUYS {date: date('2024-04-11')}]->(laptop),\n       (hannah)-[:BUYS {date: date('2023-12-11')}]->(coffee),\n       (hannah)-[:BUYS {date: date('2024-06-02')}]->(headphones),\n       (leila)-[:BUYS {date: date('2023-05-17')}]->(laptop),\n       (niko)-[:BUYS {date: date('2025-02-27')}]->(phone),\n       (niko)-[:BUYS {date: date('2024-08-23')}]->(headphones),\n       (niko)-[:BUYS {date: date('2024-12-24')}]->(coffee),\n       (yusuf)-[:BUYS {date: date('2024-12-24')}]->(chocolate),\n       (yusuf)-[:BUYS {date: date('2025-01-02')}]->(laptop),\n        \n       (techCorp)-[:SUPPLIES]->(laptop),\n       (techCorp)-[:SUPPLIES]->(phone),\n       (techCorp)-[:SUPPLIES]->(headphones),\n       (foodies)-[:SUPPLIES]->(chocolate),\n       (foodies)-[:SUPPLIES]->(coffee)",
+      "status": "unmodified",
+      "transcription": "clauses/with#setup_example_graph"
+    },
+    {
+      "id": "clauses/with#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [1, 2, 3] AS list\nRETURN list",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_a_literal_list"
+    },
+    {
+      "id": "clauses/with#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(:Product {name: 'Chocolate'})\nWITH c AS customers\nRETURN customers.firstName AS chocolateCustomers",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_one_variable_renamed"
+    },
+    {
+      "id": "clauses/with#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product {name: 'Chocolate'})\nWITH c.name AS chocolateCustomers\nRETURN chocolateCustomers,\n       p.price AS chocolatePrice",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the WITH drops the name the RETURN reads"
+    },
+    {
+      "id": "clauses/with#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (supplier:Supplier)-[r]->(product:Product)\nWITH *\nRETURN supplier.name AS company,\n       type(r) AS relType,\n       product.name AS product",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_everything"
+    },
+    {
+      "id": "clauses/with#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 11 AS x\nCALL (x) {\n  UNWIND [2, 3] AS y\n  WITH y\n  RETURN x*y AS a\n}\nRETURN x, a",
+      "status": "modified",
+      "transcription": "clauses/with#call_a_subquery_reading_x",
+      "expected": "WITH 11 AS x CALL (x) { UNWIND [2, 3] AS y WITH y RETURN x * y AS a } RETURN x, a",
+      "reason": "A binary operator renders with a space on each side."
+    },
+    {
+      "id": "clauses/with#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (customer:Customer)-[:BUYS]->(chocolate:Product {name: 'Chocolate'})\nWITH customer.firstName || ' ' || customer.lastName AS customerFullName,\n     chocolate.price * (1 - customer.discount) AS chocolateNetPrice\nRETURN customerFullName,\n       chocolateNetPrice",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_computed_strings_and_numbers"
+    },
+    {
+      "id": "clauses/with#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Product)\nWITH p, p.price >= 500 AS isExpensive\nWITH p, isExpensive, NOT isExpensive AS isAffordable\nWITH p, isExpensive, isAffordable, \n     CASE\n         WHEN isExpensive THEN 'High-end'\n         ELSE 'Budget'\n     END AS discountCategory\nRETURN p.name AS product,\n       p.price AS price,\n       isAffordable,\n       discountCategory\nORDER BY price",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_case_categories"
+    },
+    {
+      "id": "clauses/with#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH c.firstName AS customer,\n     sum(p.price) AS totalSpent,\n     collect(p.name) AS productsBought\nRETURN customer,\n       totalSpent,\n       productsBought\nORDER BY totalSpent DESC",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_aggregates"
+    },
+    {
+      "id": "clauses/with#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)\nWITH DISTINCT c.discount AS discountRates\nRETURN discountRates\nORDER BY discountRates",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_distinct_discount_rates"
+    },
+    {
+      "id": "clauses/with#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)\nWITH ALL c.discount AS discountRates\nRETURN discountRates\nORDER BY discountRates",
+      "status": "never",
+      "gap": "WITH ALL",
+      "reason": "ALL is a filler word that WITH already means"
+    },
+    {
+      "id": "clauses/with#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH c,\n     sum(p.price) AS totalSpent\n  ORDER BY totalSpent DESC\nRETURN c.firstName AS customer, totalSpent",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_order_by"
+    },
+    {
+      "id": "clauses/with#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH c,\n     sum(p.price) AS totalSpent\n  ORDER BY totalSpent DESC\n  LIMIT 3\nSET c.topSpender = true\nRETURN c.firstName AS customer,\n       totalSpent,\n       c.topSpender AS topSpender",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_order_by_and_limit_then_set"
+    },
+    {
+      "id": "clauses/with#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH c,\n     sum(p.price) AS totalSpent\n  ORDER BY totalSpent DESC\n  SKIP 3\nSET c.topSpender = false\nRETURN c.firstName AS customer,\n       totalSpent,\n       c.topSpender AS topSpender",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_order_by_and_skip_then_set"
+    },
+    {
+      "id": "clauses/with#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Supplier {name: 'Foodies Inc.'})-[:SUPPLIES]->(p:Product)\nWITH p\n  ORDER BY p.price DESC\n  LIMIT 1\nMATCH (p)<-[:BUYS]-(c:Customer)\nRETURN p.name AS product,\n       p.price AS price,\n       collect(c.firstName) AS customers",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_order_by_and_limit_then_match"
+    },
+    {
+      "id": "clauses/with#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3, 4, 5, 6] AS x\nWITH x\n  WHERE x > 2\nRETURN x",
+      "status": "unmodified",
+      "transcription": "clauses/with#unwind_with_where"
+    },
+    {
+      "id": "clauses/with#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s:Supplier)-[:SUPPLIES]->(p:Product)<-[:BUYS]-(c:Customer)\nWITH s,\n     sum(p.price) AS totalSales,\n     count(DISTINCT c) AS uniqueCustomers\n  WHERE totalSales > 1000\nRETURN s.name AS supplier,\n       totalSales,\n       uniqueCustomers",
+      "status": "unmodified",
+      "transcription": "clauses/with#with_aggregate_filter"
+    }
+  ]
+}

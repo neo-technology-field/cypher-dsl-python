@@ -1,0 +1,65 @@
+{
+  "page": "functions/uuid.adoc",
+  "entries": [
+    {
+      "id": "functions/uuid#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid() AS randomUUID",
+      "status": "unmodified",
+      "transcription": "functions/uuid#random_uuid"
+    },
+    {
+      "id": "functions/uuid#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid(\"550e8400-e29b-41d4-a716-446655440000\") AS uuid",
+      "status": "modified",
+      "transcription": "functions/uuid#uuid_from_string",
+      "expected": "RETURN uuid('550e8400-e29b-41d4-a716-446655440000') AS uuid",
+      "reason": "A double-quoted string renders single-quoted."
+    },
+    {
+      "id": "functions/uuid#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid(42, 42) AS uuid",
+      "status": "unmodified",
+      "transcription": "functions/uuid#uuid_from_integers"
+    },
+    {
+      "id": "functions/uuid#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid(null) AS nullUUIDValue,\n       uuid(42, null) AS nullMostSigBits,\n       uuid(null, 42) AS nullLeastSigBits,\n       uuid(null, null) AS nullMostLeastSigBits",
+      "status": "unmodified",
+      "transcription": "functions/uuid#uuid_from_nulls"
+    },
+    {
+      "id": "functions/uuid#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH uuid(\"550e8400-e29b-41d4-a716-446655440000\") AS uuid\nRETURN uuid.leastSignificantBits(uuid) AS leastSignificantBits",
+      "status": "modified",
+      "transcription": "functions/uuid#least_significant_bits",
+      "expected": "WITH uuid('550e8400-e29b-41d4-a716-446655440000') AS uuid RETURN uuid.leastSignificantBits(uuid) AS leastSignificantBits",
+      "reason": "A double-quoted string renders single-quoted."
+    },
+    {
+      "id": "functions/uuid#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "WITH uuid(\"550e8400-e29b-41d4-a716-446655440000\") AS uuid\nRETURN uuid.mostSignificantBits(uuid) AS mostSignificantBits",
+      "status": "modified",
+      "transcription": "functions/uuid#most_significant_bits",
+      "expected": "WITH uuid('550e8400-e29b-41d4-a716-446655440000') AS uuid RETURN uuid.mostSignificantBits(uuid) AS mostSignificantBits",
+      "reason": "A double-quoted string renders single-quoted."
+    }
+  ]
+}

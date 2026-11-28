@@ -1,0 +1,45 @@
+{
+  "page": "values-and-types/uuid.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/uuid#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid(\"550e8400-e29b-41d4-a716-446655440000\") AS uuid",
+      "status": "modified",
+      "transcription": "values-and-types/uuid#uuid_from_string",
+      "expected": "RETURN uuid('550e8400-e29b-41d4-a716-446655440000') AS uuid",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/uuid#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN uuid($uuidAsString) AS uuid",
+      "status": "unmodified",
+      "transcription": "values-and-types/uuid#uuid_from_parameter"
+    },
+    {
+      "id": "values-and-types/uuid#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label {uuidProp: uuid(\"550e8400-e29b-41d4-a716-446655440000\")})\nRETURN n.uuidProp AS uuidProp",
+      "status": "modified",
+      "transcription": "values-and-types/uuid#create_uuid_property",
+      "expected": "CREATE (n:Label {uuidProp: uuid('550e8400-e29b-41d4-a716-446655440000')})\nRETURN n.uuidProp AS uuidProp",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/uuid#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label {uuidProp: uuid($uuidString)})\nRETURN n.uuidProp AS uuidProp",
+      "status": "unmodified",
+      "transcription": "values-and-types/uuid#create_uuid_property_from_parameter"
+    }
+  ]
+}

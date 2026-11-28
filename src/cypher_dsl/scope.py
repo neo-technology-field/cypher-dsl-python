@@ -30,10 +30,10 @@ class Scope:
     - `masked`: present in the statement, but rejected here.
     - `reserved`: imported names a nested body must not declare again.
     - `carried`: readable only by the filter attached to a `WITH`.
-    - `groups`: bound to a list by a quantified pattern, not to a single element.
-    - `outer`: fixed by an enclosing query; survives an inner projection and may not be
-      rebound to another value.
+    - `outer`: fixed by an enclosing query; survives an inner projection.
     - `unknown`: the output names are not known, so any name resolves.
+    - `read_only_outer`: fixed names this query part may read but does not contribute, so a
+      wildcard does not project them.
 
     Example:
         >>> from cypher_dsl.scope import Scope
@@ -48,9 +48,9 @@ class Scope:
     masked: frozenset[str] = frozenset()  # present, but not readable here
     reserved: frozenset[str] = frozenset()  # imported names a nested body must not declare
     carried: frozenset[str] = frozenset()  # readable only by the filter attached to a WITH
-    groups: frozenset[str] = frozenset()  # bound to a list by a quantified pattern
     outer: frozenset[str] = frozenset()  # fixed by an enclosing query
     unknown: bool = False  # the output names are unknown, so any name resolves
+    read_only_outer: frozenset[str] = frozenset()  # fixed names readable but not contributed here
 
     @classmethod
     def root(cls) -> Scope:
@@ -68,13 +68,18 @@ class Scope:
         raise DslError(f"Name {name!r} is not bound at this position.")
 
     def with_bound(self, names: Iterable[str]) -> Scope:
-        """Return this scope with the names added to `names`, keeping first-declaration order."""
+        """
+        Return this scope with the names added to `names`, keeping first-declaration order.
+
+        A name this query part binds is no longer only readable through an enclosing binding.
+        """
+        added = tuple(names)
         merged: dict[str, None] = {}
         for name in self.names:
             merged.setdefault(name, None)
-        for name in names:
+        for name in added:
             merged.setdefault(name, None)
-        return replace(self, names=tuple(merged))
+        return replace(self, names=tuple(merged), read_only_outer=self.read_only_outer.difference(added))
 
     def declare(self, names: Iterable[str]) -> Scope:
         """Bind names introduced by one pattern or YIELD list before its own elements are built.
@@ -90,7 +95,7 @@ class Scope:
                 raise DslError(f"Name {name!r} is reserved and cannot be rebound.")
         return self.with_bound(declared)
 
-    def closed(self, names: Iterable[str], groups: Iterable[str] = ()) -> Scope:
+    def closed(self, names: Iterable[str]) -> Scope:
         """Return the scope after a projection, keeping its names and the fixed outer bindings.
 
         The projected names come first. An `outer` name that was not projected stays visible,
@@ -107,12 +112,32 @@ class Scope:
             if name not in self.names and name not in kept and name not in self.masked
         )
         visible = (*kept, *retained, *extra)
+        read_only = (self.read_only_outer.union(retained, extra).difference(kept)).intersection(visible)
         return Scope(
             names=visible,
             reserved=self.reserved,
-            groups=frozenset(groups).union(self.groups.intersection(retained)).intersection(visible),
             outer=self.outer,
+            read_only_outer=frozenset(read_only),
         )
+
+    def exported(self, names: Iterable[str]) -> Scope:
+        """
+        Return the scope a terminal projection leaves: exactly the columns it projects.
+
+        No clause follows a terminal projection in its query part, so the scope owes no
+        enclosing binding and keeps no reserved name. An import the projection did not
+        project is not a column.
+        """
+        return Scope(names=tuple(names))
+
+    def with_local(self, names: Iterable[str]) -> Scope:
+        """
+        Return this scope with the names the current query part contributes.
+
+        A direct read of a fixed name brings it into the query part, so a wildcard projects
+        it again. A name this query part already binds is unaffected.
+        """
+        return replace(self, read_only_outer=self.read_only_outer.difference(names))
 
     def correlated(self) -> Scope:
         """Return a scope for a nested body where every visible name is also a fixed outer binding."""
@@ -120,18 +145,6 @@ class Scope:
         extras = tuple(name for name in sorted(self.carried) if name not in self.masked and name not in visible)
         names = (*visible, *extras)
         return replace(self, names=names, outer=self.outer.union(names))
-
-    def with_groups(self, names: Iterable[str]) -> Scope:
-        """Mark names as list bindings, so a later pattern element cannot use them as one element.
-
-        A write occurrence still writes the bare name, and Neo4j decides whether a list is a
-        legal endpoint or update target.
-        """
-        return replace(self, groups=self.groups.union(names))
-
-    def with_singletons(self, names: Iterable[str]) -> Scope:
-        """Read names as single elements again, as inside the repetition that binds them."""
-        return replace(self, groups=self.groups.difference(names))
 
     def with_carried(self, names: Iterable[str]) -> Scope:
         """Expose names beside the projected ones for the filter attached to a `WITH`.
@@ -143,16 +156,12 @@ class Scope:
 
     def with_masked(self, names: Iterable[str]) -> Scope:
         """Reject the given names here, even if an enclosing scope still binds them."""
-        return replace(self, masked=self.masked.union(names))
+        masked = tuple(names)
+        return replace(self, masked=self.masked.union(masked), read_only_outer=self.read_only_outer.difference(masked))
 
     def with_locals(self, names: Iterable[str]) -> Scope:
-        """Bind names for one nested expression, taking over any mask or group mark they had."""
-        local = tuple(names)
-        return replace(
-            self,
-            masked=self.masked.difference(local),
-            groups=self.groups.difference(local),
-        ).with_bound(local)
+        """Bind names for one nested expression, taking over any mask they had."""
+        return replace(self, masked=self.masked.difference(tuple(names))).with_bound(names)
 
     def visible(self) -> tuple[str, ...]:
         """Return the names this scope currently exposes."""

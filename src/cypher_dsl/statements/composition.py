@@ -79,11 +79,9 @@ class UnionSyntax(AstNode):
         separator = concat(Line(), Text(keyword), Line())
         rest = concat(*(concat(separator, fragment) for fragment in fragments[1:]))
         writer.append(Group(concat(fragments[0], rest)))
-        outputs = body_output_names(self)
-        groups = set(outputs)
-        for branch_scope in branch_scopes:
-            groups.intersection_update(branch_scope.groups)
-        return scope.with_bound(outputs).with_groups(groups)
+        if not returns_in_every_branch(self):
+            return scope
+        return scope.exported(branch_scopes[0].names)
 
 
 class UnionDraft(UnionSyntax):
@@ -154,15 +152,6 @@ def build_body(source: QueryDraft | Statement | UnionSyntax, scope: Scope, write
     return source.build_cypher(scope, writer)
 
 
-def body_output_names(source: QueryDraft | Statement | UnionSyntax) -> tuple[str, ...]:
-    """Return the names a nested body exports, which is nothing unless it ends in RETURN."""
-    if isinstance(source, UnionSyntax):
-        final = _last_clause(source.parts[0])
-        return final.output_names() if isinstance(final, ReturnClause) else ()
-    final = _last_clause(source)
-    return final.output_names() if isinstance(final, ReturnClause) else ()
-
-
 def returns_in_every_branch(source: QueryDraft | Statement | UnionSyntax) -> bool:
     """Return whether every branch ends in RETURN."""
     parts = source.parts if isinstance(source, UnionSyntax) else (source,)
@@ -199,7 +188,6 @@ def _last_clause(source: QueryDraft | Statement) -> Clause | None:
 __all__ = [
     "UnionDraft",
     "UnionStatement",
-    "body_output_names",
     "build_body",
     "returns_in_every_branch",
     "union",

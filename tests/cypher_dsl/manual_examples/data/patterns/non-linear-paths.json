@@ -1,0 +1,56 @@
+{
+  "page": "patterns/non-linear-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/non-linear-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (bhi:Station {name: 'Birmingham International'}),\n  (cov:Station {name: 'Coventry'}),\n  (eus:Station  {name: 'London Euston'}),\n  (bhi)<-[:CALLS_AT]-(s1:Stop {departs: time('12:03')}),\n  (cov)<-[:CALLS_AT]-(s2:Stop {departs: time('11:33')})-[:NEXT]->(s1),\n  (eus)<-[:CALLS_AT]-(s3:Stop {departs: time('15:54')}),\n  (cov)<-[:CALLS_AT]-(s4:Stop {departs: time('14:45')})-[:NEXT]->(s3),\n  (cov)<-[:CALLS_AT]-(s5:Stop {departs: time('09:34')}),\n  (eus)<-[:CALLS_AT]-(s6:Stop {departs: time('08:40')})-[:NEXT]->(s5)",
+      "status": "unmodified",
+      "transcription": "patterns/non-linear-paths#create_intercity_stops"
+    },
+    {
+      "id": "patterns/non-linear-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Station {name: 'London Euston'})<-[:CALLS_AT]-(s1:Stop)\n  -[:NEXT]->(s2:Stop)-[:CALLS_AT]->(:Station {name: 'Coventry'})\n  <-[:CALLS_AT]-(s3:Stop)-[:NEXT]->(s4:Stop)-[:CALLS_AT]->(n)\nRETURN s1.departs+'-'+s2.departs AS outbound,\n  s3.departs+'-'+s4.departs AS `return`",
+      "status": "modified",
+      "transcription": "patterns/non-linear-paths#euston_coventry_return",
+      "expected": "MATCH (n:Station {`name`: 'London Euston'})<-[:CALLS_AT]-(s1:`Stop`)-[:`NEXT`]->(s2:`Stop`)-[:CALLS_AT]->(:Station {`name`: 'Coventry'})<-[:CALLS_AT]-(s3:`Stop`)-[:`NEXT`]->(s4:`Stop`)-[:CALLS_AT]->(n) RETURN s1.departs + '-' + s2.departs AS outbound, s3.departs + '-' + s4.departs AS `return`",
+      "reason": "The library keeps a relationship chain on one line and writes a space on each side of a binary operator."
+    },
+    {
+      "id": "patterns/non-linear-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE (n)",
+      "status": "modified",
+      "transcription": "patterns/non-linear-paths#clear_graph",
+      "expected": "MATCH (n) DETACH DELETE n",
+      "reason": "A DELETE target renders as a bare name rather than a node pattern."
+    },
+    {
+      "id": "patterns/non-linear-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (hgt:Station {name: 'Harrogate'}), (lds:Station {name: 'Leeds'}),\n(sbe:Station {name: 'Starbeck'}), (hbp:Station {name: 'Hornbeam Park'}),\n(wet:Station {name: 'Weeton'}), (hrs:Station {name: 'Horsforth'}),\n(hdy:Station {name: 'Headingley'}), (buy:Station {name: 'Burley Park'}),\n(pnl:Station {name: 'Pannal'}), (hud:Station {name: 'Huddersfield'}),\n(s9:Stop {arrives: time('11:53')}),\n(s8:Stop {arrives: time('11:44'), departs: time('11:45')}),\n(s7:Stop {arrives: time('11:40'), departs: time('11:43')}),\n(s6:Stop {arrives: time('11:38'), departs: time('11:39')}),\n(s5:Stop {arrives: time('11:29'), departs: time('11:30')}),\n(s4:Stop {arrives: time('11:24'), departs: time('11:25')}),\n(s3:Stop {arrives: time('11:19'), departs: time('11:20')}),\n(s2:Stop {arrives: time('11:16'), departs: time('11:17')}),\n(s1:Stop {departs: time('11:11')}), (s21:Stop {arrives: time('11:25')}),\n(s211:Stop {departs: time('11:00')}), (s10:Stop {arrives: time('11:45')}),\n(s101:Stop {departs: time('11:20')}), (s11:Stop {arrives: time('12:05')}),\n(s111:Stop {departs: time('11:40')}), (s12:Stop {arrives: time('12:07')}),\n(s121:Stop {departs: time('11:50')}), (s13:Stop {arrives: time('12:37')}),\n(s131:Stop {departs: time('12:20')}),\n(lds)<-[:CALLS_AT]-(s9), (buy)<-[:CALLS_AT]-(s8)-[:NEXT]->(s9),\n(hdy)<-[:CALLS_AT]-(s7)-[:NEXT]->(s8), (hrs)<-[:CALLS_AT]-(s6)-[:NEXT]->(s7),\n(wet)<-[:CALLS_AT]-(s5)-[:NEXT]->(s6), (pnl)<-[:CALLS_AT]-(s4)-[:NEXT]->(s5),\n(hbp)<-[:CALLS_AT]-(s3)-[:NEXT]->(s4), (hgt)<-[:CALLS_AT]-(s2)-[:NEXT]->(s3),\n(sbe)<-[:CALLS_AT]-(s1)-[:NEXT]->(s2), (lds)<-[:CALLS_AT]-(s21), (hgt)<-[:CALLS_AT]-(s211)-[:NEXT]->(s21), (lds)<-[:CALLS_AT]-(s10), (hgt)<-[:CALLS_AT]-(s101)-[:NEXT]->(s10), (lds)<-[:CALLS_AT]-(s11), (hgt)<-[:CALLS_AT]-(s111)-[:NEXT]->(s11), (hud)<-[:CALLS_AT]-(s12), (lds)<-[:CALLS_AT]-(s121)-[:NEXT]->(s12), (hud)<-[:CALLS_AT]-(s13), (lds)<-[:CALLS_AT]-(s131)-[:NEXT]->(s13)",
+      "status": "unmodified",
+      "transcription": "patterns/non-linear-paths#create_harrogate_leeds_stops"
+    },
+    {
+      "id": "patterns/non-linear-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Starbeck'})<-[:CALLS_AT]-\n        (a:Stop {departs: time('11:11')})-[:NEXT]->*(b)-[:NEXT]->*\n        (c:Stop)-[:CALLS_AT]->(lds:Station {name: 'Leeds'}),\n      (b)-[:CALLS_AT]->(l:Station)<-[:CALLS_AT]-(m:Stop)-[:NEXT]->*\n        (n:Stop)-[:CALLS_AT]->(lds),\n      (lds)<-[:CALLS_AT]-(x:Stop)-[:NEXT]->*(y:Stop)-[:CALLS_AT]->\n        (:Station {name: 'Huddersfield'})\nWHERE b.arrives < m.departs AND n.arrives < x.departs\nRETURN a.departs AS departs,\n       l.name AS changeAt,\n       m.departs AS changeDeparts,\n       y.arrives AS arrives\nORDER BY y.arrives LIMIT 1",
+      "status": "modified",
+      "transcription": "patterns/non-linear-paths#starbeck_to_huddersfield_journeys",
+      "expected": "MATCH (:Station {`name`: 'Starbeck'})<-[:CALLS_AT]-(a:`Stop` {departs: time('11:11')})-[:`NEXT`]->*(b)-[:`NEXT`]->*(c:`Stop`)-[:CALLS_AT]->(lds:Station {`name`: 'Leeds'}), (b)-[:CALLS_AT]->(l:Station)<-[:CALLS_AT]-(m:`Stop`)-[:`NEXT`]->*(n:`Stop`)-[:CALLS_AT]->(lds), (lds)<-[:CALLS_AT]-(x:`Stop`)-[:`NEXT`]->*(y:`Stop`)-[:CALLS_AT]->(:Station {`name`: 'Huddersfield'}) WHERE b.arrives < m.departs AND n.arrives < x.departs RETURN a.departs AS departs, l.`name` AS changeAt, m.departs AS changeDeparts, y.arrives AS arrives ORDER BY y.arrives LIMIT 1",
+      "reason": "The library keeps a relationship chain on one line, without the manual's line break between a relationship and its target node."
+    }
+  ]
+}

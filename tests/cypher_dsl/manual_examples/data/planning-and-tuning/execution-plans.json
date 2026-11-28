@@ -1,0 +1,55 @@
+{
+  "page": "planning-and-tuning/execution-plans.adoc",
+  "entries": [
+    {
+      "id": "planning-and-tuning/execution-plans#1.1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (me:Person {name: 'me'}),\n       (andy:Person {name: 'Andy'}),\n       (bob:Person {name: 'Bob'}),\n       (mattias:Person {name: 'Mattias'}),\n       (lovis:Person {name: 'Lovis'}),\n       (pontus:Person {name: 'Pontus'}),\n       (max:Person {name: 'Max'}),\n       (konstantin:Person {name: 'Konstantin'}),\n       (stefan:Person {name: 'Stefan'}),\n       (mats:Person {name: 'Mats'}),\n       (petra:Person {name: 'Petra'}),\n       (craig:Person {name: 'Craig'}),\n       (steven:Person {name: 'Steven'}),\n       (chris:Person {name: 'Chris'}),\n       (london:Location {name: 'London'}),\n       (malmo:Location {name: 'Malmo'}),\n       (sf:Location {name: 'San Francisco'}),\n       (berlin:Location {name: 'Berlin'}),\n       (newyork:Location {name: 'New York'}),\n       (kuala:Location {name: 'Kuala Lumpur'}),\n       (stockholm:Location {name: 'Stockholm'}),\n       (paris:Location {name: 'Paris'}),\n       (madrid:Location {name: 'Madrid'}),\n       (rome:Location {name: 'Rome'}),\n       (england:Country {name: 'England'}),\n       (field:Team {name: 'Field'}),\n       (engineering:Team {name: 'Engineering', id:42}),\n       (sales:Team {name: 'Sales'}),\n       (monads:Team {name: 'Team Monads'}),\n       (birds:Team {name: 'Team Enlightened Birdmen'}),\n       (quality:Team {name: 'Team Quality'}),\n       (rassilon:Team {name: 'Team Rassilon'}),\n       (executive:Team {name: 'Team Executive'}),\n       (remoting:Team {name: 'Team Remoting'}),\n       (other:Team {name: 'Other'}),\n       (me)-[:WORKS_IN {id: 0, duration: 190, title: 'senior sales engineer', badgeNumber: 4332}]->(london),\n       (bob)-[:WORKS_IN {id: 1, duration: 187, title: 'junior developer', badgeNumber: 3293}]->(london),\n       (andy)-[:WORKS_IN {id: 2, duration: 150, title: ''}]->(london),\n       (mattias)-[:WORKS_IN {id: 3, duration: 230, title: 'senior developer', badgeNumber: 7627}]->(london),\n       (lovis)-[:WORKS_IN {id: 4, duration: 230, title: 'junior developer'}]->(sf),\n       (pontus)-[:WORKS_IN {id: 5, duration: 230, title: 'junior developer', badgeNumber: 9596}]->(malmo),\n       (max)-[:WORKS_IN {id: 6, duration: 230, title: 'field engineer', badgeNumber: 4416}]->(newyork),\n       (konstantin)-[:WORKS_IN {id: 7, duration: 230, title: 'frontend developer'}]->(london),\n       (stefan)-[:WORKS_IN {id: 8, duration: 230, title: 'chief architect', badgeNumber: 2951}]->(london),\n       (stefan)-[:WORKS_IN {id: 9, duration: 230, title: 'language architect', badgeNumber: 7092}]->(berlin),\n       (mats)-[:WORKS_IN {id: 10, duration: 230, title: 'senior developer', badgeNumber: 1402}]->(malmo),\n       (petra)-[:WORKS_IN {id: 11, duration: 230, title: 'language architect'}]->(london),\n       (craig)-[:WORKS_IN {id: 12, duration: 230, title: 'senior developer'}]->(malmo),\n       (steven)-[:WORKS_IN {id: 13, duration: 230, title: 'junior developer', badgeNumber: 1515}]->(malmo),\n       (chris)-[:WORKS_IN {id: 14, duration: 230, title: 'field engineer', badgeNumber: 6828}]->(madrid),\n       (london)-[:IN]->(england),\n       (me)-[:FRIENDS_WITH]->(andy),\n       (andy)-[:FRIENDS_WITH]->(bob),\n       (mattias)-[:FRIENDS_WITH]->(max),\n       (pontus)-[:FRIENDS_WITH]->(mats),\n       (konstantin)-[:FRIENDS_WITH]->(steven),\n       (craig)-[:FRIENDS_WITH]->(stefan),\n       (petra)-[:FRIENDS_WITH]->(lovis),\n       (me)-[:FRIENDS_WITH]->(chris),\n       (chris)-[:FRIENDS_WITH]->(stefan),\n       (bob)-[:FRIENDS_WITH]->(andy),\n       (steven)-[:FRIENDS_WITH]->(mats),\n       (mattias)-[:FRIENDS_WITH]->(me);",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "planning-and-tuning/execution-plans#1.2",
+      "block": 1,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\n\nCREATE CONSTRAINT constraint_WORKS_IN_id_unique IF NOT EXISTS FOR ()-[r:WORKS_IN]-() REQUIRE (r.id) IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/execution-plans#1.3",
+      "block": 1,
+      "statement": 3,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT constraint_WORKS_IN_badgeNumber_unique IF NOT EXISTS FOR ()-[r:WORKS_IN]-() REQUIRE (r.badgeNumber) IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/execution-plans#1.4",
+      "block": 1,
+      "statement": 4,
+      "role": "test-setup",
+      "original": "\nCREATE INDEX range_index_name IF NOT EXISTS FOR (n:Person) ON (n.name);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/execution-plans#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (me:Person {name: 'me'}), (other:Person)\nWHERE NOT (me)-[:FRIENDS_WITH]->(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    }
+  ]
+}

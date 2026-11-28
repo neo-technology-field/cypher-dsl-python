@@ -1,0 +1,131 @@
+{
+  "page": "clauses/group-by.adoc",
+  "entries": [
+    {
+      "id": "clauses/group-by#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (jessica:Person {name: 'Jessica Chastain'}),\n  (james:Person {name: 'James McAvoy'}),\n  (eddie:Person {name: 'Eddie Redmayne'}),\n  (missSloane:Movie {title: 'Miss Sloane', genre: 'Drama', rating: 4.5, year: 2016}),\n  (mollysGame:Movie {title: \"Molly's Game\", genre: 'Drama', rating: 4.4, year: 2017}),\n  (darkPhoenix:Movie {title: 'X-Men: Dark Phoenix', genre: 'Action', rating: 3.5, year: 2019}),\n  (it2:Movie {title: 'It: Chapter Two', genre: 'Horror', rating: 3.6, year: 2019}),\n  (midsommar:Movie {title: 'Midsommar', genre: 'Horror', rating: 3.6, year: 2019}),\n  (armageddon:Movie {title: 'Armageddon Time', genre: 'Drama', rating: 3.8, year: 2022}),\n  (goodnurse:Movie {title: 'The Good Nurse', genre: 'Drama', rating: 4.2, year: 2022}),\n  (jessica)-[:ACTED_IN {role: 'Madeline Elizabeth Sloane'}]->(missSloane),\n  (jessica)-[:ACTED_IN {role: 'Molly Bloom'}]->(mollysGame),\n  (jessica)-[:ACTED_IN {role: 'Vuk'}]->(darkPhoenix),\n  (jessica)-[:ACTED_IN {role: 'Beverly Marsh'}]->(it2),\n  (jessica)-[:ACTED_IN {role: 'Maryanne Trump'}]->(armageddon),\n  (jessica)-[:ACTED_IN {role: 'Amy Loughren'}]->(goodnurse),\n  (james)-[:ACTED_IN {role: 'Bill Denbrough'}]->(it2),\n  (eddie)-[:ACTED_IN {role: 'CHarlie Cullen'}]->(goodnurse)",
+      "status": "modified",
+      "transcription": "clauses/group-by#setup_example_graph",
+      "expected": "CREATE\n  (jessica:Person {name: 'Jessica Chastain'}),\n  (james:Person {name: 'James McAvoy'}),\n  (eddie:Person {name: 'Eddie Redmayne'}),\n  (missSloane:Movie {title: 'Miss Sloane', genre: 'Drama', rating: 4.5, year: 2016}),\n  (mollysGame:Movie {title: 'Molly\\'s Game', genre: 'Drama', rating: 4.4, year: 2017}),\n  (darkPhoenix:Movie {title: 'X-Men: Dark Phoenix', genre: 'Action', rating: 3.5, year: 2019}),\n  (it2:Movie {title: 'It: Chapter Two', genre: 'Horror', rating: 3.6, year: 2019}),\n  (midsommar:Movie {title: 'Midsommar', genre: 'Horror', rating: 3.6, year: 2019}),\n  (armageddon:Movie {title: 'Armageddon Time', genre: 'Drama', rating: 3.8, year: 2022}),\n  (goodnurse:Movie {title: 'The Good Nurse', genre: 'Drama', rating: 4.2, year: 2022}),\n  (jessica)-[:ACTED_IN {role: 'Madeline Elizabeth Sloane'}]->(missSloane),\n  (jessica)-[:ACTED_IN {role: 'Molly Bloom'}]->(mollysGame),\n  (jessica)-[:ACTED_IN {role: 'Vuk'}]->(darkPhoenix),\n  (jessica)-[:ACTED_IN {role: 'Beverly Marsh'}]->(it2),\n  (jessica)-[:ACTED_IN {role: 'Maryanne Trump'}]->(armageddon),\n  (jessica)-[:ACTED_IN {role: 'Amy Loughren'}]->(goodnurse),\n  (james)-[:ACTED_IN {role: 'Bill Denbrough'}]->(it2),\n  (eddie)-[:ACTED_IN {role: 'CHarlie Cullen'}]->(goodnurse)",
+      "reason": "The title holding an apostrophe renders single-quoted with the apostrophe escaped."
+    },
+    {
+      "id": "clauses/group-by#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m:Movie)\nRETURN m.genre AS genre, avg(m.rating) AS averageRating\n  GROUP BY genre",
+      "status": "modified",
+      "transcription": "clauses/group-by#by_genre",
+      "expected": "CYPHER 25 MATCH (m:Movie) RETURN m.genre AS genre, avg(m.rating) AS averageRating GROUP BY genre",
+      "reason": "GROUP BY needs Neo4j 2026.07, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "clauses/group-by#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN p.name AS actor_name, m.genre AS genre, avg(m.rating) AS averageRating\nGROUP BY actor_name, genre",
+      "status": "modified",
+      "transcription": "clauses/group-by#by_actor_and_genre",
+      "expected": "CYPHER 25 MATCH (p:Person)-[:ACTED_IN]->(m:Movie) RETURN p.name AS actor_name, m.genre AS genre, avg(m.rating) AS averageRating GROUP BY actor_name, genre",
+      "reason": "GROUP BY needs Neo4j 2026.07, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "clauses/group-by#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m:Movie)\nRETURN collect(m.title) AS movieTitles, avg(m.rating) AS globalAverageRating\n  GROUP BY ()",
+      "status": "never",
+      "gap": "GROUP BY ()",
+      "reason": "the empty grouping states what an aggregate-only projection already means"
+    },
+    {
+      "id": "clauses/group-by#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN p.name AS actor_name, m.genre AS genre, m.year AS year, avg(m.rating) AS averageRating\nGROUP BY ALL",
+      "status": "modified",
+      "transcription": "clauses/group-by#by_all",
+      "expected": "CYPHER 25 MATCH (p:Person)-[:ACTED_IN]->(m:Movie) RETURN p.name AS actor_name, m.genre AS genre, m.year AS year, avg(m.rating) AS averageRating GROUP BY ALL",
+      "reason": "GROUP BY ALL needs Neo4j 2026.07, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "clauses/group-by#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN p.name AS actor_name, m.genre AS genre, avg(m.rating) AS averageRating\nGROUP BY actor_name, genre\nORDER BY genre",
+      "status": "modified",
+      "transcription": "clauses/group-by#by_actor_and_genre_ordered",
+      "expected": "CYPHER 25 MATCH (p:Person)-[:ACTED_IN]->(m:Movie) RETURN p.name AS actor_name, m.genre AS genre, avg(m.rating) AS averageRating GROUP BY actor_name, genre ORDER BY genre",
+      "reason": "GROUP BY needs Neo4j 2026.07, so the statement selects the CYPHER 25 prefix."
+    },
+    {
+      "id": "clauses/group-by#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m: Movie)\nRETURN m.year AS year, m.rating AS rating\n  GROUP BY year, rating",
+      "status": "modified",
+      "transcription": "clauses/group-by#by_year_and_rating",
+      "expected": "CYPHER 25 MATCH (m:Movie) RETURN m.year AS year, m.rating AS rating GROUP BY year, rating",
+      "reason": "GROUP BY needs Neo4j 2026.07, so the statement selects the CYPHER 25 prefix, and a pattern label renders without a space after the colon."
+    },
+    {
+      "id": "clauses/group-by#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m: Movie)\nLET year = m.year\nRETURN year, m.rating AS rating\n  GROUP BY year, rating",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/group-by#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m: Movie)\nLET title = m.title\nRETURN m.year AS year, m.rating AS rating\n  GROUP BY title, year, rating",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/group-by#10",
+      "block": 10,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (m:Movie)\nLET title = m.title\nRETURN m.rating AS rating, avg(m.rating) AS avg_rating\nGROUP BY title",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the group keys do not cover the projection"
+    },
+    {
+      "id": "clauses/group-by#11",
+      "block": 11,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN p AS person\nGROUP BY person\nORDER BY m.year;",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "ORDER BY reads a name the projection does not export"
+    },
+    {
+      "id": "clauses/group-by#12",
+      "block": 12,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (m)\nRETURN m AS a\nGROUP BY a.year",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "a group key must be a projected expression, not a property of an alias"
+    }
+  ]
+}

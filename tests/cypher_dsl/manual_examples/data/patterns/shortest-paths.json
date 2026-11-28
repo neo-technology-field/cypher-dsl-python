@@ -1,0 +1,293 @@
+{
+  "page": "patterns/shortest-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/shortest-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (asc:Station {name:\"Ashchurch\"}),\n  (bmv:Station {name:\"Bromsgrove\"}),\n  (cnm:Station {name:\"Cheltenham Spa\"}),\n  (dtw:Station {name:\"Droitwich Spa\"}),\n  (hby:Station {name:\"Hartlebury\"}),\n  (psh:Station {name:\"Pershore\"}),\n  (wop:Station {name:\"Worcestershire Parkway\"}),\n  (wof:Station {name:\"Worcester Foregate Street\"}),\n  (wos:Station {name:\"Worcester Shrub Hill\"})\nCREATE (asc)-[:LINK {distance: 7.25}]->(cnm),\n  (asc)-[:LINK {distance: 11.29}]->(wop),\n  (asc)-[:LINK {distance: 14.75}]->(wos),\n  (bmv)-[:LINK {distance: 31.14}]->(cnm),\n  (bmv)-[:LINK {distance: 6.16}]->(dtw),\n  (bmv)-[:LINK {distance: 12.6}]->(wop),\n  (dtw)-[:LINK {distance: 5.64}]->(hby),\n  (dtw)-[:LINK {distance: 6.03}]->(wof),\n  (dtw)-[:LINK {distance: 5.76}]->(wos),\n  (psh)-[:LINK {distance: 4.16}]->(wop),\n  (wop)-[:LINK {distance: 3.71}]->(wos),\n  (wof)-[:LINK {distance: 0.65}]->(wos)",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#setup_station_graph",
+      "expected": "CREATE (`asc`:Station {`name`: 'Ashchurch'}), (bmv:Station {`name`: 'Bromsgrove'}), (cnm:Station {`name`: 'Cheltenham Spa'}), (dtw:Station {`name`: 'Droitwich Spa'}), (hby:Station {`name`: 'Hartlebury'}), (psh:Station {`name`: 'Pershore'}), (wop:Station {`name`: 'Worcestershire Parkway'}), (wof:Station {`name`: 'Worcester Foregate Street'}), (wos:Station {`name`: 'Worcester Shrub Hill'}) CREATE (`asc`)-[:LINK {distance: 7.25}]->(cnm), (`asc`)-[:LINK {distance: 11.29}]->(wop), (`asc`)-[:LINK {distance: 14.75}]->(wos), (bmv)-[:LINK {distance: 31.14}]->(cnm), (bmv)-[:LINK {distance: 6.16}]->(dtw), (bmv)-[:LINK {distance: 12.6}]->(wop), (dtw)-[:LINK {distance: 5.64}]->(hby), (dtw)-[:LINK {distance: 6.03}]->(wof), (dtw)-[:LINK {distance: 5.76}]->(wos), (psh)-[:LINK {distance: 4.16}]->(wop), (wop)-[:LINK {distance: 3.71}]->(wos), (wof)-[:LINK {distance: 0.65}]->(wos)",
+      "reason": "the library renders string literals in single quotes"
+    },
+    {
+      "id": "patterns/shortest-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 1 (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN length(p) AS result",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_one_path",
+      "expected": "MATCH p = SHORTEST 1 (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN length(p) AS result",
+      "reason": "the library renders string literals in single quotes"
+    },
+    {
+      "id": "patterns/shortest-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 2 (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN [n in nodes(p) | n.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_two_paths",
+      "expected": "MATCH p = SHORTEST 2 (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN [n IN nodes(p) | n.`name`] AS stops",
+      "reason": "the library renders string literals in single quotes and the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 5 (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN [n in nodes(p) | n.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_five_paths",
+      "expected": "MATCH p = SHORTEST 5 (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN [n IN nodes(p) | n.`name`] AS stops",
+      "reason": "the library renders string literals in single quotes and the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ALL SHORTEST (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN [n in nodes(p) | n.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#all_shortest_paths",
+      "expected": "MATCH p = ALL SHORTEST (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN [n IN nodes(p) | n.`name`] AS stops",
+      "reason": "the library renders string literals in single quotes and the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 2 GROUPS (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN [n in nodes(p) | n.name] AS stops, length(p) AS pathLength",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_two_length_groups",
+      "expected": "MATCH p = SHORTEST 2 GROUPS (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN [n IN nodes(p) | n.`name`] AS stops, length(p) AS pathLength",
+      "reason": "the library renders string literals in single quotes and the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 8 GROUPS (wos:Station)-[:LINK]-+(bmv:Station)\nWHERE wos.name = \"Worcester Shrub Hill\" AND bmv.name = \"Bromsgrove\"\nRETURN length(p) AS pathLength, count(*) AS numPaths",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_eight_length_groups",
+      "expected": "MATCH p = SHORTEST 8 GROUPS (wos:Station)-[:LINK]-+(bmv:Station) WHERE wos.`name` = 'Worcester Shrub Hill' AND bmv.`name` = 'Bromsgrove' RETURN length(p) AS pathLength, count(*) AS numPaths",
+      "reason": "the library renders string literals in single quotes"
+    },
+    {
+      "id": "patterns/shortest-paths#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH path = ANY\n  (:Station {name: 'Pershore'})-[l:LINK WHERE l.distance < 10]-+(b:Station {name: 'Bromsgrove'})\nRETURN [r IN relationships(path) | r.distance] AS distances",
+      "status": "not-yet",
+      "gap": "path phrase bindings",
+      "reason": "the inline predicate on the named quantified relationship cannot read that name inside a path phrase, which does not bind the relationship"
+    },
+    {
+      "id": "patterns/shortest-paths#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\"Droitwich Spa\", \"Hartlebury\"] AS a\nUNWIND [\"Ashchurch\", \"Cheltenham Spa\"] AS b\nMATCH SHORTEST 2 GROUPS (o:Station {name: a})-[l]-+(d:Station {name: b})\nRETURN o.name AS start, d.name AS end,\n    size(l) AS pathLength, count(*) AS numPaths\nORDER BY start, end, pathLength",
+      "status": "not-yet",
+      "gap": "path phrase bindings",
+      "reason": "size(l) reads a named quantified relationship inside a path phrase, which does not bind the relationship"
+    },
+    {
+      "id": "patterns/shortest-paths#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH SHORTEST 1\n  (:Station {name: 'Hartlebury'}) \n  (()--(n))+ \n  (:Station {name: 'Cheltenham Spa'})\nRETURN [stop in n[..-1] | stop.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_one_group_stops",
+      "expected": "MATCH SHORTEST 1 (:Station {`name`: 'Hartlebury'}) (()--(n))+ (:Station {`name`: 'Cheltenham Spa'}) RETURN [`stop` IN n[..-1] | `stop`.`name`] AS stops",
+      "reason": "the library renders the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH SHORTEST 1 \n  (:Station {name: 'Hartlebury'}) \n  (()--(n:Station))+ \n  (:Station {name: 'Cheltenham Spa'})\nWHERE none(stop IN n[..-1] WHERE stop.name = 'Bromsgrove')\nRETURN [stop in n[..-1] | stop.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_group_skipping_bromsgrove",
+      "expected": "MATCH SHORTEST 1 (:Station {`name`: 'Hartlebury'}) (()--(n:Station))+ (:Station {`name`: 'Cheltenham Spa'}) WHERE none(`stop` IN n[..-1] WHERE `stop`.`name` = 'Bromsgrove') RETURN [`stop` IN n[..-1] | `stop`.`name`] AS stops",
+      "reason": "the library renders the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH SHORTEST 1\n  (:Station {name: 'Hartlebury'}) \n  (()--(n:Station WHERE n.name <> 'Bromsgrove'))+\n  (:Station {name: 'Cheltenham Spa'})\nRETURN [stop in n[..-1] | stop.name] AS stops",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#shortest_group_with_inline_predicate",
+      "expected": "MATCH SHORTEST 1 (:Station {`name`: 'Hartlebury'}) (()--(n:Station WHERE n.`name` <> 'Bromsgrove'))+ (:Station {`name`: 'Cheltenham Spa'}) RETURN [`stop` IN n[..-1] | `stop`.`name`] AS stops",
+      "reason": "the library renders the list comprehension keyword as IN"
+    },
+    {
+      "id": "patterns/shortest-paths#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH SHORTEST 1\n  ( (:Station {name: 'Hartlebury'}) \n    (()--(n:Station))+ \n    (:Station {name: 'Cheltenham Spa'})\n     WHERE none(stop IN n[..-1] WHERE stop.name = 'Bromsgrove') )\nRETURN [stop in n[..-1] | stop.name] AS stops",
+      "status": "not-yet",
+      "gap": "path pattern groups",
+      "reason": "a parenthesised path pattern carrying its own WHERE has no builder"
+    },
+    {
+      "id": "patterns/shortest-paths#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 1 (:Station {name: 'Hartlebury'})--+(b:Station)\nRETURN b.name AS destination, length(p) AS pathLength\nORDER BY pathLength, destination",
+      "status": "unmodified",
+      "transcription": "patterns/shortest-paths#shortest_paths_to_every_station"
+    },
+    {
+      "id": "patterns/shortest-paths#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 1 (:Station {name: 'Hartlebury'})--+(b:Station)\nWHERE length(p) % 2 = 0\nRETURN b.name AS destination, length(p) AS pathLength\nORDER BY pathLength, destination",
+      "status": "unmodified",
+      "transcription": "patterns/shortest-paths#shortest_even_length_paths_to_every_station"
+    },
+    {
+      "id": "patterns/shortest-paths#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH SHORTEST 1\n  (p = (:Station {name: 'Hartlebury'})--+(b:Station) \n    WHERE length(p) % 2 = 0 )\nRETURN b.name AS destination, length(p) AS pathLength\nORDER BY pathLength, destination",
+      "status": "not-yet",
+      "gap": "path pattern groups",
+      "reason": "a parenthesised path pattern carrying a path variable and its own WHERE has no builder"
+    },
+    {
+      "id": "patterns/shortest-paths#17",
+      "block": 17,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n;",
+      "status": "unmodified",
+      "transcription": "patterns/shortest-paths#clear_station_graph"
+    },
+    {
+      "id": "patterns/shortest-paths#18.1",
+      "block": 18,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "WITH 9 AS depth, 3 AS branching\nCREATE (:N {level: 0, trail: []})\nWITH *\nUNWIND range(0, depth) AS level\nCALL (branching, level) {\n   MATCH (n {level: level})\n   UNWIND [\"A\", \"B\", \"C\"] AS branch\n   CREATE (n)-[:R]->(:N {level: level + 1, trail: n.trail + [branch]})\n};",
+      "status": "modified",
+      "transcription": "patterns/shortest-paths#setup_trail_graph",
+      "expected": "WITH 9 AS depth, 3 AS branching CREATE (:N {level: 0, `trail`: []}) WITH * UNWIND range(0, depth) AS level CALL (branching, level) { MATCH (n {level: level}) UNWIND ['A', 'B', 'C'] AS branch CREATE (n)-[:R]->(:N {level: level + 1, `trail`: n.`trail` + [branch]}) }",
+      "reason": "the library renders string literals in single quotes"
+    },
+    {
+      "id": "patterns/shortest-paths#18.2",
+      "block": 18,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX level_index FOR (n:N) ON n.level",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "creates an index, which is schema management outside the library's scope"
+    },
+    {
+      "id": "patterns/shortest-paths#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH p = ANY SHORTEST\n  (source:N {trail: [\"C\", \"C\", \"A\", \"C\", \"A\", \"B\", \"B\", \"B\", \"A\"]})--{2,}\n  (target:N {trail: [\"A\", \"B\", \"C\", \"A\", \"B\", \"C\", \"A\", \"B\", \"C\"]})\nRETURN length(p) AS pathLength",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "carries PROFILE, which is developer tooling, and ANY SHORTEST, the SHORTEST 1 synonym the library leaves out"
+    },
+    {
+      "id": "patterns/shortest-paths#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (start:N {trail: [\"C\", \"C\", \"A\", \"C\", \"A\", \"B\", \"B\", \"B\", \"A\"]}),\n      (end:N {trail: [\"A\", \"B\", \"C\", \"A\", \"B\", \"C\", \"A\", \"B\", \"C\"]})\nCALL (start, end) {\n   MATCH p = ANY SHORTEST (start)--{2,}(end)\n   RETURN p\n}\nRETURN length(p) AS pathLength",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "carries PROFILE, which is developer tooling, and ANY SHORTEST, the SHORTEST 1 synonym the library leaves out"
+    },
+    {
+      "id": "patterns/shortest-paths#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT unique_trail FOR (n:N) REQUIRE n.trail IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "creates a constraint, which is schema management outside the library's scope"
+    },
+    {
+      "id": "patterns/shortest-paths#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH p = ANY SHORTEST\n  (source:N {trail: [\"C\", \"C\", \"A\", \"C\", \"A\", \"B\", \"B\", \"B\", \"A\"]})--{2,}\n  (target:N {trail: [\"A\", \"B\", \"C\", \"A\", \"B\", \"C\", \"A\", \"B\", \"C\"]})\nRETURN length(p) AS pathLength",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "carries PROFILE, which is developer tooling, and ANY SHORTEST, the SHORTEST 1 synonym the library leaves out"
+    },
+    {
+      "id": "patterns/shortest-paths#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH p = ANY SHORTEST \n  (start:N {trail: [\"C\", \"C\", \"A\", \"C\", \"A\", \"B\", \"B\", \"B\", \"A\"]})--{2,}\n  (end:N {level: 9})\nRETURN count(*) AS pathCount",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "carries PROFILE, which is developer tooling, and ANY SHORTEST, the SHORTEST 1 synonym the library leaves out"
+    },
+    {
+      "id": "patterns/shortest-paths#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (start:N {trail: [\"C\", \"C\", \"A\", \"C\", \"A\", \"B\", \"B\", \"B\", \"A\"]}),\n      (end:N {level: 9})\nCALL (start, end) {\n   MATCH p = ANY SHORTEST (start)--{2,}(end)\n   RETURN p\n}\nRETURN count(*) AS pathCount",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "carries PROFILE, which is developer tooling, and ANY SHORTEST, the SHORTEST 1 synonym the library leaves out"
+    },
+    {
+      "id": "patterns/shortest-paths#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (start:N {level: 1}), (end:N {level: 5})\nMATCH p = shortestPath((start)-[r*]-(end))\nWHERE all(rel IN r WHERE rel.flag IS NULL)\nRETURN p",
+      "status": "never",
+      "gap": "shortestPath functions",
+      "reason": "calls shortestPath() and uses the legacy variable-length syntax"
+    },
+    {
+      "id": "patterns/shortest-paths#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (start:N {level: 1}), (end:N {level: 5})\nMATCH p = shortestPath((start)-[*]-(end))\nWHERE length(p) > 3\nRETURN p",
+      "status": "never",
+      "gap": "shortestPath functions",
+      "reason": "calls shortestPath() and uses the legacy variable-length syntax"
+    },
+    {
+      "id": "patterns/shortest-paths#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (start:N {level: 1}), (end:N {level: 5})\nMATCH p = shortestPath((start)-[*]-(end))\nFILTER length(p) > 3\nRETURN p",
+      "status": "never",
+      "gap": "shortestPath functions",
+      "reason": "calls shortestPath() with the legacy variable-length syntax; FILTER is also outside the library's scope"
+    }
+  ]
+}

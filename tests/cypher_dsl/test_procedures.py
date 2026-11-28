@@ -7,9 +7,9 @@ import pytest
 from cypher_dsl import (
     Configuration,
     DslError,
+    InTransactions,
     InvalidClauseOrderError,
     Renderer,
-    SubqueryCallClause,
     call,
     call_procedure,
     create,
@@ -34,28 +34,28 @@ def test_a_yield_less_call_renders_empty_parentheses() -> None:
 
 
 def test_an_optional_call_renders_its_arguments_in_order() -> None:
-    rendered = RENDERER.render(optional_call_procedure("apoc.neighbors.tohop", param("p"), "KNOWS>", 1))
+    rendered = RENDERER.render(optional_call_procedure("dbms.checkConfigValue", param("setting"), "true"))
 
-    assert rendered.cypher == "OPTIONAL CALL apoc.neighbors.tohop($p, 'KNOWS>', 1)"
+    assert rendered.cypher == "OPTIONAL CALL dbms.checkConfigValue($setting, 'true')"
     assert rendered.parameters == {}
-    assert rendered.unbound_parameters == frozenset({"p"})
+    assert rendered.unbound_parameters == frozenset({"setting"})
 
 
-def test_procedure_name_segments_and_yields_are_quoted_structurally() -> None:
-    statement = call_procedure("db.my-labels").yielding("row").returning("row")
+def test_yield_items_are_quoted_structurally() -> None:
+    statement = call_procedure("db.labels").yielding("label").returning("label")
 
-    assert RENDERER.render(statement).cypher == "CALL db.`my-labels`() YIELD `row` RETURN `row`"
+    assert RENDERER.render(statement).cypher == "CALL db.labels() YIELD `label` RETURN `label`"
 
 
 def test_yield_items_render_plain_and_aliased_in_one_list() -> None:
     statement = (
         call_procedure("db.propertyKeys")
-        .yielding("propertyKey", name("prop").alias("other"))
+        .yielding("propertyKey", name("propertyKey").alias("other"))
         .returning("propertyKey", "other")
     )
 
     assert RENDERER.render(statement).cypher == (
-        "CALL db.propertyKeys() YIELD propertyKey, prop AS other RETURN propertyKey, other"
+        "CALL db.propertyKeys() YIELD propertyKey, propertyKey AS other RETURN propertyKey, other"
     )
 
 
@@ -115,11 +115,6 @@ def test_yielding_requires_a_procedure_call_owner_and_an_item() -> None:
         call_procedure("db.labels").yielding()
 
 
-def test_a_yielded_name_the_outer_query_holds_is_rejected() -> None:
-    with pytest.raises(DslError, match="already holds"):
-        with_(lit(1).alias("label")).call_procedure("db.labels").yielding("label").returning("label").build()
-
-
 def test_yielded_names_reach_a_following_return() -> None:
     statement = with_(lit(1).alias("one")).call_procedure("db.labels").yielding("label").returning("label")
 
@@ -145,16 +140,16 @@ def test_a_plain_procedure_call_records_no_capability() -> None:
 
 def test_in_transactions_renders_the_modifier_with_a_row_count() -> None:
     body = create(node("Clone", properties={"uid": PERSON["uid"]}))
-    statement = match(PERSON).call(body, imports=("p",), in_transactions=1000).returning(PERSON)
+    statement = match(PERSON).call(body, imports=("p",), in_transactions=InTransactions(rows=1000)).returning(PERSON)
 
     assert RENDERER.render(statement).cypher == (
         "MATCH (p:Person) CALL (p) { CREATE (:Clone {uid: p.uid}) } IN TRANSACTIONS OF 1000 ROWS RETURN p"
     )
 
 
-def test_in_transactions_renders_the_bare_modifier_for_true() -> None:
+def test_in_transactions_renders_the_bare_modifier() -> None:
     body = create(node("Clone"))
-    statement = match(PERSON).call(body, imports=("p",), in_transactions=True).returning(PERSON)
+    statement = match(PERSON).call(body, imports=("p",), in_transactions=InTransactions()).returning(PERSON)
 
     assert RENDERER.render(statement).cypher == (
         "MATCH (p:Person) CALL (p) { CREATE (:Clone) } IN TRANSACTIONS RETURN p"
@@ -163,7 +158,9 @@ def test_in_transactions_renders_the_bare_modifier_for_true() -> None:
 
 def test_in_transactions_accepts_a_row_count_parameter() -> None:
     body = create(node("Clone"))
-    statement = match(PERSON).call(body, imports=("p",), in_transactions=param("rows")).returning(PERSON)
+    statement = (
+        match(PERSON).call(body, imports=("p",), in_transactions=InTransactions(rows=param("rows"))).returning(PERSON)
+    )
 
     rendered = RENDERER.render(statement)
 
@@ -172,7 +169,7 @@ def test_in_transactions_accepts_a_row_count_parameter() -> None:
 
 
 def test_in_transactions_records_its_capability() -> None:
-    statement = match(PERSON).call(create(node("Clone")), in_transactions=5).build()
+    statement = match(PERSON).call(create(node("Clone")), in_transactions=InTransactions(rows=5)).build()
 
     assert [(requirement.capability, requirement.minimum_version) for requirement in statement.requirements] == [
         ("IN TRANSACTIONS", (4, 4))
@@ -182,8 +179,8 @@ def test_in_transactions_records_its_capability() -> None:
 def test_the_scoped_call_factories_forward_in_transactions() -> None:
     body = create(node("Clone"))
 
-    plain = call(body, in_transactions=1000).returning(lit(1).alias("one"))
-    optional = optional_call(body, in_transactions=1000).returning(lit(1).alias("one"))
+    plain = call(body, in_transactions=InTransactions(rows=1000)).returning(lit(1).alias("one"))
+    optional = optional_call(body, in_transactions=InTransactions(rows=1000)).returning(lit(1).alias("one"))
 
     assert RENDERER.render(plain).cypher == ("CALL () { CREATE (:Clone) } IN TRANSACTIONS OF 1000 ROWS RETURN 1 AS one")
     assert RENDERER.render(optional).cypher == (
@@ -191,28 +188,13 @@ def test_the_scoped_call_factories_forward_in_transactions() -> None:
     )
 
 
-def test_in_transactions_leaves_the_evaluated_row_count_to_neo4j() -> None:
-    body = create(node("Clone"))
-
-    for rows, rendered_rows in ((0, "0"), (-1, "-1"), (lit("many"), "'many'")):
-        statement = match(PERSON).call(body, in_transactions=rows).returning(PERSON)
-        assert RENDERER.render(statement).cypher == (
-            f"MATCH (p:Person) CALL () {{ CREATE (:Clone) }} IN TRANSACTIONS OF {rendered_rows} ROWS RETURN p"
-        )
-
-
-def test_of_rows_requires_the_transaction_modifier_and_an_operand() -> None:
-    body = create(node("Clone")).build()
-
-    with pytest.raises(DslError, match="belongs to IN TRANSACTIONS"):
-        SubqueryCallClause(body, of_rows=lit(2))
-    with pytest.raises(DslError, match="alias is a projection"):
-        match(PERSON).call(create(node("Clone")), in_transactions=lit(2).alias("rows"))
-
-
 def test_the_row_operand_is_built_after_the_call_body() -> None:
     body = create(node("Clone", properties={"uid": param("body", 1)}))
-    statement = match(PERSON).call(body, imports=("p",), in_transactions=param("rows", 1000)).returning(PERSON)
+    statement = (
+        match(PERSON)
+        .call(body, imports=("p",), in_transactions=InTransactions(rows=param("rows", 1000)))
+        .returning(PERSON)
+    )
 
     assert list(statement.build().parameters) == ["body", "rows"]
 

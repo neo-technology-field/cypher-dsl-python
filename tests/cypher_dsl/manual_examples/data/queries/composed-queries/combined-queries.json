@@ -1,0 +1,62 @@
+{
+  "page": "queries/composed-queries/combined-queries.adoc",
+  "entries": [
+    {
+      "id": "queries/composed-queries/combined-queries#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (johnny:Actor {name: 'Johnny Depp'}),\n       (sarah:Actor {name: 'Sarah Jessica Parker'}),\n       (ed:Actor&Director {name: 'Ed Wood'}),\n       (edWoodMovie:Movie {title: 'Ed Wood'}),\n       (johnny)-[:ACTED_IN]->(edWoodMovie),\n       (sarah)-[:ACTED_IN]->(edWoodMovie)",
+      "status": "unmodified",
+      "transcription": "queries/composed-queries/combined-queries#setup_actors_and_film"
+    },
+    {
+      "id": "queries/composed-queries/combined-queries#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Actor)\nRETURN n.name AS name\nUNION ALL\nMATCH (n:Movie)\nRETURN n.title AS name",
+      "status": "unmodified",
+      "transcription": "queries/composed-queries/combined-queries#all_actor_and_movie_names"
+    },
+    {
+      "id": "queries/composed-queries/combined-queries#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Actor)\nRETURN n.name AS name\nUNION\nMATCH (n:Movie)\nRETURN n.title AS name",
+      "status": "unmodified",
+      "transcription": "queries/composed-queries/combined-queries#distinct_actor_and_movie_names"
+    },
+    {
+      "id": "queries/composed-queries/combined-queries#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Actor)\nRETURN n.name AS name\nUNION DISTINCT\nMATCH (n:Movie)\nRETURN n.title AS name",
+      "status": "modified",
+      "transcription": "queries/composed-queries/combined-queries#explicit_distinct_actor_and_movie_names",
+      "expected": "MATCH (n:Actor) RETURN n.`name` AS `name` UNION MATCH (n:Movie) RETURN n.title AS `name`",
+      "reason": "The library writes an explicit distinct union with the plain UNION keyword."
+    },
+    {
+      "id": "queries/composed-queries/combined-queries#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CALL () { \n  MATCH (a:Actor)\n  RETURN a.name AS name\nUNION ALL\n  MATCH (m:Movie)\n  RETURN m.title AS name\n}\nRETURN name, count(*) AS count\nORDER BY count",
+      "status": "unmodified",
+      "transcription": "queries/composed-queries/combined-queries#count_actor_and_movie_names_by_call"
+    },
+    {
+      "id": "queries/composed-queries/combined-queries#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "{\n   MATCH (n:Actor)\n   RETURN n.name AS name\n   UNION\n   MATCH (n:Director)\n   RETURN n.name AS name\n}\nUNION ALL\nMATCH (n:Movie)\nRETURN n.title AS name",
+      "status": "never",
+      "gap": "brace-grouped UNION",
+      "reason": "UNION already combines whole statements"
+    }
+  ]
+}

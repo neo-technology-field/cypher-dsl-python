@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from cypher_dsl.literals import quote_identifier, quote_parameter_name
 from cypher_dsl.parameters import FrozenValue, WalkState, render_frozen_value
+
+if TYPE_CHECKING:
+    from cypher_dsl.scope import Scope
 
 WIDTH: Final = 120
 INDENT_WIDTH: Final = 2
@@ -229,28 +232,59 @@ class WriteContext:
 
 
 class CypherWriter:
-    """Accumulate fragments for one node and share the walk state with child writers.
+    """
+    Accumulate fragments for one node and share the walk state with child writers.
 
     A node receives a writer, appends its text and child fragments, and returns the scope
-    it leaves. `child` shares the parameter collector and the write context, while
-    `expression` shares only the parameter collector, because an expression cannot write a
-    graph pattern. `finish` returns the accumulated fragment for the parent to append.
+    it leaves. `child` shares the parameter collector, the write context and the read frame,
+    while `expression` shares the parameter collector and the read frame but not the write
+    context, because an expression cannot write a graph pattern. `isolated` starts a new
+    read frame for a lexical child, so names read inside it do not join the enclosing
+    clause. `finish` returns the accumulated fragment for the parent to append.
     """
 
-    __slots__ = ("_parts", "state", "write_context")
+    __slots__ = ("_collects", "_parts", "_reads", "state", "write_context")
 
-    def __init__(self, state: WalkState | None = None, write_context: WriteContext | None = None) -> None:
+    def __init__(
+        self,
+        state: WalkState | None = None,
+        write_context: WriteContext | None = None,
+        reads: set[str] | None = None,
+        collects: bool = True,
+    ) -> None:
         self.state = state if state is not None else WalkState()
         self.write_context = write_context
         self._parts: list[CypherFragment] = []
+        self._reads: set[str] = set() if reads is None else reads
+        self._collects = collects
 
     def child(self, write_context: WriteContext | None = None) -> CypherWriter:
         """Return a writer for a nested fragment, sharing the walk state and the write context."""
-        return CypherWriter(self.state, self.write_context if write_context is None else write_context)
+        return CypherWriter(
+            self.state,
+            self.write_context if write_context is None else write_context,
+            self._reads,
+            self._collects,
+        )
 
     def expression(self) -> CypherWriter:
         """Return a writer for an expression child, sharing the walk state but not the write context."""
-        return CypherWriter(self.state)
+        return CypherWriter(self.state, reads=self._reads, collects=self._collects)
+
+    def isolated(self) -> CypherWriter:
+        """Return a writer for a lexical child frame, whose reads do not join this frame."""
+        return CypherWriter(self.state, collects=self._collects)
+
+    def read(self, scope: Scope, name: str) -> None:
+        """Resolve a name this clause reads directly and record it as a local contribution."""
+        scope.resolve(name)
+        if self._collects:
+            self._reads.add(name)
+
+    @property
+    def reads(self) -> frozenset[str]:
+        """Return the names this frame read directly."""
+        return frozenset(self._reads)
 
     def append(self, fragment: CypherFragment) -> None:
         """Append one fragment."""

@@ -1,0 +1,1322 @@
+{
+  "page": "deprecations-additions-removals-compatibility.adoc",
+  "entries": [
+    {
+      "id": "deprecations-additions-removals-compatibility#1",
+      "block": 1,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CALL db.index.fulltext.queryNodes(...)\nCALL db.index.fulltext.queryRelationships(...)",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#2",
+      "block": 2,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW CURRENT USER\nYIELD user, home\nSHOW DATABASES\nYIELD name, aliases\nWHERE name = home\nRETURN user, name AS database, aliases",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#3",
+      "block": 3,
+      "statement": 1,
+      "role": "noheader",
+      "original": "GRANT READ {*} ON GRAPH * FOR (n:Document)\nWHERE n.classification IN abac.native.user_tags() TO regularUsers",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#4",
+      "block": 4,
+      "statement": 1,
+      "role": "noheader",
+      "original": "PROFILE\nUNWIND range(1, 1000) AS i\nCALL (i) {\n  CREATE (:Person {id: i})\n} IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#5",
+      "block": 5,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WITH {a: 1, b: 2} AS map1, {c: 3, d:4} AS map2\nRETURN map1 + map2",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#6",
+      "block": 6,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN toString(), toStringList(), toStringOrNull()",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#7.1",
+      "block": 7,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW USERS AS COMMANDS;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#7.2",
+      "block": 7,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nSHOW USERS WITH AUTH AS COMMANDS;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#8.1",
+      "block": 8,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW ROLES AS COMMANDS;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#8.2",
+      "block": 8,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nSHOW ROLES WITH USERS AS COMMANDS;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#8.3",
+      "block": 8,
+      "statement": 3,
+      "role": "noheader",
+      "original": "\nSHOW ROLES WITH AUTH RULES AS COMMANDS;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#9",
+      "block": 9,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW AUTH RULE ruleName PRIVILEGES [AS [REVOKE] COMMANDS]",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#10.1",
+      "block": 10,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW [ROLE roleName] PRIVILEGES AS [REVOKE] COMMANDS\nYIELD access, action, roles;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#10.2",
+      "block": 10,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\n\nSHOW USER [username] PRIVILEGES AS [REVOKE] COMMANDS\nYIELD access, action, roles, users;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#10.3",
+      "block": 10,
+      "statement": 3,
+      "role": "noheader",
+      "original": "\n\nSHOW AUTH RULE ruleName PRIVILEGES AS [REVOKE] COMMANDS\nYIELD access, action, roles, authRules;",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#11",
+      "block": 11,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WITH {a: 1, b: 2, c: 3} AS map\nRETURN {k: v IN map \\| k: v * 10} AS result",
+      "status": "not-yet",
+      "gap": "map comprehension",
+      "reason": "a map comprehension is an expression the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#12",
+      "block": 12,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW USER CREDENTIALS",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#13",
+      "block": 13,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR \"nils\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
+      "status": "not-yet",
+      "gap": "vector and full-text search",
+      "reason": "SEARCH is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#14",
+      "block": 14,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WITH 'Alice' AS name\nRETURN s\"Hello, {name}!\" AS greeting",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#15",
+      "block": 15,
+      "statement": 1,
+      "role": "noheader",
+      "original": "uuid(\"550e8400-e29b-41d4-a716-446655440000\")",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  uuid() AS randomUUID,\n  uuid(42, 42) AS uuidFromInts,\n  uuid(\"\") AS uuidFromString",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "WITH UUID() AS UUID\nRETURN \n  uuid.mostSignificantBits(UUID) AS mostSigBits,\n  uuid.leastSignificantBits(UUID) AS leastSigBits",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#18",
+      "block": 18,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE VECTOR INDEX moviePlots IF NOT EXISTS\nFOR (m:Movie) ON m.embedding\nWITH [m.releaseDate, m.rating]\nOPTIONS {\n  indexConfig: {\n    `vector.similarity_function`: 'cosine',\n    `vector.dimensions`: 3,\n    `vector.quantization.type`: 'binary',\n    `vector.default_search_expansion_factor`: 3.0\n  }\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#19",
+      "block": 19,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW CURRENT GRAPH TYPE AS GRAPH",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#20.1",
+      "block": 20,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN cardinality([1, 2, 3]);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#20.2",
+      "block": 20,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nRETURN cardinality({a: 1, b: 2});",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#20.3",
+      "block": 20,
+      "statement": 3,
+      "role": "noheader",
+      "original": "\nMATCH p = (a)-[r]->(b) RETURN cardinality(p);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#21",
+      "block": 21,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN p.name AS actor_name, m.genre AS genre, avg(m.rating) AS averageRating\nGROUP BY actor_name, genre",
+      "status": "untranscribed",
+      "reason": "the same statement is transcribed at clauses/group-by#by_actor_and_genre."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#22",
+      "block": 22,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE VECTOR INDEX moviePlots IF NOT EXISTS\nFOR (m:Movie) ON m.embedding\nWITH [m.releaseDate, m.rating]\nOPTIONS {\n  indexConfig: {\n    `vector.similarity_function`: 'cosine',\n    `vector.dimensions`: 3,\n    `vector.quantization.enabled`: false\n  }\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#23",
+      "block": 23,
+      "statement": 1,
+      "role": "noheader",
+      "original": "LOAD CSV WITH HEADERS FROM $csv AS line\nCALL (line) {\n  MERGE (a:Person {id: line.actorId})\n  MERGE (m:Movie  {id: line.movieId})\n  CREATE (a)-[:ACTS_IN {name: line.roleName}]->(m)\n} IN CONCURRENT TRANSACTIONS OF 500 ROWS\n  DISJOINT BY AUTO",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#24",
+      "block": 24,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR [1, 2, 3]\n    WHERE movie.rating IN [7.6, 7.7, 8.0]\n    LIMIT 10\n  )\nRETURN movie",
+      "status": "not-yet",
+      "gap": "vector and full-text search",
+      "reason": "SEARCH is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#25",
+      "block": 25,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (:Person => :Resident {name :: STRING NOT NULL}),\n    (:Pet => :Resident&Animal {healthCertificate :: STRING, name :: STRING}),\n    (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City)\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#26",
+      "block": 26,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE VECTOR INDEX moviePlots IF NOT EXISTS\nFOR (m:Movie) ON m.embedding\nWITH [m.releaseDate, m.rating]\nOPTIONS {\n  indexConfig: {\n    `vector.similarity_function`: 'cosine',\n    `vector.dimensions`: 3,\n    `vector.quantization.type`: 'binary',\n    `vector.default_search_expansion_factor`: 2.0\n  }\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#27",
+      "block": 27,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE AUTH RULE nativeAdminRule\nSET CONDITION 'admin' IN abac.native.user_tags()",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#28",
+      "block": 28,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH p = ANY SHORTEST ACYCLIC (a:A)-->+(b:!A)\nRETURN p",
+      "status": "not-yet",
+      "gap": "match modes and path modes",
+      "reason": "a match mode or path mode the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#29",
+      "block": 29,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW FUNCTIONS\nYIELD name, signature\nWITH name, collect(signature) AS signatures\nFILTER size(signatures) > 1\nRETURN name, signatures",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#30",
+      "block": 30,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW SETTINGS null",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#31",
+      "block": 31,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW TRANSACTIONS null",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#32",
+      "block": 32,
+      "statement": 1,
+      "role": "noheader",
+      "original": "TERMINATE TRANSACTIONS null",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#33",
+      "block": 33,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW DATABASE $nullParam",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#34",
+      "block": 34,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN stDev(null) AS stDevNull,\n       stdev_samp(null) AS stdev_sampNull,\n       stDevP(null) AS stDevPNull,\n       stdev_pop(null) AS stdev_popNull",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#35.1",
+      "block": 35,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN string.indexOf('hello', 'l');",
+      "status": "untranscribed",
+      "reason": "the same statement is transcribed at functions/string#index_of_substring."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#35.2",
+      "block": 35,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nRETURN string.join(['one', 'two'], ', ');",
+      "status": "untranscribed",
+      "reason": "the same statement is transcribed at functions/string#join_list."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#35.3",
+      "block": 35,
+      "statement": 3,
+      "role": "noheader",
+      "original": "\nRETURN string.regexReplace(\"hello\", \"l.\", \"w\");",
+      "status": "untranscribed",
+      "reason": "the same statement is transcribed at functions/string#regex_replace."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#36",
+      "block": 36,
+      "statement": 1,
+      "role": "noheader",
+      "original": "db.index.vector.queryNodes()\ndb.index.vector.queryRelationships()",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#37",
+      "block": 37,
+      "statement": 1,
+      "role": "noheader",
+      "original": "FOR x IN [1, 2, 3]\nRETURN x",
+      "status": "never",
+      "gap": "FOR",
+      "reason": "FOR is a row producer that UNWIND already covers"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#38",
+      "block": 38,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n:Person)\nRETURN n IS LABELED Manager AS isManager",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#39",
+      "block": 39,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH p = ACYCLIC (start)--{,2}(end)\nRETURN p",
+      "status": "not-yet",
+      "gap": "match modes and path modes",
+      "reason": "a match mode or path mode the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#40",
+      "block": 40,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE AUTH RULE nativeAdminRule\nSET CONDITION 'admin' IN abac.native.user_tags()",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#41",
+      "block": 41,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW CONSTRAINTS YIELD name, enforcedLabel, classification",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#42",
+      "block": 42,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (:Person => :Resident {name :: STRING NOT NULL}),\n    (:Pet => :Resident&Animal {healthCertificate :: STRING, name :: STRING}),\n    (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City)\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#43",
+      "block": 43,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER CURRENT GRAPH TYPE ADD {\n  (p:Person => :Resident {name :: STRING, ssn :: INTEGER, nationality :: STRING})\n    REQUIRE (p.name, p.ssn) IS KEY,\n  CONSTRAINT pet_address FOR (pet:Pet) REQUIRE pet.address IS NOT NULL,\n  (:Animal => {type :: STRING NOT NULL})\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#44",
+      "block": 44,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n    (:Robot => :Resident&Machine {application :: STRING NOT NULL, id :: INTEGER NOT NULL}),\n    (:Resident)-[:LIVES_IN => {since :: ANY NOT NULL}]->(:City)\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#45",
+      "block": 45,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW CURRENT GRAPH TYPE",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#46",
+      "block": 46,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER CURRENT GRAPH DROP {\n  (:Pet =>),\n  CONSTRAINT pet_address\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#47",
+      "block": 47,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN ceiling(1.2) AS c, ln(2.0) AS natural_log,\n       char_length(\"Hello\") AS len, lower(\"Neo4j\") AS lower, upper(\"Neo4j\") AS upper;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#48",
+      "block": 48,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN local_time() AS t, local_datetime() AS ldt,\n       zoned_time() AS zt, zoned_datetime() AS zdt;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#49",
+      "block": 49,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration_between(date(\"2020-01-01\"), date(\"2020-02-01\")) AS d;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#50",
+      "block": 50,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-[r]->(b)\nRETURN path_length(p) AS path_len;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#51",
+      "block": 51,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3] AS n\nRETURN collect_list(n) AS list,\n       percentile_cont(n, 0.5) AS p50,\n       percentile_disc(n, 0.5) AS p50_disc,\n       stdev_samp(n) AS sd_samp,\n       stdev_pop(n) AS sd_pop;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#52",
+      "block": 52,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE VECTOR INDEX multiLabel\nFOR (n:Label1\\|Label2)\nON n.embedding\nOPTIONS {indexConfig: {`vector.dimensions`: 1536, `vector.similarity_function`: 'cosine'}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#53",
+      "block": 53,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE VECTOR INDEX multiRelType\nFOR ()-[r:REL_TYPE1\\|REL_TYPE2]-()\nON r.embedding\nOPTIONS {indexConfig: {`vector.dimensions`: 1536, `vector.similarity_function`: 'cosine'}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#54",
+      "block": 54,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE VECTOR INDEX additionalProperties\nFOR (n:Label)\nON n.embedding\nWITH [n.property1, n.property2]\nOPTIONS {indexConfig: {`vector.dimensions`: 1536, `vector.similarity_function`: 'cosine'}}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#55",
+      "block": 55,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\n  SEARCH n IN (\n    VECTOR INDEX nodeVectorIndex\n    FOR $vectorEmbedding\n    WHERE n.prop > 10\n    LIMIT 5\n  )\nRETURN n",
+      "status": "not-yet",
+      "gap": "vector and full-text search",
+      "reason": "SEARCH is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#56",
+      "block": 56,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ()-[r]->()\n  SEARCH r IN (\n    VECTOR INDEX relVectorIndex\n    FOR $vectorEmbedding\n    LIMIT 5\n  )\nRETURN r",
+      "status": "not-yet",
+      "gap": "vector and full-text search",
+      "reason": "SEARCH is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#57.1",
+      "block": 57,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE RANGE INDEX actor_has_name FOR (a:Actor) ON (a.name);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#57.2",
+      "block": 57,
+      "statement": 2,
+      "role": "test-skip",
+      "original": "\n\nLOAD CSV WITH HEADERS FROM 'people.csv' AS row\n// The MERGE below can leverage the index to check for existence before a CREATE\nMERGE (:$(row.label) { name: row.name })",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.1",
+      "block": 58,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.distinct([true, false, false, true, true, false])\nRETURN coll.flatten([1, [2]]), coll.flatten([false, ['a']], 2);",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.2",
+      "block": 58,
+      "statement": 2,
+      "role": null,
+      "original": "\nRETURN coll.indexOf(['A', 'new', 'function'], 'new');",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.3",
+      "block": 58,
+      "statement": 3,
+      "role": null,
+      "original": "\nRETURN coll.insert([1, 2, 4], 2, 3);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.4",
+      "block": 58,
+      "statement": 4,
+      "role": null,
+      "original": "\nRETURN coll.max([1.5, 2, 5.4, 0, 4]);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.5",
+      "block": 58,
+      "statement": 5,
+      "role": null,
+      "original": "\nRETURN coll.min([1.5, 2, 5.4, 0, 4]);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.6",
+      "block": 58,
+      "statement": 6,
+      "role": null,
+      "original": "\nRETURN coll.remove(['a', 'a', 'b', 'c', 'd'], 2);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#58.7",
+      "block": 58,
+      "statement": 7,
+      "role": null,
+      "original": "\nRETURN coll.sort([3, 1, 4, 2, 'a', 'c', 'b']);",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#59",
+      "block": 59,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toFloatList(Vector([1, 2, 3], 3, INTEGER64)),\n       toIntegerList(Vector([1, 2, 3], 3, INTEGER8)),\n       vector.similarity.cosine(vector([3, 5, 7], 3, INT), vector([-1, -2, -3], 3, INT)),\n       vector.similarity.euclidean(vector([3, 5, 7], 3, INT), vector([-1, -2, -3], 3, INT))",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#60",
+      "block": 60,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime('11/18/1986', \"MM/dd/yyyy\") AS dt",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#61",
+      "block": 61,
+      "statement": 1,
+      "role": null,
+      "original": "VECTOR([1.05, 0.123, 5], 3, FLOAT32 NOT NULL)",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#62",
+      "block": 62,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER) AS vector\nRETURN vector, valueType(vector) AS vectorType",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#63",
+      "block": 63,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_dimension_count(vector([1, 2, 3], 3, INTEGER)) AS size",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#64",
+      "block": 64,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_distance(vector([1, 2, 3], 3, INT), vector([1, 2, 4], 3, INT), COSINE) AS distance",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#65",
+      "block": 65,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_norm(vector([1.0, 5.0, 3.0, 6.7], 4, FLOAT), EUCLIDEAN) AS norm",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#66",
+      "block": 66,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE CONSTRAINT node_vector_constraint\nFOR (n:Movie) REQUIRE n.embedding IS :: VECTOR<INT32>(42)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#67",
+      "block": 67,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE CONSTRAINT rel_vector_constraint\nFOR ()-[r:CONTAINS]->() REQUIRE r.embedding IS :: VECTOR<FLOAT32>(1536)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "schema management is not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#68",
+      "block": 68,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"MM/dd/yyyy\") AS US, format(dt, \"dd/MM/yyyy\") AS EU",
+      "status": "untranscribed",
+      "reason": "the same statement is transcribed at values-and-types/temporal#format_datetime."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#69",
+      "block": 69,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Product) WHERE p.name <> \"Coffee\"\nCALL (p) {\n    MATCH (p)<-[:BUYS]-(c:Customer)-[:BUYS]->(otherProduct)\n    RETURN c, otherProduct\n    NEXT\n    RETURN count(DISTINCT c) AS customers, 0 AS customersAlsoBuyingCoffee\n    UNION\n    FILTER otherProduct.name = \"Coffee\"\n    RETURN 0 as customers, count(DISTINCT c) AS customersAlsoBuyingCoffee\n    NEXT\n    RETURN max(customers) AS customers, max(customersAlsoBuyingCoffee) AS customersAlsoBuyingCoffee\n}\nRETURN p.name AS product,\n       round(toFloat(customersAlsoBuyingCoffee) * 100 / customers, 1) AS percentageOfCustomersAlsoBuyingCoffee\n  ORDER BY product",
+      "status": "not-yet",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#70",
+      "block": 70,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nWITH \"Person\" AS label\nMATCH (people:$(label))\nRETURN people.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#71",
+      "block": 71,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (()-->(n))+\nWHERE allReduce(acc = 0, node IN n \\| acc + node.x, 6 < acc < 30)\nRETURN [i IN n \\| i.x] AS sequence\nORDER BY head(n).x, size(n)",
+      "status": "not-yet",
+      "gap": "group variables in quantified path patterns",
+      "reason": "a group variable inside a quantified path pattern is not built"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#72",
+      "block": 72,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)-[r]->()\nWHERE n:$(<expr1>)\nWITH n, r:$(<expr2>) AS hasType\nRETURN n:$(<expr3>)",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#73",
+      "block": 73,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE DATABASE db OPTIONS { seedCredentials: ... }",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#74",
+      "block": 74,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE DATABASE db OPTIONS { existingDataSeedInstance: ... }",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#75",
+      "block": 75,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE ALIAS composite.`1` FOR DATABASE neo4j",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#76",
+      "block": 76,
+      "statement": 1,
+      "role": "noheader",
+      "original": "USE composite.`1`",
+      "status": "never",
+      "gap": "USE clause",
+      "reason": "the executing session selects the database"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#77",
+      "block": 77,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN 1 as my\\u0085identifier",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the example shows an identifier the grammar rejects"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#78",
+      "block": 78,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN 1 as my$Identifier",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the example shows an identifier the grammar rejects"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#79.1",
+      "block": 79,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)-[r:REL]->(m) SET n = r;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#79.2",
+      "block": 79,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nMATCH (n)-[r:REL]->(m) SET n += r;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#79.3",
+      "block": 79,
+      "statement": 3,
+      "role": "noheader",
+      "original": "\nMATCH (n)-[r:REL]->(m) SET r = n;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#79.4",
+      "block": 79,
+      "statement": 4,
+      "role": "noheader",
+      "original": "\nMATCH (n)-[r:REL]->(m) SET r += n;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#80",
+      "block": 80,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)-[r:REL]->(m) SET n = properties(r)",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#81",
+      "block": 81,
+      "statement": 1,
+      "role": "noheader",
+      "original": "REVOKE READ {*} ON GRAPH * NODES A FROM missingUser\nREVOKE ROLE missingRole FROM bob",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#82",
+      "block": 82,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MERGE (a {foo:1})-[:T]->(b {foo:a.foo})",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#83",
+      "block": 83,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE ... INDEX ... OPTIONS { indexProvider: ... }\nCREATE ... CONSTRAINTS ... OPTIONS { indexProvider: ... }",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#84",
+      "block": 84,
+      "statement": 1,
+      "role": "noheader",
+      "original": "db.create.setVectorProperty()\ndb.index.vector.createNodeIndex()\ndbms.cluster.readReplicaToggle()\ndbms.cluster.uncordonServer()\ndbms.quarantineDatabase()\ndbms.upgrade()\ndbms.upgradeStatus()",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#85",
+      "block": 85,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE DATABASE db OPTIONS { existingData: ... }",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#86",
+      "block": 86,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WITH 1 AS g\nRETURN COLLECT {\n        UNWIND [1,2,3] AS x\n        WITH * WHERE x < 0\n        WITH count(*) AS agg\n        RETURN agg + g\n} AS x",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#87",
+      "block": 87,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN $0hello",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the example shows an identifier the grammar rejects"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#88",
+      "block": 88,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH SHORTEST $param (:A)-[:R]->{0,10}(:B)",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#89",
+      "block": 89,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH p = ANY $param (:A)-[:R]->{0,10}(:B)",
+      "status": "not-a-statement",
+      "reason": "a fragment or placeholder, not a statement"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#90",
+      "block": 90,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH SHORTEST $param GROUPS (:A)-[:R]->{0,10}(:B)",
+      "status": "not-yet",
+      "gap": "match modes and path modes",
+      "reason": "a match mode or path mode the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#91.1",
+      "block": 91,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CALL db.schema.nodeTypeProperties() YIELD propertyTypes RETURN propertyTypes;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#91.2",
+      "block": 91,
+      "statement": 2,
+      "role": "noheader",
+      "original": "\nCALL db.schema.relTypeProperties() YIELD propertyTypes RETURN propertyTypes;",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#92",
+      "block": 92,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW NODE PROPERTY UNIQUENESS CONSTRAINTS\nSHOW RELATIONSHIP PROPERTY UNIQUENESS CONSTRAINTS\nSHOW PROPERTY UNIQUENESS CONSTRAINTS",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#93",
+      "block": 93,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW TRANSACTIONS YIELD startTime, clientAddress, outerTransactionId, currentQuery, currentQueryId, parameters, planner, runtime, indexes, currentQueryStartTime, currentQueryElapsedTime, currentQueryCpuTime, currentQueryIdleTime, currentQueryStatus",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#94",
+      "block": 94,
+      "statement": 1,
+      "role": "noheader",
+      "original": "USE graph.byName('composite.with.dot.constituent')\nUSE graph.propertiesByName('composite.with.dot.constituent')",
+      "status": "never",
+      "gap": "USE clause",
+      "reason": "the executing session selects the database"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#95",
+      "block": 95,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE (:Person)\nMATCH (p:Person)\nRETURN count(p) AS count",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#96",
+      "block": 96,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN replace(\"hello world\", \"l\", \"\", 1)",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#97",
+      "block": 97,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE [COMPOSITE] DATABASE actors SET DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#98",
+      "block": 98,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE ALIAS `remote-with-default-language`\nFOR DATABASE `northwind-graph-2020`\n    AT \"neo4j+s://location:7687\"\n    USER alice\n    PASSWORD 'example_secret'\n    DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#99",
+      "block": 99,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER DATABASE movies SET DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#100",
+      "block": 100,
+      "statement": 1,
+      "role": "noheader",
+      "original": "ALTER ALIAS `remote-with-default-language` SET DATABASE DEFAULT LANGUAGE CYPHER 25",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#101",
+      "block": 101,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW DATABASES YIELD name, defaultLanguage",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#102",
+      "block": 102,
+      "statement": 1,
+      "role": "noheader",
+      "original": "SHOW ALIAS `remote-with-default-language` FOR DATABASE YIELD name, defaultLanguage",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#103",
+      "block": 103,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CYPHER 25\nMATCH (n:Person)\nFILTER n.age < 35\nRETURN n.name AS name",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#104",
+      "block": 104,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN 1 AS a\n\nNEXT\n\nRETURN 1 AS b",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#105",
+      "block": 105,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (s:Supplier)-[:SUPPLIES]->(p:Product)\nLET supplier =  s.name\nRETURN supplier, p.name AS product",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#106",
+      "block": 106,
+      "statement": 1,
+      "role": "noheader",
+      "original": "UNWIND [1, 2, 3, 4, 5, 6] AS x\nFILTER x > 2\nRETURN x",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#107",
+      "block": 107,
+      "statement": 1,
+      "role": "noheader",
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nFILTER row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#108",
+      "block": 108,
+      "statement": 1,
+      "role": "noheader",
+      "original": "WHEN false THEN RETURN 1 AS x\nWHEN true THEN RETURN 2 AS x\nELSE RETURN 3 AS x",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#109",
+      "block": 109,
+      "statement": 1,
+      "role": "noheader",
+      "original": " MATCH (n:Person)\n OPTIONAL MATCH (n)-[:KNOWS]->(m)\n CALL (*) {\n   WHEN m IS NULL THEN {\n      CREATE (f: Person {name: 'Peter', age: n.age}),\n      (n)-[:KNOWS]->(f)\n         RETURN f, n.name AS newConnection\n   }\n }\nRETURN f.name AS newNode,\n       collect(newConnection) AS newConnections",
+      "status": "not-yet",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in a CALL subquery is syntax the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#110",
+      "block": 110,
+      "statement": 1,
+      "role": "noheader",
+      "original": "{\n   MATCH (n:Actor)\n   RETURN n.name AS name\n   UNION\n   MATCH (n:Director)\n   RETURN n.name AS name\n}\nUNION ALL\nMATCH (n:Movie)\nRETURN n.title AS name",
+      "status": "never",
+      "gap": "brace-grouped UNION",
+      "reason": "UNION already combines whole statements"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#111",
+      "block": 111,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE DATABASE db OPTIONS { seedRestoreUntil: ... }",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#112",
+      "block": 112,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE DATABASE db OPTIONS { seedSourceDatabase: ... }",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "an administrative command the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#113",
+      "block": 113,
+      "statement": 1,
+      "role": "noheader",
+      "original": "RETURN cosh(0.5), coth(0.5), sinh(0.5), tanh(0.5)",
+      "status": "untranscribed",
+      "reason": "the page is a changelog entry for one release, so the statement is not transcribed."
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#114",
+      "block": 114,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)\nRETURN ALL n.prop AS prop",
+      "status": "never",
+      "gap": "RETURN ALL",
+      "reason": "ALL is a filler word that RETURN already means"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#115",
+      "block": 115,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)\nWITH ALL n.prop AS prop\nRETURN prop",
+      "status": "never",
+      "gap": "WITH ALL",
+      "reason": "ALL is a filler word that WITH already means"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#116",
+      "block": 116,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH REPEATABLE ELEMENTS p = (:B)-->{,5}()\nRETURN [n IN nodes(p) \\| n.q] AS nodes",
+      "status": "not-yet",
+      "gap": "match modes and path modes",
+      "reason": "a match mode or path mode the builders do not emit"
+    },
+    {
+      "id": "deprecations-additions-removals-compatibility#117",
+      "block": 117,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH DIFFERENT RELATIONSHIPS p = (:B)-->{,5}()\nRETURN [n IN nodes(p) \\| n.q] AS nodes",
+      "status": "not-yet",
+      "gap": "match modes and path modes",
+      "reason": "a match mode or path mode the builders do not emit"
+    }
+  ]
+}

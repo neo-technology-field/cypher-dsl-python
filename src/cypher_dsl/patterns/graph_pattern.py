@@ -9,11 +9,6 @@ from cypher_dsl.errors import DslError, EmptyPatternError
 from cypher_dsl.fragment import Group, Indented, Line, Text, concat
 from cypher_dsl.patterns.nodes import PatternElement
 from cypher_dsl.patterns.phrases import PathPhrase
-from cypher_dsl.patterns.writes import (
-    node_patterns,
-    reject_dynamic_colon_list,
-    require_explicit_pattern_properties,
-)
 
 if TYPE_CHECKING:
     from cypher_dsl.fragment import CypherWriter
@@ -47,8 +42,6 @@ class GraphPattern(AstNode):
         for pattern in self.patterns:
             if not isinstance(pattern, PatternElement):
                 raise DslError(f"MATCH accepts pattern elements, not {type(pattern).__name__}.")
-            require_explicit_pattern_properties(pattern, "MATCH")
-            reject_dynamic_colon_list(pattern, "A read pattern")
         if len(self.patterns) > 1:
             for pattern in self.patterns:
                 selector = pattern.selector if isinstance(pattern, PathPhrase) else None
@@ -59,9 +52,8 @@ class GraphPattern(AstNode):
                     )
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
-        declared, groups = self._declared_bindings(scope)
-        inner_scope = scope.declare(declared).with_groups(groups)
-        self._reject_bound_node_labels(scope, groups)
+        declared = tuple(dict.fromkeys(name for pattern in self.patterns for name in pattern.declared_names()))
+        inner_scope = scope.declare(declared)
         fragments = []
         for pattern in self.patterns:
             inner = writer.child()
@@ -69,56 +61,7 @@ class GraphPattern(AstNode):
             fragments.append(inner.finish())
         rest = concat(*(concat(Text(","), Line(), fragment) for fragment in fragments[1:]))
         writer.append(Group(concat(fragments[0], Indented(rest))))
-        return scope.with_bound(declared).with_groups(groups)
-
-    def _reject_bound_node_labels(self, scope: Scope, groups: tuple[str, ...]) -> None:
-        """
-        Reject a label on a node that repeats a name the clause already binds.
-
-        The DSL treats a named node as a declaration the first time the clause names it and
-        as a reference after that, or when an enclosing clause already holds the name. A
-        reference states no label, so a label on one is rejected. An anonymous node and a
-        group-bound name are never references and are skipped.
-        """
-        bound = set(scope.visible())
-        group_names = frozenset(groups)
-        for pattern in self.patterns:
-            for node in node_patterns(pattern):
-                if node.variable is None:
-                    continue
-                name = node.variable.value
-                if name in group_names:
-                    continue
-                if node.label_expression is not None and name in bound:
-                    raise DslError(
-                        f"Node {name!r} is already bound. Use node(name={name!r}) in the pattern "
-                        "and has_label() in WHERE to test its labels."
-                    )
-                bound.add(name)
-
-    def _declared_bindings(self, scope: Scope) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        """Return the names this pattern list binds, split by each element's declared role."""
-        singles: dict[str, None] = {}
-        groups: dict[str, None] = {}
-        for pattern in self.patterns:
-            element_singles = list(pattern.declared_names())
-            for name in pattern.group_names():
-                if name in groups or name in singles or name in scope.groups:
-                    raise DslError(
-                        f"A pattern cannot declare group variable {name!r} more than once. "
-                        "A group variable is a list, not a node or relationship."
-                    )
-                groups[name] = None
-                if name in element_singles:
-                    element_singles.remove(name)
-            for name in element_singles:
-                if name in groups or name in scope.groups:
-                    raise DslError(
-                        f"A pattern cannot use group variable {name!r} as a node or relationship. "
-                        "A group variable is a list."
-                    )
-                singles.setdefault(name, None)
-        return (*singles, *groups), tuple(groups)
+        return scope.with_bound(declared)
 
 
 __all__ = ["GraphPattern"]

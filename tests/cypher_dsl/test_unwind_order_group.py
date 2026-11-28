@@ -173,19 +173,6 @@ def test_group_by_accepts_a_bare_name_and_appends_repeated_keys() -> None:
     )
 
 
-def test_neither_grouping_form_checks_key_coverage_or_order_admissibility() -> None:
-    statement = (
-        match(PERSON)
-        .returning(PERSON["city"], count(asterisk()).alias("total"))
-        .group_by(PERSON["country"])
-        .order_by(PERSON["rating"])
-    )
-
-    assert NEWEST.render(statement).cypher == (
-        "CYPHER 25 MATCH (p:Person) RETURN p.city, count(*) AS total GROUP BY p.country ORDER BY p.rating"
-    )
-
-
 def test_grouping_forms_are_mutually_exclusive_and_need_keys() -> None:
     projection = match(PERSON).returning(PERSON["city"])
     with pytest.raises(DslError, match="GROUP BY requires at least one key"):

@@ -1,0 +1,112 @@
+{
+  "page": "clauses/let.adoc",
+  "entries": [
+    {
+      "id": "clauses/let#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (techCorp:Supplier {name: 'TechCorp', email: 'contact@techcorp.com'}),\n       (foodies:Supplier {name: 'Foodies Inc.', email: 'info@foodies.com'}),\n             \n       (laptop:Product {name: 'Laptop', price: 1000}),\n       (phone:Product {name: 'Phone', price: 500}),\n       (headphones:Product {name: 'Headphones', price: 250}),\n       (chocolate:Product {name: 'Chocolate', price: 5}),\n       (coffee:Product {name: 'Coffee', price: 10}),\n             \n       (amir:Customer {firstName: 'Amir', lastName: 'Rahman', email: 'amir.rahman@example.com', discount: 0.1}),\n       (keisha:Customer {firstName: 'Keisha', lastName: 'Nguyen', email: 'keisha.nguyen@example.com', discount: 0.2}),\n       (mateo:Customer {firstName: 'Mateo', lastName: 'Ortega', email: 'mateo.ortega@example.com', discount: 0.05}),\n       (hannah:Customer {firstName: 'Hannah', lastName: 'Connor', email: 'hannah.connor@example.com', discount: 0.15}),\n       (leila:Customer {firstName: 'Leila', lastName: 'Haddad', email: 'leila.haddad@example.com', discount: 0.1}),\n       (niko:Customer {firstName: 'Niko', lastName: 'Petrov', email: 'niko.petrov@example.com', discount: 0.25}),\n       (yusuf:Customer {firstName: 'Yusuf', lastName: 'Abdi', email: 'yusuf.abdi@example.com', discount: 0.1}),\n\n       (amir)-[:BUYS {date: date('2024-10-09')}]->(laptop),\n       (amir)-[:BUYS {date: date('2025-01-10')}]->(chocolate),\n       (keisha)-[:BUYS {date: date('2023-07-09')}]->(headphones),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(chocolate),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(coffee),\n       (mateo)-[:BUYS {date: date('2024-04-11')}]->(laptop),\n       (hannah)-[:BUYS {date: date('2023-12-11')}]->(coffee),\n       (hannah)-[:BUYS {date: date('2024-06-02')}]->(headphones),\n       (leila)-[:BUYS {date: date('2023-05-17')}]->(laptop),\n       (niko)-[:BUYS {date: date('2025-02-27')}]->(phone),\n       (niko)-[:BUYS {date: date('2024-08-23')}]->(headphones),\n       (niko)-[:BUYS {date: date('2024-12-24')}]->(coffee),\n       (yusuf)-[:BUYS {date: date('2024-12-24')}]->(chocolate),\n       (yusuf)-[:BUYS {date: date('2025-01-02')}]->(laptop),\n        \n       (techCorp)-[:SUPPLIES]->(laptop),\n       (techCorp)-[:SUPPLIES]->(phone),\n       (techCorp)-[:SUPPLIES]->(headphones),\n       (foodies)-[:SUPPLIES]->(chocolate),\n       (foodies)-[:SUPPLIES]->(coffee)",
+      "status": "unmodified",
+      "transcription": "clauses/let#setup_example_graph"
+    },
+    {
+      "id": "clauses/let#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)\nLET fullName = c.firstName + ' ' + c.lastName\nRETURN fullName",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s:Supplier)-[:SUPPLIES]->(p:Product)\nLET supplier = s.name, product = p.name\nRETURN supplier, product",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (s:Supplier)-[:SUPPLIES]->(p:Product)\nWITH s.name AS supplier\nRETURN supplier, p.name AS product",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "WITH drops the name the next clause reads"
+    },
+    {
+      "id": "clauses/let#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s:Supplier)-[:SUPPLIES]->(p:Product)\nLET supplier =  s.name\nRETURN supplier, p.name AS product",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Product)\nLET isExpensive = p.price >= 500\nLET isAffordable = NOT isExpensive\nLET discountCategory = CASE \n    WHEN isExpensive THEN 'High-end'\n    ELSE 'Budget'\nEND\nRETURN p.name AS product, p.price AS price, isAffordable, discountCategory\nORDER BY price",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Product)\nWITH p, p.price >= 500 AS isExpensive\nWITH p, isExpensive, NOT isExpensive AS isAffordable\nWITH p, isExpensive, isAffordable, \n     CASE \n         WHEN isExpensive THEN 'High-end' \n         ELSE 'Budget' \n     END AS discountCategory\nRETURN p.name AS product, p.price AS price, isAffordable, discountCategory\nORDER BY price",
+      "status": "unmodified",
+      "transcription": "clauses/let#with_case_categories"
+    },
+    {
+      "id": "clauses/let#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH DISTINCT c, sum(p.price) AS totalSpent\nRETURN c.firstName AS customer, totalSpent",
+      "status": "unmodified",
+      "transcription": "clauses/let#with_distinct_total_spent"
+    },
+    {
+      "id": "clauses/let#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nWITH DISTINCT c, sum(p.price) AS totalSpent\nLET fullName = c.firstName + ' ' + c.lastName\nRETURN fullName, totalSpent",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[b:BUYS]->(p:Product)<--(s:Supplier)\nLET fullname = c.firstName + ' ' + c.lastName,\n    effectivePrice = p.price * (1 - c.discount)\nLET message = fullname + \" bought \" + p.name + \" for $\" + effectivePrice + \" after a \" + (c.discount * 100) + \"% discount\"\nRETURN b.date AS date, message, s.email AS toSupplier\nORDER BY date",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/let#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (customer:Customer)-[bought:BUYS]->(product:Product)\nLET effectivePrice = product.price * (1 - customer.discount)\nWITH customer, bought, sum(effectivePrice) AS customerRevenue\nLET category = CASE \n    WHEN customerRevenue > 850 THEN 'A'\n    WHEN customerRevenue > 350 THEN 'B'\n    ELSE 'C'\n  END\nFILTER category <> 'C'\nLET amount = CASE \n    WHEN category = 'A' THEN 20\n    WHEN category = 'B' THEN 10\nEND\nLET message = {\n    type: 'giftcard',\n    addressee: customer.firstName + ' ' + customer.lastName,\n    amount: amount,\n    year: bought.date.year\n}\nRETURN message, customer.email AS toCustomer, customerRevenue\nORDER BY amount",
+      "status": "not-yet",
+      "gap": "LET",
+      "reason": "LET is a clause the builders do not emit"
+    }
+  ]
+}

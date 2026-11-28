@@ -1,0 +1,65 @@
+{
+  "page": "clauses/clause-composition.adoc",
+  "entries": [
+    {
+      "id": "clauses/clause-composition#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (john:Person {name: 'John'})\nMATCH (john)-[:FRIEND]->(friend)\nRETURN friend.name AS friendName",
+      "status": "unmodified",
+      "transcription": "clauses/clause-composition#two_matches"
+    },
+    {
+      "id": "clauses/clause-composition#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (j:Person {name: 'John'})-[:FRIEND]->(f)\nSET f.degreesFromJohn = 1\nMATCH (f)-[:FRIEND]->(f2)\nSET f2.degreesFromJohn = f.degreesFromJohn + 1\nRETURN f.name AS friendName, \n       f.degreesFromJohn AS friendDegree, \n       f2.name AS friendOfFriendName, \n       f2.degreesFromJohn AS friendOfFriendDegree",
+      "status": "unmodified",
+      "transcription": "clauses/clause-composition#friends_at_two_degrees"
+    },
+    {
+      "id": "clauses/clause-composition#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (j:Person) WHERE j.name STARTS WITH \"J\"\nCREATE (j)-[:FRIEND]->(jj:Person {name: \"Jay-jay\"})",
+      "status": "modified",
+      "transcription": "clauses/clause-composition#create_friend_of_each_john",
+      "expected": "MATCH (j:Person) WHERE j.name STARTS WITH 'J' CREATE (j)-[:FRIEND]->(jj:Person {name: 'Jay-jay'})",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/clause-composition#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\"Max\", \"Lune\"] AS dogName\nCREATE (n:Dog {name: dogName})\nWITH n\nMATCH (d:Dog)\nRETURN COUNT(*)",
+      "status": "modified",
+      "transcription": "clauses/clause-composition#unwind_then_create_then_count",
+      "expected": "UNWIND ['Max', 'Lune'] AS dogName CREATE (n:Dog {name: dogName}) WITH n MATCH (d:Dog) RETURN count(*)",
+      "reason": "String literals render single-quoted and function names render lowercased."
+    },
+    {
+      "id": "clauses/clause-composition#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (jj:Person {name: \"Jay-jay\"})\nRETURN count(*) AS count\n  UNION\nMATCH (j:Person) WHERE j.name STARTS WITH \"J\"\nRETURN count(*) AS count",
+      "status": "modified",
+      "transcription": "clauses/clause-composition#union_of_counts",
+      "expected": "CREATE (jj:Person {name: 'Jay-jay'}) RETURN count(*) AS count UNION MATCH (j:Person) WHERE j.name STARTS WITH 'J' RETURN count(*) AS count",
+      "reason": "String literals render single-quoted and function names render lowercased."
+    },
+    {
+      "id": "clauses/clause-composition#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (john:Person {name: 'John'})\nSET john.friends = []\nWITH john\nMATCH (john)-[:FRIEND]->(friend)\nWITH john, friend\nCALL (john, friend) {\n  WITH john.friends AS friends\n  SET john.friends = friends + friend.name\n}",
+      "status": "unmodified",
+      "transcription": "clauses/clause-composition#call_collects_friends"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "page": "functions/vector.adoc",
+  "entries": [
+    {
+      "id": "functions/vector#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector([1, 2, 3], 3, INTEGER) AS vector",
+      "status": "unmodified",
+      "transcription": "functions/vector#vector_integer"
+    },
+    {
+      "id": "functions/vector#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector(\"[1.05000e+00, 0.123, 5]\", 3, FLOAT) AS vector",
+      "status": "modified",
+      "expected": "RETURN vector('[1.05000e+00, 0.123, 5]', 3, FLOAT) AS vector",
+      "reason": "String literals render single-quoted.",
+      "transcription": "functions/vector#vector_from_string"
+    },
+    {
+      "id": "functions/vector#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector(null, 3, FLOAT32) AS nullVectorValue,\n       vector([1, 2, 3], null, INTEGER8) AS nullDimension",
+      "status": "unmodified",
+      "transcription": "functions/vector#vector_null_inputs"
+    },
+    {
+      "id": "functions/vector#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (:Node { id: 1, vector: vector([1.0, 4.0, 2.0], 3, FLOAT32) }),\n  (:Node { id: 2, vector: vector([3.0, -2.0, 1.0], 3, FLOAT32) }),\n  (:Node { id: 3, vector: vector([2.0, 8.0, 3.0], 3, FLOAT32) });",
+      "status": "unmodified",
+      "transcription": "functions/vector#create_vector_nodes"
+    },
+    {
+      "id": "functions/vector#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (node:Node)\nWITH node, vector.similarity.euclidean($query, node.vector) AS score\nRETURN node, score\nORDER BY score DESCENDING\nLIMIT 2",
+      "status": "modified",
+      "expected": "MATCH (node:Node) WITH node, vector.similarity.euclidean($query, node.vector) AS score RETURN node, score ORDER BY score DESC LIMIT 2",
+      "reason": "A descending sort direction renders as DESC.",
+      "transcription": "functions/vector#similarity_euclidean_ranking"
+    },
+    {
+      "id": "functions/vector#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_dimension_count(vector([1, 2, 3], 3, INTEGER8)) AS size",
+      "status": "unmodified",
+      "transcription": "functions/vector#dimension_count_size"
+    },
+    {
+      "id": "functions/vector#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_distance(vector([1, 2, 3], 3, INTEGER8), vector([1, 2, 4], 3, INTEGER8), COSINE) AS distance",
+      "status": "unmodified",
+      "transcription": "functions/vector#distance_cosine"
+    },
+    {
+      "id": "functions/vector#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_distance(vector([1.0, 5.0, 3.0, 6.7], 4, FLOAT32), vector([5.0, 2.5, 3.1, 9.0], 4, FLOAT32), EUCLIDEAN)",
+      "status": "unmodified",
+      "transcription": "functions/vector#distance_euclidean"
+    },
+    {
+      "id": "functions/vector#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_norm(vector([1.0, 5.0, 3.0, 6.7], 4, FLOAT32), EUCLIDEAN) AS norm",
+      "status": "unmodified",
+      "transcription": "functions/vector#norm_euclidean"
+    },
+    {
+      "id": "functions/vector#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN vector_norm(vector([1.0, 5.0, 3.0, 6.7], 4, FLOAT32), MANHATTAN) AS norm",
+      "status": "unmodified",
+      "transcription": "functions/vector#norm_manhattan"
+    }
+  ]
+}

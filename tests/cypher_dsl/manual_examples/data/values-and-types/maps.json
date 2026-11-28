@@ -1,0 +1,14 @@
+{
+  "page": "values-and-types/maps.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/maps#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN {key: 'Value', listKey: [{inner: 'Map1'}, {inner: 'Map2'}]} AS map",
+      "status": "unmodified",
+      "transcription": "values-and-types/maps#map_with_nested_list_of_maps"
+    }
+  ]
+}

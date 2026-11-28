@@ -2,31 +2,35 @@
 
 from __future__ import annotations
 
+from typing import TypeAlias
+
 from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
+from cypher_dsl.expressions.values import Parameter
+from cypher_dsl.fragment import CypherWriter
+from cypher_dsl.scope import Scope
 
-# Cypher counts a selector's paths in a signed 64-bit integer, so a count above the largest has no literal.
-_MAXIMUM_COUNT = 2**63 - 1
+SelectorCount: TypeAlias = int | Parameter
 
 
-def _require_count(value: object) -> int:
-    """Return a count a path selector can hold."""
+def _require_count(value: object) -> SelectorCount:
+    """Return a count a path selector can hold: a positive integer literal or a `Parameter`."""
+    if isinstance(value, Parameter):
+        return value
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise DslError(
-            "A path selector count must be a positive integer. Zero selects no path; pass a count of one or more."
-        )
-    if value > _MAXIMUM_COUNT:
-        raise DslError(
-            f"A path selector count must fit a Cypher integer, at most {_MAXIMUM_COUNT}. "
-            "Pass a count of one or more within that range."
-        )
+        raise DslError("A path selector count must be a positive integer or a parameter built with param().")
     return value
 
 
 class PathSelector(AstNode):
-    """The selection a path pattern returns, as a count, a shortest flag and a group flag."""
+    """The selection a path pattern returns, as a count, a shortest flag and a group flag.
 
-    count: int | None
+    ``count`` is a positive integer literal that fits a Cypher integer, or a `Parameter`
+    built with `param()`. A parameter renders as ``$name`` and requires Neo4j 2025.06 or
+    later with Cypher 25. ``None`` selects every path and pairs with neither flag.
+    """
+
+    count: SelectorCount | None
     shortest: bool
     groups: bool
     _all_shortest: bool
@@ -35,7 +39,7 @@ class PathSelector(AstNode):
 
     def __init__(
         self,
-        count: int | None,
+        count: SelectorCount | None,
         shortest: bool = False,
         groups: bool = False,
         _all_shortest: bool = False,
@@ -69,30 +73,50 @@ class PathSelector(AstNode):
                 raise DslError(
                     "Only a shortest selector counts path groups. Build a count of any paths with any_paths()."
                 )
-        if self._all_shortest and (self.count != 1 or not self.shortest or not self.groups):
+        if self._all_shortest and (
+            not isinstance(self.count, int) or self.count != 1 or not self.shortest or not self.groups
+        ):
             raise DslError("A path selector built by all_shortest returns every shortest path group.")
 
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the parameter when the count is not a literal."""
+        return (self.count,) if isinstance(self.count, Parameter) else ()
+
     def source_text(self) -> str:
-        """Return the selector in the spelling its factory chose."""
+        """Return the selector in its default spelling, without a target configuration."""
+        writer = CypherWriter()
+        self.build_cypher(Scope.root(), writer)
+        return writer.finish().render()
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        """Render the selector, requiring Cypher 25 from Neo4j 2025.06 for a parameter count."""
         if self._all_shortest:
-            return "ALL SHORTEST"
-        if self.count is None:
-            return "ALL"
-        if self.shortest:
-            return f"SHORTEST {self.count} GROUPS" if self.groups else f"SHORTEST {self.count}"
-        return f"ANY {self.count}"
+            writer.text("ALL SHORTEST")
+        elif self.count is None:
+            writer.text("ALL")
+        else:
+            writer.text("SHORTEST " if self.shortest else "ANY ")
+            if isinstance(self.count, Parameter):
+                writer.state.require("PARAMETERISED PATH SELECTOR", (2025, 6), "CYPHER 25")
+                self.count.build_cypher(scope, writer)
+            else:
+                writer.text(f"{self.count}")
+            if self.groups:
+                writer.text(" GROUPS")
+        return scope
 
 
-def shortest(count: int, groups: bool = False) -> PathSelector:
+def shortest(count: SelectorCount, groups: bool = False) -> PathSelector:
     """
     Return the ``SHORTEST count`` selector, or ``SHORTEST count GROUPS`` when ``groups`` is set.
 
-    ``count`` is a positive integer literal that fits a Cypher integer. A parameter count
-    is not supported: the builder takes an integer, and the minimum supported release
-    requires an unsigned integer literal in this position. Without ``groups`` the selector
-    takes up to ``count`` paths in order of length, for each distinct pair of start and end
-    nodes. With ``groups`` it takes every path in the ``count`` shortest distinct length
-    groups, again for each pair.
+    ``count`` is a positive integer literal that fits a Cypher integer or a `param()`
+    value. A literal renders inline. A parameter renders as ``$name`` and requires Neo4j
+    2025.06 or later with Cypher 25. Without ``groups`` the selector takes up to ``count``
+    paths in order of length, for each distinct pair of start and end nodes. With ``groups``
+    it takes every path in the ``count`` shortest distinct length groups, again for each
+    pair.
 
     Example:
         >>> from cypher_dsl import Configuration, Quantifier, match, name, node, path_phrase, shortest
@@ -129,13 +153,15 @@ def all_shortest() -> PathSelector:
     return PathSelector(1, True, True, _all_shortest=True)
 
 
-def any_paths(count: int = 1) -> PathSelector:
+def any_paths(count: SelectorCount = 1) -> PathSelector:
     """
     Return the ``ANY count`` selector.
 
-    ``count`` defaults to one. ``ANY count`` returns up to ``count`` matching paths for each
-    distinct pair of start and end nodes. It states reachability: the query asks whether a
-    path exists, not that the selected paths are the shortest.
+    ``count`` defaults to one. It is a positive integer literal that fits a Cypher integer
+    or a `param()` value. A literal renders inline. A parameter renders as ``$name`` and
+    requires Neo4j 2025.06 or later with Cypher 25. ``ANY count`` returns up to ``count``
+    matching paths for each distinct pair of start and end nodes. It states reachability:
+    the query asks whether a path exists, not that the selected paths are the shortest.
 
     Example:
         >>> from cypher_dsl import Configuration, Quantifier, any_paths, match, name, node, path_phrase

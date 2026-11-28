@@ -1,0 +1,69 @@
+{
+  "page": "clauses/remove.adoc",
+  "entries": [
+    {
+      "id": "clauses/remove#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (a:Swedish {name: 'Andy', age: 36, propTestValue1: 42}),\n  (t:Swedish {name: 'Timothy', age: 25, propTestValue2: 42}),\n  (p:German:Swedish {name: 'Peter', age: 34}),\n  (a)-[:KNOWS]->(t),\n  (a)-[:KNOWS]->(p)",
+      "status": "unmodified",
+      "transcription": "clauses/remove#setup_example_graph"
+    },
+    {
+      "id": "clauses/remove#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a {name: 'Andy'})\nREMOVE a.age\nRETURN a.name, a.age",
+      "status": "unmodified",
+      "transcription": "clauses/remove#remove_age"
+    },
+    {
+      "id": "clauses/remove#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n) \nWITH n, [k IN keys(n) WHERE k CONTAINS \"Test\" | k] as propertyKeys // <1>\nFOREACH (i IN propertyKeys | REMOVE n[i]) // <2>\nRETURN n.name, keys(n);",
+      "status": "never",
+      "gap": "FOREACH",
+      "reason": "FOREACH is an updating loop the builders do not emit"
+    },
+    {
+      "id": "clauses/remove#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n {name: 'Peter'})\nREMOVE n:German\nRETURN n.name, labels(n)",
+      "status": "unmodified",
+      "transcription": "clauses/remove#remove_one_label"
+    },
+    {
+      "id": "clauses/remove#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n {name: 'Peter'})\nUNWIND labels(n) AS label\nREMOVE n:$(label)\nRETURN n.name, labels(n)",
+      "status": "unmodified",
+      "transcription": "clauses/remove#remove_a_label_from_unwound_list"
+    },
+    {
+      "id": "clauses/remove#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n {name: 'Peter'})\nREMOVE n:German:Swedish\nRETURN n.name, labels(n)",
+      "status": "unmodified",
+      "transcription": "clauses/remove#remove_two_labels"
+    },
+    {
+      "id": "clauses/remove#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n {name: 'Peter'})\nREMOVE n:$(labels(n))\nRETURN n.name, labels(n)",
+      "status": "unmodified",
+      "transcription": "clauses/remove#remove_dynamic_labels"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "page": "expressions/predicates/list-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/list-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {name:'Alice', age: 65, role: 'Project manager', email: 'alice@company.com'}),\n       (cecil:Person {name: 'Cecil', age: 25, role: 'Software developer', email: 'cecil@private.se'}),\n       (cecilia:Person {name: 'Cecilia', age: 31, role: 'Software developer'}),\n       (charlie:Person {name: 'Charlie', age: 61, role: 'Security engineer'}),\n       (daniel:Person {name: 'Daniel', age: 39, role: 'Director', email: 'daniel@company.com'}),\n       (eskil:Person {name: 'Eskil', age: 39, role: 'CEO', email: 'eskil@company.com'})",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/list-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role IN ['Software developer', 'Project manager']\nRETURN n.name AS name, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#membership_in_a_literal_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWITH p, ['Software developer', 'CEO'] AS roles\nWHERE p.role IN roles\nRETURN p.name AS name, p.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#membership_in_a_bound_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['Cecil', 'Eskil'] AS names\nMATCH (ce:Person)\nWHERE ce.name IN names\nWITH collect(ce.role) AS roles, names\nMATCH (p:Person)\nWHERE p.role IN roles AND NOT p.name IN names\nRETURN p.name AS name, p.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#membership_through_two_query_parts"
+    },
+    {
+      "id": "expressions/predicates/list-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWITH collect(p.age) AS allAges\nRETURN 39 IN allAges AS listWithDuplicates",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#membership_of_a_collected_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN null IN [1, 2, null] AS nullInList, 123 IN null AS valueInNull",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#null_membership"
+    },
+    {
+      "id": "expressions/predicates/list-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN any(x IN [1, 2, null] WHERE x IS NULL) AS containsNull",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#quantified_any"
+    },
+    {
+      "id": "expressions/predicates/list-operators#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [0, 2] IN [[1, 2], [3, 4]] AS listInNestedList",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#missing_list_in_nested_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [3, 4] IN [[1, 2], [3, 4]] AS listInNestedList",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#present_list_in_nested_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [1] IN [[1, 2], [3, 4]] AS listInNestedTest",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#a_prefix_is_not_an_element"
+    },
+    {
+      "id": "expressions/predicates/list-operators#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [1,3,4] AS sub, [3,5,1,7,6,2,8,4] AS list\nRETURN all(x IN sub WHERE x IN list) AS subInList",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#every_element_in_the_list"
+    },
+    {
+      "id": "expressions/predicates/list-operators#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [1,3,9] AS sub, [3,5,1,7,6,2,8,4] AS list\nRETURN all(x IN sub WHERE x IN list) AS subInList",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/list-operators#an_element_outside_the_list"
+    }
+  ]
+}

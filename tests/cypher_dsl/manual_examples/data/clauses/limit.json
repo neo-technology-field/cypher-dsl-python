@@ -1,0 +1,79 @@
+{
+  "page": "clauses/limit.adoc",
+  "entries": [
+    {
+      "id": "clauses/limit#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (andy: Person {name: 'Andy'}),\n  (bernard: Person {name: 'Bernard'}),\n  (charlotte: Person {name: 'Charlotte'}),\n  (david: Person {name: 'David'}),\n  (erika: Person {name: 'Erika'}),\n  (andy)-[:KNOWS]->(bernard),\n  (andy)-[:KNOWS]->(charlotte),\n  (andy)-[:KNOWS]->(david),\n  (andy)-[:KNOWS]->(erika)",
+      "status": "unmodified",
+      "transcription": "clauses/limit#setup_example_graph"
+    },
+    {
+      "id": "clauses/limit#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.name\nORDER BY n.name\nLIMIT 3",
+      "status": "unmodified",
+      "transcription": "clauses/limit#first_three_by_name"
+    },
+    {
+      "id": "clauses/limit#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.name\nORDER BY n.name\nLIMIT 1 + toInteger(3 * rand())",
+      "status": "unmodified",
+      "transcription": "clauses/limit#limit_by_expression"
+    },
+    {
+      "id": "clauses/limit#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n)\nRETURN n\nLIMIT 0",
+      "status": "unmodified",
+      "transcription": "clauses/limit#create_and_return_nothing"
+    },
+    {
+      "id": "clauses/limit#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n {name: 'A'})\nSET n.age = 60\nRETURN n\nLIMIT 0",
+      "status": "unmodified",
+      "transcription": "clauses/limit#set_then_return_nothing"
+    },
+    {
+      "id": "clauses/limit#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWITH n ORDER BY n.name LIMIT 1\nSET n.locked = true\nRETURN n\nORDER BY n.name",
+      "status": "unmodified",
+      "transcription": "clauses/limit#lock_one_person"
+    },
+    {
+      "id": "clauses/limit#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nLIMIT 2\nRETURN collect(n.name) AS names",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "LIMIT attaches to a WITH or RETURN projection, not to MATCH"
+    },
+    {
+      "id": "clauses/limit#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nORDER BY n.name DESC\nSKIP 2\nLIMIT 2\nRETURN collect(n.name) AS names",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "ORDER BY, SKIP and LIMIT attach to a WITH or RETURN projection, not to MATCH"
+    }
+  ]
+}

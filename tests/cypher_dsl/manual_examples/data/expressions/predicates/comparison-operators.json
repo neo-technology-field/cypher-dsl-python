@@ -1,0 +1,104 @@
+{
+  "page": "expressions/predicates/comparison-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/comparison-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {name:'Alice', age: 65, role: 'Project manager', email: 'alice@company.com'}),\n       (cecil:Person {name: 'Cecil', age: 25, role: 'Software developer', email: 'cecil@private.se'}),\n       (cecilia:Person {name: 'Cecilia', age: 31, role: 'Software developer'}),\n       (charlie:Person {name: 'Charlie', age: 61, role: 'Security engineer'}),\n       (daniel:Person {name: 'Daniel', age: 39, role: 'Director', email: 'daniel@company.com'}),\n       (eskil:Person {name: 'Eskil', age: 39, role: 'CEO', email: 'eskil@company.com'})",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role = 'Software developer'\nRETURN n.name AS name, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#equality"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role <> 'Software developer'\nRETURN n.name AS name, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#inequality"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age < 39\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#less_than"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age <= 39\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#less_than_or_equal"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age > 39\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#greater_than"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age >= 39\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#greater_than_or_equal"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.email IS NULL\nRETURN n.name AS name",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#is_null"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.email IS NOT NULL\nRETURN n.name AS name, n.email AS email",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#is_not_null"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE PROPERTY_EXISTS(n, email)\nRETURN n.name AS name, n.email AS email",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#property_exists"
+    },
+    {
+      "id": "expressions/predicates/comparison-operators#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.email IS NOT NULL\nRETURN n.name AS name, n.email AS email",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/comparison-operators#is_not_null_again"
+    }
+  ]
+}

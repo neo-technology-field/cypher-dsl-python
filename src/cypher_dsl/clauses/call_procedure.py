@@ -106,7 +106,6 @@ class ProcedureCallClause(Clause):
         inner.append(concat(header, join(self._arguments(scope, writer), Text(", ")), Text(")")))
         output = scope
         if self.yields:
-            self._require_fresh_yields(scope)
             output = scope.declare(item_binding(item) for item in self.yields)
             inner.append(listed(" YIELD ", [_yield_fragment(item) for item in self.yields]))
         if self.predicate is not None:
@@ -130,16 +129,6 @@ class ProcedureCallClause(Clause):
             argument.build_cypher(scope, inner)
             fragments.append(inner.finish())
         return tuple(fragments)
-
-    def _require_fresh_yields(self, scope: Scope) -> None:
-        held = set(scope.visible())
-        for item in self.yields:
-            binding = item_binding(item)
-            if binding in held:
-                raise DslError(
-                    f"CALL YIELD binds {binding!r}, which the outer query already holds. "
-                    "Rename the yielded item so the outer scope keeps one binding."
-                )
 
     def finalises_statement(self) -> bool:
         """Return True when the call binds nothing, because such a call needs no RETURN."""

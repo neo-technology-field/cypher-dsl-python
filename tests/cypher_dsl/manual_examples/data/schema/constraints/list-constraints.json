@@ -1,0 +1,255 @@
+{
+  "page": "schema/constraints/list-constraints.adoc",
+  "entries": [
+    {
+      "id": "schema/constraints/list-constraints#1.1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT book_isbn\nFOR (book:Book) REQUIRE book.isbn IS UNIQUE;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.2",
+      "block": 1,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT sequels\nFOR ()-[sequel:SEQUEL_OF]-() REQUIRE sequel.order IS UNIQUE;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.3",
+      "block": 1,
+      "statement": 3,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT book_title_year\nFOR (book:Book) REQUIRE (book.title, book.publicationYear) IS UNIQUE;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.4",
+      "block": 1,
+      "statement": 4,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT prequels\nFOR ()-[prequel:PREQUEL_OF]-() REQUIRE (prequel.order, prequel.author) IS UNIQUE;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.5",
+      "block": 1,
+      "statement": 5,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT author_name\nFOR (author:Author) REQUIRE author.name IS NOT NULL;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.6",
+      "block": 1,
+      "statement": 6,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT wrote_year\nFOR ()-[wrote:WROTE]-() REQUIRE wrote.year IS NOT NULL;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.7",
+      "block": 1,
+      "statement": 7,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT movie_title\nFOR (movie:Movie) REQUIRE movie.title IS :: STRING;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.8",
+      "block": 1,
+      "statement": 8,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT part_of\nFOR ()-[part:PART_OF]-() REQUIRE part.order IS :: INTEGER;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.9",
+      "block": 1,
+      "statement": 9,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT node_vector_constraint\nFOR (n:Movie) REQUIRE n.embedding IS :: VECTOR<INT32>(42);",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.10",
+      "block": 1,
+      "statement": 10,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT rel_vector_constraint\nFOR ()-[r:CONTAINS]->() REQUIRE r.embedding IS :: VECTOR<FLOAT32>(1536);",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.11",
+      "block": 1,
+      "statement": 11,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT movie_tagline\nFOR (movie:Movie) REQUIRE movie.tagline IS :: STRING | LIST<STRING NOT NULL>;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.12",
+      "block": 1,
+      "statement": 12,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT part_of_tags\nFOR ()-[part:PART_OF]-() REQUIRE part.tags IS :: STRING | LIST<STRING NOT NULL>;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.13",
+      "block": 1,
+      "statement": 13,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT director_imdbId\nFOR (director:Director) REQUIRE (director.imdbId) IS NODE KEY;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.14",
+      "block": 1,
+      "statement": 14,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT ownershipId\nFOR ()-[owns:OWNS]-() REQUIRE owns.ownershipId IS RELATIONSHIP KEY;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.15",
+      "block": 1,
+      "statement": 15,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT actor_fullname\nFOR (actor:Actor) REQUIRE (actor.firstname, actor.surname) IS NODE KEY;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.16",
+      "block": 1,
+      "statement": 16,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT knows_since_how\nFOR ()-[knows:KNOWS]-() REQUIRE (knows.since, knows.how) IS RELATIONSHIP KEY;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.17",
+      "block": 1,
+      "statement": 17,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT node_uniqueness_param\nFOR (book:Book) REQUIRE book.prop1 IS UNIQUE;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#1.18",
+      "block": 1,
+      "statement": 18,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT rel_exist_param\nFOR ()-[wrote:WROTE]-() REQUIRE wrote.published IS NOT NULL;",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/list-constraints#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS YIELD *",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS\nYIELD name, type, createStatement",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW KEY CONSTRAINTS",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS\nWHERE entityType = 'RELATIONSHIP'",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (:Actor:Director {firstname: 'Jensen', surname: 'Ackles', imdbId: 'nm0010075'})-[:KNOWS {since: 2008, how: 'coworkers', friend: true}]->(:Actor {firstname: 'Misha', surname: 'Collins'});",
+      "status": "never",
+      "reason": "sets up the graph for this page's output",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/list-constraints#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS\nYIELD name, type, labelsOrTypes, properties\nWHERE type = 'NODE_KEY'\nWITH name, labelsOrTypes[0] AS label, properties\nMATCH (n:$(label))\nWHERE all(p IN properties WHERE p IN keys(n))\nRETURN name AS constraint, labels(n) AS labels, properties(n) AS properties",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    }
+  ]
+}

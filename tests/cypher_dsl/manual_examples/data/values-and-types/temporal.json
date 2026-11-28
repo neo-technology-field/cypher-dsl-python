@@ -1,0 +1,481 @@
+{
+  "page": "values-and-types/temporal.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/temporal#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.date = date(\"2025-02-18\") \nRETURN n.date AS date, valueType(n.date) AS temporalValueType",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#create_date_from_string",
+      "expected": "CREATE (n:`Label`) SET n.`date` = date('2025-02-18') RETURN n.`date` AS `date`, valueType(n.`date`) AS temporalValueType",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.date = date({year: 2025, month: 2, day: 18}) \nRETURN n.date AS date, valueType(n.date) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_date_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date('+2015-W13-4') AS theDate",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#return_date_from_week_string"
+    },
+    {
+      "id": "values-and-types/temporal#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH date({year: 1984, month: 10, day: 11}) AS d\nRETURN d.year, d.quarter, d.month, d.week, d.weekYear, d.day, d.ordinalDay, d.dayOfWeek, d.dayOfQuarter",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#date_components"
+    },
+    {
+      "id": "values-and-types/temporal#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.localTime = localtime(\"12:34:56.789\")\nRETURN n.localTime AS localTime, valueType(n.localTime) AS temporalValueType",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#create_local_time_from_string",
+      "expected": "CREATE (n:`Label`) SET n.localTime = localtime('12:34:56.789') RETURN n.localTime AS localTime, valueType(n.localTime) AS temporalValueType",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.localTime = localtime({hour: 12, minute: 34, second: 56, millisecond: 789})\nRETURN n.localTime AS localTime, valueType(n.localTime) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_local_time_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "WITH localtime({hour: 12, minute: 34, second: 56, millisecond: 789}) AS t\nRETURN t.hour, t.minute, t.second, t.millisecond",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#local_time_components"
+    },
+    {
+      "id": "values-and-types/temporal#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.zonedTime = time(\"12:34:56.789+02:00\")\nRETURN n.zonedTime AS zonedTime, valueType(n.zonedTime) AS temporalValueType",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#create_time_from_string",
+      "expected": "CREATE (n:`Label`) SET n.zonedTime = time('12:34:56.789+02:00') RETURN n.zonedTime AS zonedTime, valueType(n.zonedTime) AS temporalValueType",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.zonedTime = time({hour: 12, minute: 34, second: 56, millisecond: 789, timezone: 'Europe/Stockholm'})\nRETURN n.zonedTime AS zonedTime, valueType(n.zonedTime) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_time_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time(\"12:34:56.789+02:00\") AS t\nRETURN t.hour, t.minute, t.second, t.millisecond, t.offset",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#time_components",
+      "expected": "WITH time('12:34:56.789+02:00') AS t RETURN t.hour, t.minute, t.`second`, t.millisecond, t.`offset`",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.localDateTime = localdatetime({year: 2025, month: 2, day: 18, hour: 12, minute: 34, second: 56, millisecond: 789})\nRETURN n.localDateTime AS localDateTime, valueType(n.localDateTime) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_local_datetime_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime('2015185T19:32:24') AS theLocalDateTime",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#return_local_datetime_from_ordinal_string"
+    },
+    {
+      "id": "values-and-types/temporal#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "WITH localdatetime({year: 2025, month: 2, day: 19, hour: 12, minute: 34, second: 56, millisecond: 789}) AS t\nRETURN t.year, t.month, t.day, t.hour, t.minute, t.second, t.millisecond",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#local_datetime_components"
+    },
+    {
+      "id": "values-and-types/temporal#14",
+      "block": 14,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "CREATE (n:Label)\nSET n.zonedDateTime = datetime(\"2025-02-18T12:34:56.789+02:00\")\nRETURN n.zonedDateTime AS zonedDateTime, valueType(n.zonedDateTime) AS temporalValueType",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#create_datetime_from_string",
+      "expected": "CREATE (n:`Label`) SET n.zonedDateTime = datetime('2025-02-18T12:34:56.789+02:00') RETURN n.zonedDateTime AS zonedDateTime, valueType(n.zonedDateTime) AS temporalValueType",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.zonedDateTime = datetime({year: 2025, month: 2, day: 18, hour: 12, minute: 34, second: 56, millisecond: 789, timezone: 'Europe/Stockholm'})\nRETURN n.zonedDateTime, valueType(n.zonedDateTime) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_datetime_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#16",
+      "block": 16,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "CREATE (n:Label)\nSET n.zonedDateTime = datetime({timezone: 'Europe/Stockholm'})\nRETURN n.zonedDateTime AS zonedDateTime, valueType(n.zonedDateTime) AS temporalValueType",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#create_datetime_from_time_zone"
+    },
+    {
+      "id": "values-and-types/temporal#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime('2015-06-24T12:50:35.556+0100') AS theDateTime",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#return_datetime_from_string"
+    },
+    {
+      "id": "values-and-types/temporal#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime({\n  year: 1984, month: 11, day: 11,\n  hour: 12, minute: 31, second: 14, nanosecond: 645876123,\n  timezone: 'Europe/Stockholm'\n}) AS d\nRETURN d.year, d.quarter, d.month, d.week, d.weekYear, d.day, d.ordinalDay, d.dayOfWeek, d.dayOfQuarter",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#datetime_date_components"
+    },
+    {
+      "id": "values-and-types/temporal#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime({\n  year: 1984, month: 11, day: 11,\n  hour: 12, minute: 31, second: 14, nanosecond: 645876123,\n  timezone: 'Europe/Stockholm'\n}) AS d\nRETURN d.hour, d.minute, d.second, d.millisecond, d.microsecond, d.nanosecond",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#datetime_time_components"
+    },
+    {
+      "id": "values-and-types/temporal#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime({\n  year: 1984, month: 11, day: 11,\n  hour: 12, minute: 31, second: 14, nanosecond: 645876123,\n  timezone: 'Europe/Stockholm'\n}) AS d\nRETURN d.timezone, d.offset, d.offsetMinutes, d.epochSeconds, d.epochMillis",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#datetime_zone_components"
+    },
+    {
+      "id": "values-and-types/temporal#21",
+      "block": 21,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "RETURN date.truncate('year') AS firstDay",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_date_to_year"
+    },
+    {
+      "id": "values-and-types/temporal#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.truncate('week', date('2019-10-01'), {dayOfWeek: 4}) AS thursday",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_date_to_week"
+    },
+    {
+      "id": "values-and-types/temporal#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime.truncate('minute', localtime(\"12:34:56.789\")) AS truncatedMinute",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#truncate_local_time_to_minute",
+      "expected": "RETURN localtime.truncate('minute', localtime('12:34:56.789')) AS truncatedMinute",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#24",
+      "block": 24,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "RETURN localtime.truncate('second') AS currentSecond",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_local_time_to_second"
+    },
+    {
+      "id": "values-and-types/temporal#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.truncate('minute', time(\"12:34:56.789+02:00\")) AS truncatedMinute",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#truncate_time_to_minute",
+      "expected": "RETURN time.truncate('minute', time('12:34:56.789+02:00')) AS truncatedMinute",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.truncate('minute', time()) AS currentTime",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_current_time_to_minute"
+    },
+    {
+      "id": "values-and-types/temporal#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime.truncate('hour', localdatetime(\"2025-02-18T12:34:56.789\")) AS truncatedHour",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#truncate_local_datetime_to_hour",
+      "expected": "RETURN localdatetime.truncate('hour', localdatetime('2025-02-18T12:34:56.789')) AS truncatedHour",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#28",
+      "block": 28,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "RETURN localdatetime.truncate('month') AS truncatedMonth",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_local_datetime_to_month"
+    },
+    {
+      "id": "values-and-types/temporal#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.truncate('minute', datetime(\"2025-02-18T12:34:56.789+02:00\")) AS truncatedZonedDateTime",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#truncate_datetime_to_minute",
+      "expected": "RETURN datetime.truncate('minute', datetime('2025-02-18T12:34:56.789+02:00')) AS truncatedZonedDateTime",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.truncate('week', datetime(), {dayOfWeek: 3}) AS startOfWednesday",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#truncate_datetime_to_week"
+    },
+    {
+      "id": "values-and-types/temporal#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration('P14DT16H12M') AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_from_day_time_string"
+    },
+    {
+      "id": "values-and-types/temporal#32",
+      "block": 32,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration('P5M1.5D') AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_from_month_day_string"
+    },
+    {
+      "id": "values-and-types/temporal#33",
+      "block": 33,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration('PT0.75M') AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_from_minutes_string"
+    },
+    {
+      "id": "values-and-types/temporal#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration('P2.5W') AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_from_week_string"
+    },
+    {
+      "id": "values-and-types/temporal#35",
+      "block": 35,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({years: 1, months: 5, days: 111, minutes: 42}) AS d\nRETURN d.years, d.quarters, d.quartersOfYear, d.months, d.monthsOfYear, d.monthsOfQuarter",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_year_components"
+    },
+    {
+      "id": "values-and-types/temporal#36",
+      "block": 36,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({months: 5, days: 25, hours: 1}) AS d\nRETURN d.weeks, d.days, d.daysOfWeek",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_day_components"
+    },
+    {
+      "id": "values-and-types/temporal#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({\n  years: 1, months:1, days:1, hours: 1,\n  minutes: 1, seconds: 1, nanoseconds: 111111111\n}) AS d\nRETURN d.hours, d.minutes, d.seconds, d.milliseconds, d.microseconds, d.nanoseconds",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_time_components"
+    },
+    {
+      "id": "values-and-types/temporal#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({\n  years: 1, months:1, days:1,\n  hours: 1, minutes: 1, seconds: 1, nanoseconds: 111111111\n}) AS d\nRETURN d.minutesOfHour, d.secondsOfMinute, d.millisecondsOfSecond, d.microsecondsOfSecond, d.nanosecondsOfSecond",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_sub_second_components"
+    },
+    {
+      "id": "values-and-types/temporal#39",
+      "block": 39,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration({days: 1, hours: 12}) AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_from_map"
+    },
+    {
+      "id": "values-and-types/temporal#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration.between(date('1984-10-11'), date('2015-06-24')) AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_between_dates"
+    },
+    {
+      "id": "values-and-types/temporal#41",
+      "block": 41,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration.inDays(date('2014-10-11'), date('2015-08-06')) AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#duration_in_days"
+    },
+    {
+      "id": "values-and-types/temporal#42",
+      "block": 42,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.truncate('month', date() + duration('P2M')) - duration('P1D') AS lastDay",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#date_last_day_of_month"
+    },
+    {
+      "id": "values-and-types/temporal#43",
+      "block": 43,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time('13:42:19') + duration({days: 1, hours: 12}) AS theTime",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#add_duration_to_time"
+    },
+    {
+      "id": "values-and-types/temporal#44",
+      "block": 44,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration({days: 2, hours: 7}) + duration({months: 1, hours: 18}) AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#add_durations"
+    },
+    {
+      "id": "values-and-types/temporal#45",
+      "block": 45,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration({hours: 5, minutes: 21}) * 14 AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#multiply_duration"
+    },
+    {
+      "id": "values-and-types/temporal#46",
+      "block": 46,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration({hours: 3, minutes: 16}) / 2 AS theDuration",
+      "status": "unmodified",
+      "transcription": "values-and-types/temporal#divide_duration"
+    },
+    {
+      "id": "values-and-types/temporal#47",
+      "block": 47,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  datetime('2015-07-21T21:40:32.142+0100') AS date1,\n  datetime('2015-07-21T17:12:56.333+0100') AS date2\nRETURN\nCASE\n  WHEN date1 < date2 THEN date1 + duration(\"P1D\") > date2\n  ELSE date2 + duration(\"P1D\") > date1\nEND AS lessThanOneDayApart",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#datetimes_less_than_one_day_apart",
+      "expected": "WITH datetime('2015-07-21T21:40:32.142+0100') AS date1, datetime('2015-07-21T17:12:56.333+0100') AS date2 RETURN CASE WHEN date1 < date2 THEN date1 + duration('P1D') > date2 ELSE date2 + duration('P1D') > date1 END AS lessThanOneDayApart",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#48",
+      "block": 48,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [\"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\", \"Oct\", \"Nov\", \"Dec\"][date().month-1] AS month",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#month_name",
+      "expected": "RETURN ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date().month - 1] AS month",
+      "reason": "A string literal renders single-quoted, and an arithmetic operator renders with a space on each side."
+    },
+    {
+      "id": "values-and-types/temporal#49",
+      "block": 49,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt\nRETURN format(dt, \"MM/dd/yyyy\") AS US, format(dt, \"dd/MM/yyyy\") AS EU",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#format_datetime",
+      "expected": "WITH datetime('1986-11-18T6:04:45.123456789+01:00[Europe/Berlin]') AS dt RETURN format(dt, 'MM/dd/yyyy') AS US, format(dt, 'dd/MM/yyyy') AS EU",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/temporal#50",
+      "block": 50,
+      "statement": 1,
+      "role": null,
+      "original": "WITH duration({years: 1, months: 4, weeks: 3, days: 4, hours: 5, minutes: 6, seconds: 7, milliseconds: 8,  microseconds: 9, nanoseconds: 10}) AS d\nRETURN format(d, \"y 'years' q 'quarters' M 'months' w 'weeks' d 'days' h 'hours' m 'minutes' s 'seconds' N 'nanos'\") AS x",
+      "status": "modified",
+      "transcription": "values-and-types/temporal#format_duration",
+      "expected": "WITH duration({years: 1, months: 4, weeks: 3, days: 4, hours: 5, minutes: 6, `seconds`: 7, milliseconds: 8, microseconds: 9, nanoseconds: 10}) AS d RETURN format(d, 'y \\'years\\' q \\'quarters\\' M \\'months\\' w \\'weeks\\' d \\'days\\' h \\'hours\\' m \\'minutes\\' s \\'seconds\\' N \\'nanos\\'') AS x",
+      "reason": "A string literal renders single-quoted, and a single quote inside it is escaped."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "page": "syntax/variables.adoc",
+  "entries": [
+    {
+      "id": "syntax/variables#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)-->(b)\nRETURN b",
+      "status": "unmodified",
+      "transcription": "syntax/variables#match_relationship_into_returned_variable"
+    }
+  ]
+}

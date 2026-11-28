@@ -6,7 +6,7 @@ Call procedures
       after YIELD
 
 Cypher has two ``CALL`` forms. The subquery form runs a finalised statement in its own
-scope and is documented on :doc:`subqueries`; the procedure form invokes a stored
+scope and is documented on :doc:`subqueries`. The procedure form invokes a stored
 procedure and is documented here. A procedure call holds a procedure name, its arguments
 and the output columns it keeps, and the library checks it with the same scope rules as
 the rest of the statement.
@@ -99,9 +99,10 @@ append to the same list.
 
     CALL dbms.components() YIELD edition, versions AS installed RETURN installed
 
-A yield item that binds a name the query already holds is rejected, because the call would
-redeclare it. Alias the column to a fresh name instead. Two items that bind the same name
-are rejected as well.
+A yield item that binds a name the query already holds renders as given, and the server
+decides whether the redeclaration is legal. Two items that bind the same output name raise
+``DslError``, even across repeated ``yielding`` calls, so give each yielded column a distinct
+name.
 
 .. _procedure-filter:
 
@@ -130,7 +131,7 @@ items and keeps only the rows that satisfy it.
     CALL db.labels() YIELD `label` WHERE `label` = 'Person' RETURN `label`
 
 ``label`` is a reserved word, so the renderer quotes it. The default escaping quotes only
-the names that need it; :doc:`targets` states the rule.
+the names that need it. :doc:`parameters` states the rule.
 
 The predicate sees the names the outer query holds and the names the call yields:
 
@@ -183,7 +184,7 @@ after ``YIELD``:
         call_procedure(
             "dbms.checkConfigValue", param("setting"), param("expected")
         )
-        .yielding(name("valid"), name("actual").alias("observed"))
+        .yielding(name("valid"), name("message").alias("observed"))
         .where(name("valid") == lit(True))
         .where(name("observed") != None)
         .returning(name("valid"), name("observed"))
@@ -195,18 +196,20 @@ after ``YIELD``:
 .. code-block:: cypher
 
     CALL dbms.checkConfigValue($setting, $expected)
-      YIELD valid, actual AS observed
+      YIELD valid, message AS observed
       WHERE valid = true AND observed IS NOT NULL
     RETURN valid, observed
 
 .. _optional-procedure-call:
 
-Keep rows the procedure has no output for
------------------------------------------
+Render an optional procedure call
+---------------------------------
 
-``optional_call_procedure`` renders ``OPTIONAL CALL``. A row the procedure produces no
-output for survives with ``null`` bindings for the yielded names, the same way
-``OPTIONAL MATCH`` keeps a row without a match.
+``optional_call_procedure`` renders ``OPTIONAL CALL``. It takes the procedure name and its
+arguments the way ``call_procedure`` does, and ``yielding`` names the output columns the
+call keeps. The `CALL procedure manual
+<https://neo4j.com/docs/operations-manual/current/procedures/call-procedures/#call-vs-optional-call>`_
+covers the row semantics of ``OPTIONAL CALL``.
 
 .. code-block:: python
 
@@ -216,15 +219,14 @@ output for survives with ``null`` bindings for the yielded names, the same way
         match,
         name,
         node,
-        optional_call_procedure,
     )
 
     person = node("Person", name="p")
     statement = (
         match(person)
-        .optional_call_procedure("apoc.neighbors.tohop", name("p"), "KNOWS>", 1)
-        .yielding("node")
-        .returning(person["display_name"], name("node"))
+        .optional_call_procedure("db.labels")
+        .yielding("label")
+        .returning(person["display_name"], name("label"))
     )
 
     renderer = Renderer.get(Configuration(server_version="5.26"))
@@ -233,24 +235,21 @@ output for survives with ``null`` bindings for the yielded names, the same way
 .. code-block:: cypher
 
     MATCH (p:Person)
-    OPTIONAL CALL apoc.neighbors.tohop(p, 'KNOWS>', 1) YIELD `node`
-    RETURN p.display_name, `node`
-
-A person with no ``KNOWS`` neighbour survives the call with a null ``node`` binding.
-``OPTIONAL CALL`` of a procedure arrived in Neo4j 5.24, below this library's 5.26
-minimum, so every supported release accepts it.
+    OPTIONAL CALL db.labels() YIELD `label`
+    RETURN p.display_name, `label`
 
 .. _procedure-call-position:
 
 Where a procedure call may appear
 ---------------------------------
 
-Cypher treats a procedure call as a reading clause, like ``MATCH`` and ``UNWIND``. It
-follows another reading clause freely. Cypher 5 requires a ``WITH`` boundary after a write
-clause, and the
-`WITH manual <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states that
-Cypher 25 no longer requires one. The library does not model query parts, so it renders
-the call in either position and leaves the rule to the server.
+A procedure call is a reading clause, like ``MATCH`` and ``UNWIND``, and it is distinct
+from a ``CALL`` subquery. A call without yield items may follow an earlier clause and may
+end a statement. A call with ``YIELD`` must feed a following clause: ``RETURN``, ``WITH``
+or any other clause that consumes the yielded names. The `WITH manual
+<https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states when a query part
+needs a ``WITH`` boundary. The library renders the call in either position and leaves that
+sequencing rule to the server.
 
 .. code-block:: python
 
@@ -260,6 +259,7 @@ the call in either position and leaves the rule to the server.
         assign,
         call_procedure,
         match,
+        name,
         node,
     )
 
@@ -269,6 +269,8 @@ the call in either position and leaves the rule to the server.
         .set_(assign(person["flags"], "seen"))
         .with_(person)
         .call_procedure("db.labels")
+        .yielding("label")
+        .returning(person, name("label"))
     )
 
     renderer = Renderer.get(Configuration(server_version="5.26"))
@@ -277,11 +279,11 @@ the call in either position and leaves the rule to the server.
 .. code-block:: cypher
 
     MATCH (p:Person) SET p.flags = 'seen'
-    WITH p CALL db.labels()
+    WITH p CALL db.labels() YIELD `label`
+    RETURN p, `label`
 
-A call without yield items may end a statement, the way a write clause may. A call with
-yield items must feed a following clause: ``RETURN``, ``WITH`` or any other clause that
-consumes the yielded names.
+A call without yield items may end a standalone statement or follow an earlier clause, the
+way a write clause may. A call with yield items must feed a following clause.
 
 What is not available
 ---------------------

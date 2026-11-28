@@ -1,0 +1,141 @@
+{
+  "page": "values-and-types/lists.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/lists#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] AS list",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#integer_list"
+    },
+    {
+      "id": "values-and-types/lists#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [0, \"hello\", 3.14, null] AS list",
+      "status": "modified",
+      "transcription": "values-and-types/lists#mixed_list",
+      "expected": "RETURN [0, 'hello', 3.14, null] AS list",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "values-and-types/lists#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [5,1,7] AS list\nRETURN list[2]",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#index_from_with"
+    },
+    {
+      "id": "values-and-types/lists#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[3] AS element",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#positive_index"
+    },
+    {
+      "id": "values-and-types/lists#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[-3] AS element",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#negative_index"
+    },
+    {
+      "id": "values-and-types/lists#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[0..3] AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[0..-5] AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[-5..] AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[..4] AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[15] AS list",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#out_of_range_index"
+    },
+    {
+      "id": "values-and-types/lists#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10)[5..15] AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN size(range(0, 10)[0..3]) AS list",
+      "status": "not-yet",
+      "gap": "list slicing",
+      "reason": "list slicing is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/lists#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label)\nSET n.listProperty = [1, 2, 3]\nRETURN n.listProperty AS homogenousListProperty",
+      "status": "unmodified",
+      "transcription": "values-and-types/lists#list_property"
+    },
+    {
+      "id": "values-and-types/lists#14",
+      "block": 14,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (n:Label)\nSET n.listProperty = [1, \"hello\", .45, date()]\nRETURN n.listProperty AS heterogenousListProperty",
+      "status": "modified",
+      "transcription": "values-and-types/lists#heterogeneous_list_property",
+      "expected": "CREATE (n:Label)\nSET n.listProperty = [1, 'hello', 0.45, date()]\nRETURN n.listProperty AS heterogenousListProperty",
+      "reason": "A string literal renders single-quoted and a decimal fraction renders with a leading zero."
+    }
+  ]
+}

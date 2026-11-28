@@ -1,0 +1,141 @@
+{
+  "page": "clauses/filter.adoc",
+  "entries": [
+    {
+      "id": "clauses/filter#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (andy:Swedish:Person {name: 'Andy', age: 36}),\n       (timothy:Person {name: 'Timothy', age: 38}),\n       (peter:Person {name: 'Peter', age: 35}),\n       (lisa:Person {name: 'Lisa', age: 48}),\n       (john:Person {name: 'John', age: 40}),\n       (susan:Person {name: 'Susan', age: 32}),\n       (andy)-[:KNOWS {since: 2012}]->(timothy),\n       (andy)-[:KNOWS {since: 1999}]->(peter),\n       (peter)-[:KNOWS {since: 2005}]->(lisa),\n       (lisa)-[:KNOWS {since: 2010}]->(john),\n       (john)-[:KNOWS {since: 2021}]->(susan)",
+      "status": "unmodified",
+      "transcription": "clauses/filter#setup_example_graph"
+    },
+    {
+      "id": "clauses/filter#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nFILTER n:Swedish\nRETURN n.name AS name",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nFILTER n.age < 35\nRETURN n.name AS name, n.age AS age",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[r:KNOWS]->(n:Person)\nFILTER r.since > 2010\nRETURN p.name AS person,\n       r.since AS knowsSince,\n       n.name AS otherPerson",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nFILTER n:$($label)\nRETURN labels(n) AS labels",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nFILTER n[$propname] > 40\nRETURN n.name AS name, n.age AS age",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [32,37,40] AS ageValue\nOPTIONAL MATCH (p:Person) \nWHERE p.age = ageValue\nRETURN p.name AS name, p.age AS age",
+      "status": "unmodified",
+      "transcription": "clauses/filter#optional_match_with_where"
+    },
+    {
+      "id": "clauses/filter#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [32,37,40] AS ageValue\nOPTIONAL MATCH (p:Person) \nFILTER p.age = ageValue\nRETURN p.name AS name, p.age AS age",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 35 AS minAge\nMATCH (a:Person WHERE a.name = 'Andy')-[:KNOWS]->(b:Person WHERE b.age > minAge)\nRETURN b.name AS name",
+      "status": "unmodified",
+      "transcription": "clauses/filter#pattern_predicates_with_where"
+    },
+    {
+      "id": "clauses/filter#10",
+      "block": 10,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WITH 35 AS minAge\nMATCH (a:Person FILTER a.name = 'Andy')-[:KNOWS]->(b:Person FILTER b.age > minAge)\nRETURN b.name AS name",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "FILTER is not a pattern element"
+    },
+    {
+      "id": "clauses/filter#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3, 4, 5, 6] AS x\nWITH x\nWHERE x > 2\nRETURN x",
+      "status": "unmodified",
+      "transcription": "clauses/filter#unwind_then_with_then_where"
+    },
+    {
+      "id": "clauses/filter#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3, 4, 5, 6] AS x\nFILTER x > 2\nRETURN x",
+      "status": "never",
+      "gap": "FILTER",
+      "reason": "FILTER is a clause the builders do not emit"
+    },
+    {
+      "id": "clauses/filter#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nWITH row\nWHERE row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/filter#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nFILTER row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    }
+  ]
+}

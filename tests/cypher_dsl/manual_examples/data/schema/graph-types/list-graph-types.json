@@ -1,0 +1,85 @@
+{
+  "page": "schema/graph-types/list-graph-types.adoc",
+  "entries": [
+    {
+      "id": "schema/graph-types/list-graph-types#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n   (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n     REQUIRE (p.name, p.ssn) IS KEY,\n   (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n   (:Robot => :Resident&Machine {application :: STRING NOT NULL, id :: INTEGER NOT NULL}),\n   (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n   (:Resident)-[:LIVES_IN => {since :: ANY NOT NULL}]->(:City),\n   (:Company => {name :: STRING, address :: STRING IS UNIQUE}),\n   (:Person)-[:WORKS_FOR => {role :: STRING}]->(:Company),\n   CONSTRAINT company_name FOR (c:Company) REQUIRE c.name IS KEY,\n   CONSTRAINT animal_id FOR (a:Animal) REQUIRE a.id IS UNIQUE,\n   CONSTRAINT resident_address FOR (resident:Resident) REQUIRE resident.address :: STRING,\n   CONSTRAINT stayed_in_startDateExistence FOR ()-[r:STAYED_IN]->() REQUIRE (r.startDate) IS NOT NULL,\n   CONSTRAINT stayed_in_startDateType FOR ()-[r:STAYED_IN]->() REQUIRE (r.startDate) IS :: DATE,\n   CONSTRAINT stayed_in_endDate FOR ()-[r:STAYED_IN]->() REQUIRE (r.endDate) IS :: DATE\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "changes the graph type, which is schema management outside the library's scope"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CURRENT GRAPH TYPE",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "a SHOW command the builders do not emit"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CURRENT GRAPH TYPE AS GRAPH",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "a SHOW command the builders do not emit"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CURRENT GRAPH TYPE\nYIELD specification\nFILTER specification <> '{}' // <1>\nWITH split(specification, '\\r\\n') AS specificationLines // <2>\nWITH specificationLines[1..-1] AS elementLines // <3>\nWITH [line IN elementLines | rtrim(trim(line), ',')] AS graphTypeLines // <4>\n\nUNWIND graphTypeLines AS graphTypeElement\nRETURN graphTypeElement",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "opens with a SHOW command, and its FILTER clause is one the builders leave out"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT car_constraint FOR (c:Car) REQUIRE c.licensePlate IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "creates a constraint, which is schema management outside the library's scope"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CURRENT GRAPH TYPE YIELD specification",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "a SHOW command the builders do not emit"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CURRENT GRAPH TYPE AS GRAPH YIELD nodes, relationships",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "a SHOW command the builders do not emit"
+    },
+    {
+      "id": "schema/graph-types/list-graph-types#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS YIELD name, type, labelsOrTypes, enforcedLabel, classification\nORDER BY labelsOrTypes",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "a SHOW command the builders do not emit"
+    }
+  ]
+}

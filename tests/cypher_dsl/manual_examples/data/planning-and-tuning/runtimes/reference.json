@@ -1,0 +1,35 @@
+{
+  "page": "planning-and-tuning/runtimes/reference.adoc",
+  "entries": [
+    {
+      "id": "planning-and-tuning/runtimes/reference#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nCREATE (:Person)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/runtimes/reference#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-skip",
+      "original": ":begin\nCREATE (n:Person)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/runtimes/reference#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime = parallel\nRETURN 42",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "an execution plan or runtime selector is developer tooling"
+    }
+  ]
+}

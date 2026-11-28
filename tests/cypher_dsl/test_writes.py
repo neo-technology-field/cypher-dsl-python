@@ -8,13 +8,11 @@ from cypher_dsl import (
     Builder,
     Configuration,
     DslError,
+    InTransactions,
     InvalidClauseOrderError,
     Renderer,
     assign,
-    case,
-    case_when,
     create,
-    exists,
     lit,
     match,
     merge,
@@ -63,15 +61,6 @@ def test_create_accepts_a_whole_map_parameter() -> None:
 
     assert rendered.cypher == "CREATE (p:Person $props)"
     assert rendered.parameters == {"props": {"given": "Ada"}}
-
-
-def test_match_and_merge_reject_a_whole_map_parameter() -> None:
-    person = node("Person", name="p", properties=param("props"))
-
-    with pytest.raises(DslError, match="whole-map"):
-        match(person)
-    with pytest.raises(DslError, match="whole-map"):
-        merge(person)
 
 
 def test_create_renders_relationship_properties_on_both_ends() -> None:
@@ -241,7 +230,7 @@ def test_an_update_draft_resolves_names_when_it_is_attached() -> None:
     person = node("Person", name="p")
     body = Builder().detach_delete(person)
 
-    statement = match(person).call(body, imports=("p",), in_transactions=1000).returning(person)
+    statement = match(person).call(body, imports=("p",), in_transactions=InTransactions(rows=1000)).returning(person)
 
     assert RENDERER.render(statement).cypher == (
         "MATCH (p:Person) CALL (p) { DETACH DELETE p } IN TRANSACTIONS OF 1000 ROWS RETURN p"
@@ -276,118 +265,6 @@ def test_update_nodes_reject_targets_and_values_the_grammar_cannot_hold() -> Non
         match(person).delete(lit("p"))
     with pytest.raises(DslError, match="at least one label"):
         set_labels(person)
-
-
-def test_a_label_update_leaves_the_element_kind_to_neo4j() -> None:
-    first = node("Person", name="a")
-    second = node("Person", name="b")
-    knows = first.relationship_to(second, "KNOWS", name="r")
-
-    from_pattern = RENDERER.render(match(knows).set_(set_labels(knows, "Staff")))
-    from_variable = RENDERER.render(match(knows).set_(set_labels(name("r"), "Staff")))
-
-    assert from_pattern.cypher == "MATCH (a:Person)-[r:KNOWS]->(b:Person) SET r:Staff"
-    assert from_variable.cypher == from_pattern.cypher
-
-
-def test_a_write_relationship_needs_a_direction_and_one_type() -> None:
-    first = node("Person", name="a")
-    second = node("Person", name="b")
-
-    with pytest.raises(DslError, match="direction"):
-        create(first.relationship_with(second, "KNOWS"))
-    with pytest.raises(DslError, match="relationship type"):
-        create(first.relationship_to(second))
-    with pytest.raises(DslError, match="relationship type"):
-        merge(first.relationship_to(second))
-
-
-def test_a_write_rejects_quantified_read_syntax() -> None:
-    from cypher_dsl import path_phrase
-
-    first = node("Person", name="a")
-    second = node("Person", name="b")
-    chain = first.relationship_to(second, "KNOWS")
-
-    with pytest.raises(DslError, match="quantified path pattern"):
-        create(chain.quantified(2))
-    with pytest.raises(DslError, match="path phrase"):
-        create(path_phrase(chain))
-
-
-def test_a_write_inside_exists_builds_here_and_is_left_to_neo4j() -> None:
-    person = node("Person", name="p")
-    event = node("Event", name="e")
-
-    body = create(person.relationship_to(event, "SEEN"))
-    statement = match(person).where(exists(body)).returning(person)
-
-    assert RENDERER.render(statement).cypher == (
-        "MATCH (p:Person) WHERE EXISTS { CREATE (p)-[:SEEN]->(e:Event) } RETURN p"
-    )
-
-
-def test_a_read_predicate_inside_a_node_property_keeps_its_read_pattern() -> None:
-    staff = node("Staff", name="p", properties={"level": param("level", 3)})
-    person = node("Person", name="q")
-    check = case(
-        case_when(path_pattern(staff.relationship_to(person, "KNOWS")), lit(True)),
-        else_=lit(False),
-    )
-
-    statement = match(staff, person).create(node("Audit", name="a", properties={"check": check}))
-
-    rendered = RENDERER.render(statement)
-    assert rendered.cypher == (
-        "MATCH (p:Staff {level: $level}), (q:Person) "
-        "CREATE (a:Audit {check: CASE WHEN (p:Staff {level: $level})-[:KNOWS]->(q:Person) "
-        "THEN true ELSE false END})"
-    )
-    assert rendered.parameters == {"level": 3}
-
-
-def test_a_read_predicate_inside_a_relationship_property_keeps_its_read_pattern() -> None:
-    staff = node("Staff", name="p", properties={"level": param("level", 3)})
-    person = node("Person", name="q")
-    check = case(
-        case_when(path_pattern(staff.relationship_to(person, "KNOWS")), lit(True)),
-        else_=lit(False),
-    )
-
-    statement = match(staff, person).create(
-        staff.relationship_to(node("Audit", name="a"), "AUDITS", name="r", properties={"check": check})
-    )
-
-    rendered = RENDERER.render(statement)
-    assert rendered.cypher == (
-        "MATCH (p:Staff {level: $level}), (q:Person) "
-        "CREATE (p)-[r:AUDITS {check: CASE WHEN (p:Staff {level: $level})-[:KNOWS]->(q:Person) "
-        "THEN true ELSE false END}]->(a:Audit)"
-    )
-    assert rendered.parameters == {"level": 3}
-
-
-def test_a_read_predicate_inside_a_write_property_does_not_mark_a_later_endpoint() -> None:
-    staff = node("Staff", name="p")
-    movie = node("Movie", name="m")
-    check = path_pattern(staff.relationship_to(movie, "KNOWS"))
-    audit = node("Audit", name="a", properties={"check": check})
-
-    statement = match(staff).create(audit.relationship_to(movie, "REVIEWS", name="r"))
-
-    assert RENDERER.render(statement).cypher == (
-        "MATCH (p:Staff) CREATE (a:Audit {check: (p:Staff)-[:KNOWS]->(m:Movie)})-[r:REVIEWS]->(m:Movie)"
-    )
-
-
-def test_a_path_pattern_expression_rejects_a_whole_map_parameter() -> None:
-    first = node("Person", name="p")
-    second = node("Person", name="q")
-
-    with pytest.raises(DslError, match="whole-map"):
-        path_pattern(first.relationship_to(second, "KNOWS", properties=param("map")))
-    with pytest.raises(DslError, match="whole-map"):
-        path_pattern(node("Person", name="p", properties=param("map")).relationship_to(second, "KNOWS"))
 
 
 def test_a_path_pattern_expression_keeps_parameters_inside_explicit_maps() -> None:

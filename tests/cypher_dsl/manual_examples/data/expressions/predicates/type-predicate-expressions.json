@@ -1,0 +1,200 @@
+{
+  "page": "expressions/predicates/type-predicate-expressions.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/type-predicate-expressions#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [42, true, 'abc', null] AS val\nRETURN val, val IS :: INTEGER AS isInteger",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#integer_type"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR<INTEGER8>(3) AS isVector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR AS isVector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR<INTEGER8> AS isInteger8Vector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR(3) AS isDimension3Vector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR(5) AS isDimension5Vector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "WITH vector([1, 2, 3], 3, INTEGER8) AS vector\nRETURN vector IS :: VECTOR<INTEGER16> AS isInteger16Vector",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [42, true, 'abc', null] AS val\nRETURN val, val IS NOT :: STRING AS notString",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#not_string_type"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  NULL IS :: BOOLEAN AS isBoolean,\n  NULL IS :: BOOLEAN NOT NULL AS isNotNullBoolean",
+      "status": "modified",
+      "transcription": "expressions/predicates/type-predicate-expressions#boolean_type_of_null",
+      "expected": "RETURN null IS :: BOOLEAN AS isBoolean, null IS :: BOOLEAN NOT NULL AS isNotNullBoolean",
+      "reason": "A literal null renders lowercased."
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  (null + 1) IS NOT :: DATE AS isNotDate,\n  (null + 1) IS NOT :: DATE NOT NULL AS isNotNotNullDate",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#date_type_of_arithmetic"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN NULL IS :: NULL AS isNull",
+      "status": "modified",
+      "transcription": "expressions/predicates/type-predicate-expressions#null_type",
+      "expected": "RETURN null IS :: NULL AS isNull",
+      "reason": "A literal null renders lowercased."
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#12",
+      "block": 12,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "RETURN 1 IS :: INTEGER NOT NULL | FLOAT",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "a closed union of type names is a deliberate failure"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#13",
+      "block": 13,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (:Person {name: 'Alice', age:18}),\n  (:Person {name:'Bob', age:'20'}),\n  (:Person {name:'Charlie', age:21})",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age IS :: INTEGER AND n.age > 18\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#integer_age_filter"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN $int16param IS :: INTEGER AS isInteger",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#integer_parameter"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 42 IS :: ANY AS isOfTypeAny, 42 IS :: NOTHING AS isOfTypeNothing",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/type-predicate-expressions#any_and_nothing_types"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [42, 42.0, \"42\"] as val\nRETURN val, val IS :: INTEGER | FLOAT AS isNumber",
+      "status": "not-yet",
+      "gap": "type name unions",
+      "reason": "the builders hold one simple type name, not a closed union"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [[42], [42, null], [42, 42.0]] as val\nRETURN val, val IS :: LIST<INTEGER> AS isIntList",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n    [] IS :: LIST<NOTHING> AS isNothingList,\n    [] IS :: LIST<INTEGER> AS isIntList,\n    [] IS :: LIST<FLOAT NOT NULL> AS isFloatNotNullList",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    },
+    {
+      "id": "expressions/predicates/type-predicate-expressions#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [1, 0, true, false] AS booleanList\nRETURN booleanList IS :: LIST<BOOLEAN | INTEGER> as isMixedList",
+      "status": "not-yet",
+      "gap": "parametrised type names",
+      "reason": "the builders hold simple type names, not parametrised or postfix forms"
+    }
+  ]
+}

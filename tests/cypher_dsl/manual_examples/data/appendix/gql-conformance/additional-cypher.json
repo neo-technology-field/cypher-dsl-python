@@ -1,0 +1,80 @@
+{
+  "page": "appendix/gql-conformance/additional-cypher.adoc",
+  "entries": [
+    {
+      "id": "appendix/gql-conformance/additional-cypher#1",
+      "block": 1,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n:$($label)),\n      ()-[r:$($type)]->()",
+      "status": "not-a-statement",
+      "reason": "a pattern fragment with no clause that finalises a statement"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#2",
+      "block": 2,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE (n:$($label)),\n       ()-[r:$($type)]->()",
+      "status": "not-a-statement",
+      "reason": "a pattern fragment with no clause that finalises a statement"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#3",
+      "block": 3,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MERGE (n:$($label)),\n       ()-[r:$($type)]->()",
+      "status": "not-a-statement",
+      "reason": "a pattern fragment with no clause that finalises a statement"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#4",
+      "block": 4,
+      "statement": 1,
+      "role": "noheader",
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///artists-with-headers.csv' AS line\nCREATE (n:$(line.label) {name: line.Name})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#5",
+      "block": 5,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n)\nSET n[$key] = value",
+      "status": "modified",
+      "transcription": "appendix/gql-conformance/additional-cypher#dynamic_property_write",
+      "expected": "MATCH (n) SET n[$key] = $value",
+      "reason": "The page writes value as a placeholder for the expression to assign; a parameter stands in for it."
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#6",
+      "block": 6,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n:Label)\nSET n:$(n.property)",
+      "status": "unmodified",
+      "transcription": "appendix/gql-conformance/additional-cypher#dynamic_label_write"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#7",
+      "block": 7,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n {name: 'Peter'})\nREMOVE n:$($label)",
+      "status": "unmodified",
+      "transcription": "appendix/gql-conformance/additional-cypher#dynamic_label_remove"
+    },
+    {
+      "id": "appendix/gql-conformance/additional-cypher#8",
+      "block": 8,
+      "statement": 1,
+      "role": "noheader",
+      "original": "MATCH (n {name: 'Peter'})\nREMOVE n:$($label)",
+      "status": "unmodified",
+      "transcription": "appendix/gql-conformance/additional-cypher#dynamic_label_remove_again"
+    }
+  ]
+}

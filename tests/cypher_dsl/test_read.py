@@ -28,10 +28,6 @@ from cypher_dsl.clauses.projection import ProjectionClause
 RENDERER = Renderer.get(Configuration(server_version="5.26"))
 PRETTY = Renderer.get(Configuration(server_version="5.26", pretty_print=True))
 
-BOUND_NODE_LABEL_ERROR = (
-    "Node 'p' is already bound. Use node(name='p') in the pattern and has_label() in WHERE to test its labels."
-)
-
 
 class CountingExpression(Expression):
     """Count build visits without taking part in name resolution."""
@@ -169,21 +165,17 @@ def test_with_labels_adds_the_first_label_to_an_unlabelled_node() -> None:
 
 
 @pytest.mark.parametrize("label", ["Person", "Director"])
-def test_match_rejects_a_label_on_an_already_bound_node(label: str) -> None:
+def test_a_label_on_an_already_bound_node_renders_unchanged(label: str) -> None:
     statement = match(node("Person", name="p")).match(node(label, name="p")).returning("p")
 
-    with pytest.raises(DslError) as caught:
-        statement.build()
-
-    assert str(caught.value) == BOUND_NODE_LABEL_ERROR
+    assert RENDERER.render(statement).cypher == f"MATCH (p:Person) MATCH (p:{label}) RETURN p"
 
 
-def test_optional_match_rejects_a_label_on_an_already_bound_endpoint() -> None:
+def test_a_label_on_an_already_bound_endpoint_renders_unchanged() -> None:
     bound = match(node("Person", name="p"))
+    labelled = bound.optional_match(node("Person", name="p").relationship_to(node("Bar"), "FOO")).returning("p")
 
-    with pytest.raises(DslError) as caught:
-        bound.optional_match(node("Person", name="p").relationship_to(node("Bar"), "FOO")).returning("p").build()
-    assert str(caught.value) == BOUND_NODE_LABEL_ERROR
+    assert RENDERER.render(labelled).cypher == ("MATCH (p:Person) OPTIONAL MATCH (p:Person)-[:FOO]->(:Bar) RETURN p")
 
     statement = (
         bound.optional_match(node(name="p").relationship_to(node("Bar"), "FOO"))
@@ -196,31 +188,28 @@ def test_optional_match_rejects_a_label_on_an_already_bound_endpoint() -> None:
     )
 
 
-def test_match_rejects_a_label_on_a_node_repeated_in_the_same_clause() -> None:
+def test_a_label_on_a_node_repeated_in_the_same_clause_renders_unchanged() -> None:
     person = node("Person", name="p")
+    statement = match(person, person.relationship_to(node("Bar"), "FOO")).returning("p")
 
-    with pytest.raises(DslError) as caught:
-        match(person, person.relationship_to(node("Bar"), "FOO")).returning("p").build()
-    assert str(caught.value) == BOUND_NODE_LABEL_ERROR
+    assert RENDERER.render(statement).cypher == "MATCH (p:Person), (p:Person)-[:FOO]->(:Bar) RETURN p"
 
-    statement = match(person, node(name="p").relationship_to(node("Bar"), "FOO")).returning("p")
+    reference = match(person, node(name="p").relationship_to(node("Bar"), "FOO")).returning("p")
 
-    assert RENDERER.render(statement).cypher == "MATCH (p:Person), (p)-[:FOO]->(:Bar) RETURN p"
+    assert RENDERER.render(reference).cypher == "MATCH (p:Person), (p)-[:FOO]->(:Bar) RETURN p"
 
 
-def test_match_rejects_a_label_on_an_alias_or_import() -> None:
+def test_a_label_on_an_alias_or_import_renders_unchanged() -> None:
     aliased = match(node("Person", name="m")).with_(name("m").alias("p")).match(node("Person", name="p")).returning("p")
 
-    with pytest.raises(DslError) as caught:
-        aliased.build()
-    assert str(caught.value) == BOUND_NODE_LABEL_ERROR
+    assert RENDERER.render(aliased).cypher == ("MATCH (m:Person) WITH m AS p MATCH (p:Person) RETURN p")
 
     body = match(node("Person", name="p")).returning(name("p").alias("person"))
     imported = match(node("Person", name="p")).call(body, imports=("p",)).returning("person")
 
-    with pytest.raises(DslError) as caught:
-        imported.build()
-    assert str(caught.value) == BOUND_NODE_LABEL_ERROR
+    assert RENDERER.render(imported).cypher == (
+        "MATCH (p:Person) CALL (p) { MATCH (p:Person) RETURN p AS person } RETURN person"
+    )
 
     local = match(node("Person", name="p")).call(body).returning("person")
 
@@ -366,12 +355,6 @@ def test_equal_precedence_comparison_operands_are_grouped() -> None:
     assert RENDERER.render(statement).cypher == "RETURN (1 < 2) = (3 < 4)"
 
 
-def test_a_property_receiver_is_grouped() -> None:
-    statement = returning((lit(1) == 2)["x"])
-
-    assert RENDERER.render(statement).cypher == "RETURN (1 = 2).x"
-
-
 def test_a_satisfied_version_floor_ignores_trailing_zero_components() -> None:
     statement = returning(RequiringExpression("test.floor", (5, 26, 0))).build()
 
@@ -404,11 +387,11 @@ def test_conflicting_language_pins_name_both_capabilities() -> None:
 
 def test_compatible_language_pins_emit_one_prefix() -> None:
     statement = returning(
-        RequiringExpression("test.first", (5, 26), "CYPHER 5"),
-        RequiringExpression("test.second", (5, 26), "CYPHER 5"),
+        RequiringExpression("test.first", (5, 26), "CYPHER 5").alias("alpha"),
+        RequiringExpression("test.second", (5, 26), "CYPHER 5").alias("beta"),
     ).build()
 
-    assert RENDERER.render(statement).cypher == "CYPHER 5 RETURN 1, 1"
+    assert RENDERER.render(statement).cypher == "CYPHER 5 RETURN 1 AS alpha, 1 AS beta"
 
 
 def test_a_cypher_25_pin_uses_its_release_floor() -> None:

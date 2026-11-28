@@ -1,0 +1,260 @@
+{
+  "page": "expressions/map-expressions.adoc",
+  "entries": [
+    {
+      "id": "expressions/map-expressions#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (keanu:Person {name: 'Keanu Reeves', nationality: 'Canadian'}),\n       (carrieAnne:Person {name: 'Carrie-Anne Moss'}),\n       (theMatrixRevolutions:Movie {title: 'The Matrix Revolutions', released: 2003}),\n       (theMatrixReloaded:Movie {title: 'The Matrix Reloaded', released: 2003}),\n       (theMatrix:Movie {title: 'The Matrix', released: 1999}),\n       (theDevilsAdvocate:Movie {title: 'The Devils Advocate', released: 1997}),\n       (theMatrixResurrections:Movie {title: 'The Matrix Resurrections', released: 2021}),\n      \n       (keanu)-[:ACTED_IN]->(theMatrix),\n       (keanu)-[:ACTED_IN]->(theMatrixRevolutions),\n       (keanu)-[:ACTED_IN]->(theMatrixReloaded),\n       (keanu)-[:ACTED_IN]->(theMatrixResurrections),\n       (keanu)-[:ACTED_IN]->(theDevilsAdvocate),\n\n       (carrieAnne)-[:ACTED_IN]->(theMatrix),\n       (carrieAnne)-[:ACTED_IN]->(theMatrixRevolutions),\n       (carrieAnne)-[:ACTED_IN]->(theMatrixReloaded),\n       (carrieAnne)-[:ACTED_IN]->(theMatrixResurrections)",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#setup_example_graph"
+    },
+    {
+      "id": "expressions/map-expressions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map\nRETURN map.a AS firstValue,\n       map.c AS lastValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_map_properties"
+    },
+    {
+      "id": "expressions/map-expressions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30, innerMap: {x: 100, y: 200, z: 300}} AS map\nRETURN map.a AS firstOuterValue,\n       map.innerMap.y AS secondInnerValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_nested_map_property"
+    },
+    {
+      "id": "expressions/map-expressions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p AS nodePropertyMaps,\n       p.name AS accessedMapValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#return_node_property_map"
+    },
+    {
+      "id": "expressions/map-expressions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map,\n     'a' AS dynamicKey\nRETURN map[dynamicKey] AS dynamicValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_dynamic_key"
+    },
+    {
+      "id": "expressions/map-expressions#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map\nRETURN map[$dynamicKey] AS dynamicValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_parameter_key"
+    },
+    {
+      "id": "expressions/map-expressions#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30, innerMap: {x: 100, y: 200, z: 300}} AS map,\n     'z' AS dynamicInnerKey\nRETURN map.innerMap[dynamicInnerKey] AS dynamicInnerValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_nested_dynamic_key"
+    },
+    {
+      "id": "expressions/map-expressions#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map,\n     ['a', 'c'] AS dynamicKeys\nRETURN [key IN dynamicKeys | map[key]] AS dynamicValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_keys_from_list"
+    },
+    {
+      "id": "expressions/map-expressions#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nLET dynamicValue = 'name'\nRETURN p[dynamicValue] AS names",
+      "status": "not-yet",
+      "reason": "LET is a clause the builders do not emit",
+      "gap": "LET"
+    },
+    {
+      "id": "expressions/map-expressions#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map,\n     'z' AS dynamicKey\nRETURN map[dynamicKey] AS dynamicValue",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#read_missing_dynamic_key"
+    },
+    {
+      "id": "expressions/map-expressions#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map1, {d: 40, e: 50, f: 60} AS map2\nRETURN map1 + map2 AS mergedMaps",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#merge_maps"
+    },
+    {
+      "id": "expressions/map-expressions#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map1, null AS map2\nRETURN map1 + map2 AS mergedMaps",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#merge_map_with_null"
+    },
+    {
+      "id": "expressions/map-expressions#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map1, {a: 40, b: 50} AS map2\nRETURN map1 + map2 AS mergedMaps",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#merge_overlapping_maps"
+    },
+    {
+      "id": "expressions/map-expressions#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map\nRETURN map{.a, .c} AS projectedMap",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#project_map_properties"
+    },
+    {
+      "id": "expressions/map-expressions#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)  \nRETURN p.name AS actor, collect(m{.title, .released}) AS movies  ",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#collect_projected_movies"
+    },
+    {
+      "id": "expressions/map-expressions#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map\nRETURN map{a: map.a, valueSum: map.a + map.b + map.c} AS projectedMap",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#project_map_entry_and_sum"
+    },
+    {
+      "id": "expressions/map-expressions#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name: 'Keanu Reeves'})-[:ACTED_IN]->(movie:Movie)\nWITH keanu, collect(movie) AS movies\nRETURN keanu {.name, totalMovies: size(movies)} AS keanuDetails",
+      "status": "modified",
+      "transcription": "expressions/map-expressions#project_details_with_count",
+      "expected": "MATCH (keanu:Person {name: 'Keanu Reeves'})-[:ACTED_IN]->(movie:Movie)\nWITH keanu, collect(movie) AS movies\nRETURN keanu{.name, totalMovies: size(movies)} AS keanuDetails",
+      "reason": "the map projection writes the variable directly against the opening brace"
+    },
+    {
+      "id": "expressions/map-expressions#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name: 'Keanu Reeves'})  \nLET dob = date('1964-09-02'), birthPlace =  'Beirut, Lebanon'\nRETURN keanu{.name, dob, birthPlace} AS projectedKeanu",
+      "status": "not-yet",
+      "reason": "LET is a clause the builders do not emit",
+      "gap": "LET"
+    },
+    {
+      "id": "expressions/map-expressions#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (actor:Person)-[:ACTED_IN]->(movie:Movie)\nWITH actor, count(movie) AS totalMovies\nRETURN actor{totalMovies, .name} AS nameAndMovies",
+      "status": "modified",
+      "transcription": "expressions/map-expressions#project_count_and_name",
+      "expected": "MATCH (actor:Person)-[:ACTED_IN]->(movie:Movie)\nWITH actor, count(movie) AS totalMovies\nRETURN actor{.name, totalMovies: totalMovies} AS nameAndMovies",
+      "reason": "the map projection writes property selectors before entries"
+    },
+    {
+      "id": "expressions/map-expressions#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 10, b: 20, c: 30} AS map\nRETURN map{.*} AS projectedMap",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#project_all_map_entries"
+    },
+    {
+      "id": "expressions/map-expressions#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name: 'Keanu Reeves'})\nRETURN keanu{.*} AS allKeanuProperties",
+      "status": "unmodified",
+      "transcription": "expressions/map-expressions#project_all_node_properties"
+    },
+    {
+      "id": "expressions/map-expressions#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 1, b: 2, c: 3} AS map\nRETURN {k: v IN map | k : v * 10} AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    },
+    {
+      "id": "expressions/map-expressions#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 1, b: 2, c: 3, d: null, e: null} AS map\nRETURN {k: v IN map WHERE v IS NOT NULL | k : v} AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    },
+    {
+      "id": "expressions/map-expressions#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: 1, b: 2, c: 3} AS map\nRETURN {k: v IN map | 'a' : v * 10} AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    },
+    {
+      "id": "expressions/map-expressions#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {a: {aa: 1, ab: 2}, b: {ba: 1, bb: 2}} AS nestedMap\nRETURN {k: v IN nestedMap | k : {innerK: innerV IN v | innerK : innerV * 10}} AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    },
+    {
+      "id": "expressions/map-expressions#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['a', 'b', 'c'] AS list\nRETURN {item IN list | item : item + '!' } AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    },
+    {
+      "id": "expressions/map-expressions#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "WITH range(0, 10) AS list\nRETURN {i IN list WHERE i % 2 = 0 | toString(i) : i * 10} AS result",
+      "status": "not-yet",
+      "reason": "a map comprehension is an expression the builders do not emit",
+      "gap": "map comprehension"
+    }
+  ]
+}

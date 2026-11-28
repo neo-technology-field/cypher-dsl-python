@@ -1,5 +1,5 @@
-Parameters and values
-=====================
+Bind parameters
+===============
 
 .. meta::
    :description: Covers binding request data with param() and constants with lit(),
@@ -49,8 +49,9 @@ unbound:
     {'min_rating': 4.5}
     frozenset()
 
-The render reports an unbound name instead of inventing a value for it. Your execution
-layer decides whether an unbound name is an error or is supplied from elsewhere. See
+The render puts an unbound name in ``unbound_parameters`` and leaves it out of
+``parameters``. Your execution layer decides whether an unbound name is an error or is
+supplied from elsewhere. See
 :doc:`running` for how the value reaches the query.
 
 ``UNBOUND`` is the value ``param`` takes when none is given, and it is public for the
@@ -95,9 +96,9 @@ of a name is resolved by a bound use of the same name in the same statement.
 Write a constant into the text
 ------------------------------
 
-``lit()`` writes a Python value into the query text. Inline values keep their type:
-``True``, ``None``, integers and finite floats render as themselves, and temporal values
-use the constructor that matches their awareness:
+``lit()`` writes a Python value into the Cypher text. Inline values keep their type:
+``True`` and ``None`` render as ``true`` and ``null``, integers and finite floats render as
+their Python values, and temporal values use the constructor that matches their awareness:
 
 .. code-block:: python
 
@@ -241,6 +242,8 @@ That object stays yours. The library does not copy it or read its fields, it mus
 change while a render uses it, and two bindings of such objects count as the same only
 when they are the same object.
 
+.. _how-names-are-quoted:
+
 How names are quoted
 --------------------
 
@@ -261,7 +264,8 @@ keyword, is backticked, and an embedded backtick is doubled:
     MATCH (p:Person) RETURN p.`name`
 
 ``Configuration(server_version="5.26", always_escape_names=True)`` quotes every
-identifier instead of only the ones that need it.
+identifier instead of only the ones that need it. It does not quote the segments of a
+function or procedure name, because those are not identifiers in a value position.
 
 A parameter name follows the same rules, with one exception. A name that matches a
 Cypher keyword is not quoted after ``$``, because the ``$`` already introduces the name:

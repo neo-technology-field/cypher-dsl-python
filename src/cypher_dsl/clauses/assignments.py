@@ -14,7 +14,7 @@ from cypher_dsl.expressions.base import (
     coerce_expression,
     require_operand,
 )
-from cypher_dsl.expressions.labels import DynamicLabel, DynamicLabelMode
+from cypher_dsl.expressions.labels import DynamicLabel
 from cypher_dsl.expressions.properties import Property, SubscriptExpression
 from cypher_dsl.expressions.values import SymbolicName, Variable, validate_name
 from cypher_dsl.fragment import Name, Text, concat
@@ -120,11 +120,6 @@ class LabelUpdate(AstNode):
             raise DslError("A label update requires at least one label.")
         for label in self.labels:
             if isinstance(label, DynamicLabel):
-                if label.mode is not DynamicLabelMode.PLAIN:
-                    raise DslError(
-                        "A label update writes a dynamic label with dynamic_label(), "
-                        "not label_any() or label_all(). $any and $all are read forms."
-                    )
                 continue
             if not isinstance(label, SymbolicName):
                 raise DslError(f"A label update holds label names and $() terms, not {type(label).__name__}.")

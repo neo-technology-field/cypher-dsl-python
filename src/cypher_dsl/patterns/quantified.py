@@ -174,7 +174,7 @@ class QuantifiedPathPattern(PatternElement):
 
     def _validate(self) -> None:
         from cypher_dsl.expressions.operators import Condition
-        from cypher_dsl.patterns.relationships import RelationshipPattern, require_plain_chain
+        from cypher_dsl.patterns.relationships import RelationshipPattern
 
         if not isinstance(self.pattern, RelationshipPattern):
             raise DslError(f"A quantified path pattern takes a relationship chain, not {type(self.pattern).__name__}.")
@@ -185,27 +185,12 @@ class QuantifiedPathPattern(PatternElement):
                 f"A quantified path pattern predicate must be a condition, not {type(self.where).__name__}. "
                 "Combine comparisons with the DSL operators or wrap a value with condition()."
             )
-        require_plain_chain(
-            self.pattern,
-            "A quantified path pattern cannot nest a quantified relationship. "
-            "Put the repetition on the outer pattern only.",
-        )
-        names = self.group_names()
-        if len(names) != len(set(names)):
-            raise DslError(
-                "A quantified path pattern cannot declare the same name more than once. "
-                "An equijoin is made outside a quantified path pattern."
-            )
 
     def minimum_elements(self) -> int:
         """Return the quantifier's lower bound."""
         return self.quantifier.lower
 
     def declared_names(self) -> tuple[str, ...]:
-        return self.pattern.declared_names()
-
-    def group_names(self) -> tuple[str, ...]:
-        """Return every inner name: it is a list outside the repetition and a single element inside."""
         return self.pattern.declared_names()
 
     @property
@@ -215,13 +200,14 @@ class QuantifiedPathPattern(PatternElement):
         return tuple(child for child in present if child is not None)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
-        singleton_scope = scope.with_singletons(self.group_names())
-        inner = writer.child()
+        # The repetition and its predicate are one lexical child, so a name they read does
+        # not join the enclosing clause's contribution.
+        inner = writer.isolated()
         inner.text("(")
-        self.pattern.build_cypher(singleton_scope, inner)
+        self.pattern.build_cypher(scope, inner)
         if self.where is not None:
-            predicate = writer.child()
-            self.where.build_cypher(singleton_scope, predicate)
+            predicate = writer.isolated()
+            self.where.build_cypher(scope, predicate)
             inner.append(concat(Text(" WHERE "), predicate.finish()))
         inner.text(")")
         inner.text(self.quantifier.source_text())

@@ -1,0 +1,158 @@
+{
+  "page": "functions/mathematical-trigonometric.adoc",
+  "entries": [
+    {
+      "id": "functions/mathematical-trigonometric#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN acos(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#acos"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN asin(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#asin"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN atan(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#atan"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN atan2(0.5, 0.6)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#atan2"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN cos(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#cos"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN cosh(0.7)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#cosh"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN cot(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#cot"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coth(0.7)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#coth"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN degrees(3.14159)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#degrees"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN haversin(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#haversin"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (ber:City {lat: 52.5, lon: 13.4}), (sm:City {lat: 37.5, lon: -122.3})\nRETURN 2 * 6371 * asin(sqrt(haversin(radians( sm.lat - ber.lat ))\n  + cos(radians( sm.lat )) * cos(radians( ber.lat )) *\n  haversin(radians( sm.lon - ber.lon )))) AS dist",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#haversine_distance"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN pi()",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#pi"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN radians(180)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#radians"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN sin(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#sin"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN sinh(0.7)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#sinh"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN tan(0.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#tan"
+    },
+    {
+      "id": "functions/mathematical-trigonometric#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN tanh(0.7)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-trigonometric#tanh"
+    }
+  ]
+}

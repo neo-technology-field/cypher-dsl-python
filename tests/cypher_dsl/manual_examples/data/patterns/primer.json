@@ -1,0 +1,145 @@
+{
+  "page": "patterns/primer.adoc",
+  "entries": [
+    {
+      "id": "patterns/primer#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (n1:Station {name: 'Denmark Hill'}),\n(n5:Station {name: 'Battersea Park'}), \n(n6:Station {name: 'Wandsworth Road'}),\n(n15:Station {name: 'Clapham High Street'}),\n(n16:Station {name: 'Peckham Rye'}),\n(n17:Station {name: 'Brixton'}),\n(n14:Station {name: 'London Victoria'}),\n(n18:Station {name: 'Clapham Junction'}),\n(p10:Stop {departs: time('22:37'), arrives: time('22:36')}),\n(p0:Stop {departs: time('22:41'), arrives: time('22:41')}),\n(p2:Stop {departs: time('22:43'), arrives: time('22:43')}),\n(p17:Stop {arrives: time('22:50'), departs: time('22:50')}),\n(p18:Stop {arrives: time('22:46'), departs: time('22:46')}),\n(p19:Stop {departs: time('22:33'), arrives: time('22:31')}),\n(p21:Stop {arrives: time('22:55')}),\n(p20:Stop {departs: time('22:44'), arrives: time('22:43')}),\n(p22:Stop {arrives: time('22:55')}),\n(p23:Stop {arrives: time('22:48')}),\n(n15)-[:LINK {distance: 1.96}]->(n1)-[:LINK {distance: 0.86}]->(n16),\n(n15)-[:LINK {distance: 0.39}]->(n6)<-[:LINK {distance: 0.7}]-(n5)-[:LINK {distance: 1.24}]->(n14), (n5)-[:LINK {distance: 1.45}]->(n18),\n(n14)<-[:LINK {distance: 3.18}]-(n17)-[:LINK {distance: 1.11}]->(n1),\n(p2)-[:CALLS_AT]->(n6), (p17)-[:CALLS_AT]->(n5), (p19)-[:CALLS_AT]->(n16),\n(p22)-[:CALLS_AT]->(n14), (p18)-[:CALLS_AT]->(n18), (p0)-[:CALLS_AT]->(n15), (p23)-[:CALLS_AT]->(n5), (p20)-[:CALLS_AT]->(n1),\n(p21)-[:CALLS_AT]->(n14), (p10)-[:CALLS_AT]->(n1), (p19)-[:NEXT]->(p10)-[:NEXT]->(p0)-[:NEXT]->(p2)-[:NEXT]->(p23),\n(p22)<-[:NEXT]-(p17)<-[:NEXT]-(p18), (p21)<-[:NEXT]-(p20)",
+      "status": "unmodified",
+      "transcription": "patterns/primer#setup_rail_network"
+    },
+    {
+      "id": "patterns/primer#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ()\nRETURN count(*) AS numNodes",
+      "status": "unmodified",
+      "transcription": "patterns/primer#node_count"
+    },
+    {
+      "id": "patterns/primer#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Stop)\nRETURN count(*) AS numStops",
+      "status": "unmodified",
+      "transcription": "patterns/primer#stop_count"
+    },
+    {
+      "id": "patterns/primer#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s:Stop)-[:CALLS_AT]->(:Station {name: 'Denmark Hill'})\nRETURN s.arrives AS arrivalTime",
+      "status": "unmodified",
+      "transcription": "patterns/primer#arrival_at_denmark_hill"
+    },
+    {
+      "id": "patterns/primer#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-\n        (s:Stop WHERE s.departs = time('22:37'))-[:NEXT]->\n        (:Stop)-[:CALLS_AT]->(d:Station)\nRETURN d.name AS nextCallingPoint",
+      "status": "modified",
+      "transcription": "patterns/primer#next_calling_point",
+      "expected": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-(s:Stop WHERE s.departs = time('22:37'))-[:NEXT]->(:Stop)-[:CALLS_AT]->(d:Station) RETURN d.name AS nextCallingPoint",
+      "reason": "The library keeps a relationship chain on one line."
+    },
+    {
+      "id": "patterns/primer#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Peckham Rye'})-[link:LINK]-+\n        (:Station {name: 'Clapham Junction'})\nRETURN reduce(acc = 0.0, l IN link | round(acc + l.distance, 2)) AS   \n         totalDistance",
+      "status": "modified",
+      "transcription": "patterns/primer#total_distance_to_clapham_junction",
+      "expected": "MATCH (:Station {name: 'Peckham Rye'})-[link:LINK]-+(:Station {name: 'Clapham Junction'}) RETURN reduce(acc = 0.0, l IN link | round(acc + l.distance, 2)) AS totalDistance",
+      "reason": "The library keeps a relationship chain on one line."
+    },
+    {
+      "id": "patterns/primer#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Peckham Rye'})\n      (()-[link:LINK]-(s) WHERE link.distance <= 2)+\n      (:Station {name: 'London Victoria'})\nUNWIND s AS station\nRETURN station.name AS callingPoint",
+      "status": "unmodified",
+      "transcription": "patterns/primer#calling_points_near_peckham_rye"
+    },
+    {
+      "id": "patterns/primer#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-(s1:Stop)-[:NEXT]->+\n        (sN:Stop WHERE NOT EXISTS { (sN)-[:NEXT]->(:Stop) })-[:CALLS_AT]->\n        (d:Station)\nRETURN s1.departs AS departure, sN.arrives AS arrival, \n       d.name AS finalDestination",
+      "status": "modified",
+      "transcription": "patterns/primer#final_destination",
+      "expected": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-(s1:Stop)-[:NEXT]->+(sN:Stop WHERE NOT EXISTS { MATCH (sN)-[:NEXT]->(:Stop) })-[:CALLS_AT]->(d:Station) RETURN s1.departs AS departure, sN.arrives AS arrival, d.name AS finalDestination",
+      "reason": "The library writes MATCH before a pattern body in an EXISTS subquery."
+    },
+    {
+      "id": "patterns/primer#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Peckham Rye'})<-[:CALLS_AT]-(:Stop)\n      (()-[:NEXT]->(s:Stop))+ \n      ()-[:CALLS_AT]->(:Station {name: 'Battersea Park'})\nUNWIND s AS stop\nMATCH (stop)-[:CALLS_AT]->(station:Station) \nRETURN stop.arrives AS arrival, station.name AS callingPoint",
+      "status": "unmodified",
+      "transcription": "patterns/primer#calling_points_to_battersea_park"
+    },
+    {
+      "id": "patterns/primer#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Station)-[:LINK]-+(n)         \nRETURN DISTINCT n.name AS station",
+      "status": "unmodified",
+      "transcription": "patterns/primer#stations_on_a_loop"
+    },
+    {
+      "id": "patterns/primer#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-\n        (s1:Stop)-[:NEXT]->+(s2:Stop)-[:CALLS_AT]->\n        (c:Station)<-[:CALLS_AT]-(x:Stop),\n       (:Station {name: 'Clapham Junction'})<-[:CALLS_AT]-\n         (t1:Stop)-[:NEXT]->+(x)-[:NEXT]->+(:Stop)-[:CALLS_AT]->\n         (:Station {name: 'London Victoria'})\nWHERE t1.departs = time('22:46')\n      AND s2.arrives < x.departs \nRETURN s1.departs AS departure, s2.arrives AS changeArrival,\n       c.name AS changeAt",
+      "status": "modified",
+      "transcription": "patterns/primer#change_at_clapham_junction",
+      "expected": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-(s1:Stop)-[:NEXT]->+(s2:Stop)-[:CALLS_AT]->(c:Station)<-[:CALLS_AT]-(x:Stop), (:Station {name: 'Clapham Junction'})<-[:CALLS_AT]-(t1:Stop)-[:NEXT]->+(x)-[:NEXT]->+(:Stop)-[:CALLS_AT]->(:Station {name: 'London Victoria'}) WHERE t1.departs = time('22:46') AND s2.arrives < x.departs RETURN s1.departs AS departure, s2.arrives AS changeArrival, c.name AS changeAt",
+      "reason": "The library keeps a relationship chain on one line."
+    },
+    {
+      "id": "patterns/primer#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 1\n  (:Station {name: \"Brixton\"})\n  (()-[:LINK]-(:Station))+\n  (:Station {name: \"Clapham Junction\"})\nRETURN [station IN nodes(p) | station.name] AS route",
+      "status": "modified",
+      "transcription": "patterns/primer#shortest_route_to_clapham_junction",
+      "expected": "MATCH p = SHORTEST 1 (:Station {name: 'Brixton'}) (()-[:LINK]-(:Station))+ (:Station {name: 'Clapham Junction'}) RETURN [station IN nodes(p) | station.name] AS route",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "patterns/primer#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ALL SHORTEST \n  (:Station {name: \"Denmark Hill\"})\n  (()-[:LINK]-(:Station))+\n  (:Station {name: \"Clapham Junction\"})\nRETURN [station IN nodes(p) | station.name] AS route",
+      "status": "modified",
+      "transcription": "patterns/primer#all_shortest_routes_to_clapham_junction",
+      "expected": "MATCH p = ALL SHORTEST (:Station {name: 'Denmark Hill'}) (()-[:LINK]-(:Station))+ (:Station {name: 'Clapham Junction'}) RETURN [station IN nodes(p) | station.name] AS route",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "patterns/primer#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 2\n  (:Station {name: \"Denmark Hill\"})\n  (()-[:LINK]-(:Station))+\n  (:Station {name: \"Clapham High Street\"})\nRETURN [station IN nodes(p) | station.name] AS route",
+      "status": "modified",
+      "transcription": "patterns/primer#two_shortest_routes_to_clapham_high_street",
+      "expected": "MATCH p = SHORTEST 2 (:Station {name: 'Denmark Hill'}) (()-[:LINK]-(:Station))+ (:Station {name: 'Clapham High Street'}) RETURN [station IN nodes(p) | station.name] AS route",
+      "reason": "A string literal renders single-quoted."
+    }
+  ]
+}

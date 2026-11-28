@@ -1,0 +1,517 @@
+{
+  "page": "schema/constraints/create-constraints.adoc",
+  "entries": [
+    {
+      "id": "schema/constraints/create-constraints#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT book_isbn\nFOR (book:Book) REQUIRE book.isbn IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT sequels\nFOR ()-[sequel:SEQUEL_OF]-() REQUIRE sequel.order IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT book_title_year\nFOR (book:Book) REQUIRE (book.title, book.publicationYear) IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT prequels\nFOR ()-[prequel:PREQUEL_OF]-() REQUIRE (prequel.order, prequel.author) IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (book:Book {isbn: '1449356265', title: 'Graph Databases'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_book"
+    },
+    {
+      "id": "schema/constraints/create-constraints#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (:Book {title: 'Spirit Walker'})-[:SEQUEL_OF {order: 1, seriesTitle: 'Chronicles of Ancient Darkness'}]->(:Book {title: 'Wolf Brother'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_sequel_of_relationship"
+    },
+    {
+      "id": "schema/constraints/create-constraints#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT author_name\nFOR (author:Author) REQUIRE author.name IS NOT NULL",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT wrote_year\nFOR ()-[wrote:WROTE]-() REQUIRE wrote.year IS NOT NULL",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (author:Author {name:'Virginia Woolf', surname: 'Woolf'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_author"
+    },
+    {
+      "id": "schema/constraints/create-constraints#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (author:Author {name: 'Emily Brontë', surname: 'Brontë'})-[wrote:WROTE {year: 1847, location: 'Haworth, United Kingdom', published: true}]->(book:Book {title:'Wuthering Heights', isbn: 9789186579296})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_author_book_relationship"
+    },
+    {
+      "id": "schema/constraints/create-constraints#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT movie_title\nFOR (movie:Movie) REQUIRE movie.title IS :: STRING",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT part_of\nFOR ()-[part:PART_OF]-() REQUIRE part.order IS :: INTEGER",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT node_vector_constraint\nFOR (n:Movie) REQUIRE n.embedding IS :: VECTOR<INT32>(42)",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT rel_vector_constraint\nFOR ()-[r:CONTAINS]->() REQUIRE r.embedding IS :: VECTOR<FLOAT32>(1536)",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT movie_tagline\nFOR (movie:Movie) REQUIRE movie.tagline IS :: STRING | LIST<STRING NOT NULL>",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT part_of_tags\nFOR ()-[part:PART_OF]-() REQUIRE part.tags IS :: STRING | LIST<STRING NOT NULL>",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#17",
+      "block": 17,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT score FOR (movie:Movie) REQUIRE movie.imdbScore IS :: MAP",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (movie:Movie {title:'Iron Man'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_movie"
+    },
+    {
+      "id": "schema/constraints/create-constraints#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (movie:Movie {title:'Iron Man'})\nCREATE (movie)-[part:PART_OF {order: 3}]->(franchise:Franchise {name:'MCU'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#add_part_of_from_movie"
+    },
+    {
+      "id": "schema/constraints/create-constraints#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT director_imdbId\nFOR (director:Director) REQUIRE (director.imdbId) IS NODE KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT ownershipId\nFOR ()-[owns:OWNS]-() REQUIRE owns.ownershipId IS RELATIONSHIP KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT actor_fullname\nFOR (actor:Actor) REQUIRE (actor.firstname, actor.surname) IS NODE KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT knows_since_how\nFOR ()-[knows:KNOWS]-() REQUIRE (knows.since, knows.how) IS RELATIONSHIP KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (actor:Actor {firstname: 'Keanu', surname: 'Reeves'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_actor"
+    },
+    {
+      "id": "schema/constraints/create-constraints#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (:Actor {firstname: 'Jensen', surname: 'Ackles'})-[:KNOWS {since: 2008, how: 'coworkers', friend: true}]->(:Actor {firstname: 'Misha', surname: 'Collins'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_actors_knows_relationship"
+    },
+    {
+      "id": "schema/constraints/create-constraints#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT $name\nFOR (book:Book) REQUIRE book.prop1 IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT $name\nFOR ()-[wrote:WROTE]-() REQUIRE wrote.published IS NOT NULL",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT sequels IF NOT EXISTS\nFOR ()-[sequel:SEQUEL_OF]-() REQUIRE sequel.order IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT new_sequels IF NOT EXISTS\nFOR ()-[sequel:SEQUEL_OF]-() REQUIRE sequel.order IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT author_name IF NOT EXISTS\nFOR ()-[a:AUTHORED]-() REQUIRE a.name IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#31",
+      "block": 31,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT sequels\nFOR ()-[sequel:SEQUEL_OF]-() REQUIRE sequel.order IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#32",
+      "block": 32,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT new_book_isbn\nFOR (book:Book) REQUIRE book.isbn IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#33",
+      "block": 33,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT author_name\nFOR ()-[a:AUTHORED]-() REQUIRE a.name IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#34",
+      "block": 34,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT new_part_of\nFOR ()-[part:PART_OF]-() REQUIRE part.order IS :: FLOAT",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#35",
+      "block": 35,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT book_titles FOR (book:Book) REQUIRE (book.title, book.publicationYear) IS NODE KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#36",
+      "block": 36,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW CONSTRAINTS WHERE ownedIndex IS NOT NULL",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/create-constraints#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW INDEXES WHERE owningConstraint IS NOT NULL",
+      "status": "never",
+      "reason": "The SHOW commands are administrative and introspection commands, outside the library's query-construction scope.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "schema/constraints/create-constraints#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX directors FOR (director:Director) ON (director.name)",
+      "status": "never",
+      "reason": "CREATE INDEX is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#39",
+      "block": 39,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT directors FOR (movie:Movie) REQUIRE movie.director IS :: STRING",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX book_word_count FOR (book:Book) ON (book.wordCount)",
+      "status": "never",
+      "reason": "CREATE INDEX is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#41",
+      "block": 41,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT word_count FOR (book:Book) REQUIRE book.wordCount IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#42",
+      "block": 42,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (book:Book {isbn: '1449356265', title: 'Graph Databases'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_book_duplicate"
+    },
+    {
+      "id": "schema/constraints/create-constraints#43",
+      "block": 43,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (author:Author {surname: 'Austen'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_author_surname"
+    },
+    {
+      "id": "schema/constraints/create-constraints#44",
+      "block": 44,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (movie:Movie {title:'Iron Man'}), (franchise:Franchise {name:'MCU'})\nCREATE (movie)-[part:PART_OF {order: '1'}]->(franchise)",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#add_part_of_from_matched_movie"
+    },
+    {
+      "id": "schema/constraints/create-constraints#45",
+      "block": 45,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (actor:Actor {surname: 'Wood'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_actor_surname"
+    },
+    {
+      "id": "schema/constraints/create-constraints#46",
+      "block": 46,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (author:Author {name: 'Virginia Woolf'})\nREMOVE author.name",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#remove_author_name"
+    },
+    {
+      "id": "schema/constraints/create-constraints#47",
+      "block": 47,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (actor:Actor {firstname: 'Keanu', surname: 'Reeves'})\nREMOVE actor.firstname",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#remove_actor_firstname"
+    },
+    {
+      "id": "schema/constraints/create-constraints#48",
+      "block": 48,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (m:Movie {title: 'Iron Man'})\nSET m.title = 13",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#set_movie_title_to_number"
+    },
+    {
+      "id": "schema/constraints/create-constraints#49",
+      "block": 49,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (:Book {isbn: '9780393972832', title: 'Moby Dick'}),\n       (:Book {isbn: '9780763630188', title: 'Moby Dick'})",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#create_duplicate_books"
+    },
+    {
+      "id": "schema/constraints/create-constraints#50",
+      "block": 50,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT book_title FOR (book:Book) REQUIRE book.title IS UNIQUE",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#51",
+      "block": 51,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (book1:Book), (book2:Book)\nWHERE book1.title = book2.title AND NOT book1 = book2\nRETURN book1, book2",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#find_books_with_same_title"
+    },
+    {
+      "id": "schema/constraints/create-constraints#52",
+      "block": 52,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE CONSTRAINT wrote_language FOR ()-[wrote:WROTE]-() REQUIRE wrote.language IS NOT NULL",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/constraints/create-constraints#53",
+      "block": 53,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ()-[wrote:WROTE]-()\nWHERE wrote.language IS NULL\nRETURN wrote",
+      "status": "unmodified",
+      "transcription": "schema/constraints/create-constraints#find_relationships_without_language"
+    }
+  ]
+}

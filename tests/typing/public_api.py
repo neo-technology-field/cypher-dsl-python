@@ -28,6 +28,7 @@ from cypher_dsl import (
     MapProjection,
     NodePattern,
     Parameter,
+    RelationshipDirection,
     RelationshipPattern,
     Rendered,
     Renderer,
@@ -62,6 +63,7 @@ from cypher_dsl import (
     node,
     optional_call_procedure,
     param,
+    relationship_pattern,
     returning,
     set_labels,
     thaw_value,
@@ -76,6 +78,8 @@ person = node("Person", name="p")
 assert_type(movie, NodePattern)
 assert_type(movie.with_labels("Film", "Feature"), NodePattern)
 assert_type(movie.with_labels(dynamic_label(param("label"))), NodePattern)
+assert_type(movie.with_predicate(movie["released"] > 2000), NodePattern)
+assert_type(node("Movie", name="m", predicate=movie["released"] > 2000), NodePattern)
 assert_type(movie.as_expression(), Variable)
 assert_type(movie["released"], Expression)
 assert_type(movie[0], Expression)
@@ -84,6 +88,15 @@ assert_type(movie["title"].alias("title"), AliasedExpression)
 acted_in = person.relationship_to(movie, "ACTED_IN", name="r")
 assert_type(acted_in, RelationshipPattern)
 assert_type(acted_in.relationship_to(movie, "FOLLOWED_BY"), RelationshipPattern)
+assert_type(acted_in.with_predicate(acted_in["since"] > 2000), RelationshipPattern)
+assert_type(
+    person.relationship_to(movie, "ACTED_IN", predicate=movie["released"] > 2000),
+    RelationshipPattern,
+)
+assert_type(
+    relationship_pattern(person, movie, RelationshipDirection.OUTGOING, "ACTED_IN", predicate=param("active")),
+    RelationshipPattern,
+)
 assert_type(person.relationship_from(movie, "DIRECTED"), RelationshipPattern)
 assert_type(person.relationship_with(movie, "KNOWS"), RelationshipPattern)
 assert_type(acted_in.as_expression(), Expression)

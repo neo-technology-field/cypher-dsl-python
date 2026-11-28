@@ -1,0 +1,65 @@
+{
+  "page": "schema/graph-types/alter-element-types.adoc",
+  "entries": [
+    {
+      "id": "schema/graph-types/alter-element-types#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n      REQUIRE (p.name, p.ssn) IS KEY,\n    (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n    (:Robot => :Resident {application :: STRING NOT NULL}),\n    (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City),\n    (:Company => {name :: STRING, address :: STRING IS UNIQUE}),\n    (:Person)-[:WORKS_FOR => {role :: STRING}]->(:Company),\n    CONSTRAINT company_name FOR (c:Company) REQUIRE c.name IS KEY,\n    CONSTRAINT animal_id FOR (a:Animal) REQUIRE a.id IS UNIQUE,\n    CONSTRAINT resident_address FOR (resident:Resident) REQUIRE resident.address :: STRING\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/alter-element-types#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n    (:Robot => :Resident&Machine {application :: STRING NOT NULL, id :: INTEGER NOT NULL}), // <1>\n    (:Resident)-[:LIVES_IN => {since :: ANY NOT NULL}]->(:City) // <2>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/alter-element-types#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n    (:Robot => :Resident&Machine {application :: STRING NOT NULL, id :: INTEGER NOT NULL}),\n    (:Resident)-[:LIVES_IN => {since :: ANY NOT NULL}]->(:City)\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/alter-element-types#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n    (:City => {name :: STRING NOT NULL, population :: INTEGER IS KEY}) // <1>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/alter-element-types#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n(p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n    REQUIRE (p.name, p.ssn) IS UNIQUE // <1>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/alter-element-types#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "ALTER CURRENT GRAPH TYPE ALTER {\n    CONSTRAINT altered_animal_id FOR (a:Animal) REQUIRE a.id IS KEY // <1>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph-type schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    }
+  ]
+}

@@ -226,12 +226,10 @@ def test_dynamic_label_renders_in_a_relationship_type_on_the_minimum_release() -
     )
 
 
-def test_dynamic_label_is_writable_as_a_plain_term_only() -> None:
+def test_a_dynamic_label_renders_in_set_labels() -> None:
     statement = match(PERSON).set_(set_labels(PERSON, "Employee", dynamic_label(param("label"))))
 
     assert MINIMUM.render(statement).cypher == "MATCH (p:Person) SET p:Employee:$($label)"
-    with pytest.raises(DslError, match=r"\$any and \$all are read forms"):
-        match(PERSON).set_(set_labels(PERSON, label_any(param("names"))))
 
 
 def test_create_and_merge_write_plain_dynamic_node_labels() -> None:
@@ -250,18 +248,23 @@ def test_create_and_merge_write_a_plain_dynamic_relationship_type() -> None:
 
 
 @pytest.mark.parametrize(
-    "build",
+    ("build", "expected"),
     [
-        lambda: create(node(label_any(param("labels")), name="n")),
-        lambda: merge(node(label_all(param("labels")), name="n")),
-        lambda: create(PERSON.relationship_to(node("Movie", name="m"), label_any(param("types")))),
-        lambda: merge(PERSON.relationship_to(node("Movie", name="m"), label_all(param("types")))),
-        lambda: node("Student", name="s").with_labels(label_any(param("labels"))),
+        (lambda: merge(node(label_all(param("labels")), name="n")), "MERGE (n:$all($labels))"),
+        (
+            lambda: merge(PERSON.relationship_to(node("Movie", name="m"), label_all(param("types")))),
+            "MERGE (p:Person)-[:$all($types)]->(m:Movie)",
+        ),
     ],
 )
-def test_write_label_positions_reject_the_read_forms(build) -> None:
-    with pytest.raises(DslError, match=r"\$any and \$all are read forms"):
-        build()
+def test_write_label_positions_render_the_read_forms(build, expected) -> None:
+    assert NEWEST.render(build()).cypher == expected
+
+
+def test_with_labels_renders_a_read_form() -> None:
+    student = node("Student", name="s").with_labels(label_any(param("labels")))
+
+    assert NEWEST.render(match(student).returning("s")).cypher == "MATCH (s:Student:$any($labels)) RETURN s"
 
 
 def test_read_pattern_accepts_a_static_node_colon_list() -> None:
@@ -270,19 +273,20 @@ def test_read_pattern_accepts_a_static_node_colon_list() -> None:
     assert NEWEST.render(statement).cypher == "MATCH (s:Student:Alum) RETURN s"
 
 
-def test_read_pattern_rejects_a_dynamic_node_colon_list() -> None:
+def test_a_read_pattern_renders_a_dynamic_node_colon_list() -> None:
     student = node("Student", name="s").with_labels(dynamic_label(param("school")))
 
-    with pytest.raises(DslError, match="A read pattern combines a dynamic label"):
-        match(student)
+    assert NEWEST.render(match(student).returning("s")).cypher == "MATCH (s:Student:$($school)) RETURN s"
 
 
-def test_path_pattern_rejects_a_dynamic_node_colon_list() -> None:
+def test_a_path_pattern_expression_renders_a_dynamic_node_colon_list() -> None:
     student = node("Student", name="s").with_labels(dynamic_label(param("school")))
-    chain = student.relationship_to(node("School", name="c"), "ATTENDS")
+    school = node("School", name="c")
+    statement = match(student, school).where(path_pattern(student.relationship_to(school, "ATTENDS"))).returning("s")
 
-    with pytest.raises(DslError, match="A path pattern combines a dynamic label"):
-        path_pattern(chain)
+    assert NEWEST.render(statement).cypher == (
+        "MATCH (s:Student:$($school)), (c:School) WHERE (s:Student:$($school))-[:ATTENDS]->(c:School) RETURN s"
+    )
 
 
 def test_a_colon_list_is_not_a_relationship_type() -> None:

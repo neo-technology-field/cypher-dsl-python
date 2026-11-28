@@ -1,11 +1,11 @@
 # cypher-dsl-python
 
-Build Cypher queries as Python syntax objects and render them to text plus parameters. The
+Build Cypher queries as Python syntax objects and render them to Cypher text plus parameters. The
 AST vocabulary and rendering behaviour follow the Java Neo4j
 [Cypher-DSL](https://github.com/neo4j/cypher-dsl). This is not an official Neo4j product.
 
 The library covers a read and write subset of Cypher 5, plus the Cypher 25 syntax it
-models: `GROUP BY`, `IS LABELED` and dynamic label predicates. It has no runtime
+models. The Supported Cypher page linked below lists what that covers. It has no runtime
 dependencies, ships `py.typed` and never opens a connection. Drivers, transactions and
 schema installation belong to the application or its test harness.
 
@@ -42,15 +42,10 @@ MATCH (m:Movie) WHERE m.released < $year RETURN m.title
 {'year': 2000}
 ```
 
-The statement is frozen, and a bound parameter occurrence is part of the tree. It carries
-no separate mutable binding bag, and every render returns fresh parameter containers. To
-reuse one template with different request values, leave the parameter unbound and supply
-the value in your execution layer.
+## Bind a value to a parameter
 
-## Bind a value or leave the parameter open
-
-`param(name)` is unbound and `param(name, value)` is bound. Rendering reports what the
-caller still has to supply instead of inventing a value:
+`param(name)` is unbound and `param(name, value)` is bound. A render puts bound values in
+`parameters` and the remaining names in `unbound_parameters`:
 
 ```python
 from cypher_dsl import Configuration, Renderer, match, node, param
@@ -86,7 +81,7 @@ bound parameter.
   prefix. Pinning also rejects syntax that requires a different language.
 - `Language.NONE` suppresses the prefix but still checks the declared release. The database's
   default language then decides the grammar. A compatible release does not guarantee that its
-  configured default can parse the query text.
+  configured default can parse the Cypher text.
 
 ```python
 from cypher_dsl import Configuration, Language
@@ -98,21 +93,8 @@ database_default = Configuration(server_version="2026.10", language=Language.NON
 ```
 
 The library never probes a server. The declared release is the single source of truth for capability checks.
-See [Choose a target](docs/targets.rst) for the floor table and sources.
-The `pretty_print` option renders multi-line text for reading; the default renders one line.
-
-## What is not available
-
-- No OGM, driver connection, transaction or schema installation.
-- No `SEARCH` and no `SHOW` introspection commands.
-- No Cypher parser. The input is Python construction, not query text.
-- No automatic parameter binding.
-- No inline bytes literal.
-- No complete semantic validator. Shape rules, the final clause, known references,
-  parameter bindings and target floors are checked. Everything else is left to Neo4j: see
-  [What Neo4j checks](https://neo-technology-field.github.io/cypher-dsl-python/support.html#support-delegated).
-  A bound write occurrence sends only its name, so its labels and property map are not part
-  of the query.
+See [Choose a target](docs/targets.rst) for the release and language rules.
+The `pretty_print` option renders multi-line text for reading. The default renders one line.
 
 ## Where this comes from
 
@@ -135,7 +117,7 @@ repository-only Markdown and is not part of the published site:
 
 - [Architecture](docs/contributor/architecture.md): the build walk, the lexical scope, the fragment layout and the validation boundary.
 - [Query walkthrough](docs/contributor/query-walkthrough.md): one statement traced from Python calls through the build walk to Cypher text and parameters.
-- [Testing the package](docs/contributor/testing.md): what the unit suite guarantees, and the optional server audit of the rendered corpus.
+- [Testing the package](docs/contributor/testing.md): what the unit suite guarantees, and the manual server audit of the rendered text.
 - [Architecture decisions](docs/adr/index.md): the accepted, superseded and rejected records.
 
 ```sh
@@ -150,8 +132,14 @@ make package       # Nox package session: sdist, wheel, installed smoke test
 ```
 
 `make help` lists the targets. Unit tests assert rendered text and parameters offline and
-need no database. `make cypher-audit` checks a corpus of rendered statements against a
-running server when you change a rendering rule.
+need no database. `make cypher-audit` checks the statements the suite renders against a
+disposable Neo4j Enterprise container and needs a running Docker daemon. It uses the
+rolling `neo4j:enterprise` image, pulling it only when the image is absent, and sends each
+distinct render as `EXPLAIN`, so it checks parsing and planning without executing a query.
+The report separates accepted statements, expected rejections, unexpected rejections and
+unexpected acceptances. A rejection is expected only where a test marks it as deliberate.
+Any other rejection is a genuine finding, not a reason to add an exemption. Run it when a
+rendering rule, a documented example or a rendered-query test changes.
 
 ## Licence
 

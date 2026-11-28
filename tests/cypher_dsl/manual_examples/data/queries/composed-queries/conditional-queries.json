@@ -1,0 +1,125 @@
+{
+  "page": "queries/composed-queries/conditional-queries.adoc",
+  "entries": [
+    {
+      "id": "queries/composed-queries/conditional-queries#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {name:'Alice', age: 65}),\n       (bob:Person {name: 'Bob', age: 25}),\n       (charlie:Person {name: 'Charlie', age: 61}),\n       (daniel:Person {name: 'Daniel', age: 39}),\n       (eskil:Person {name: 'Eskil', age: 39}),\n       (bob)-[:WORKS_FOR]->(alice),\n       (alice)-[:WORKS_FOR]->(daniel),\n       (charlie)-[:WORKS_FOR]->(daniel),\n       (bob)-[:LOVES]->(eskil),\n       (charlie)-[:LOVES]->(alice)",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WHEN false THEN RETURN 1 AS x\nWHEN true THEN RETURN 2 AS x\nWHEN true THEN RETURN 3 AS x\nELSE RETURN 3 AS x",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WHEN true THEN {\n  MATCH (n:Person) WHERE n.name STARTS WITH \"A\"\n  RETURN n.name AS name\n}\nELSE { \n  MATCH (n:Person)\n  RETURN n.name AS name\n}",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WHEN true THEN RETURN 2\nELSE RETURN 3",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WHEN true THEN RETURN 2 AS x\nELSE RETURN 3 AS y",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WHEN true THEN RETURN 2 AS x, 3 AS y\nELSE RETURN 3 AS x",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "standalone WHEN branches are a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (n)-[:WORKS_FOR]->(manager:Person)\nWHEN manager IS NULL THEN {\n  MERGE (n)-[:WORKS_FOR]->(newManager: Person {name: 'Peter', age: 36})\n}\nRETURN n.name AS employees,\n       m.name AS manager,\n       newManager.name AS newManagerNode",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "WHEN is not a clause the builders emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nOPTIONAL MATCH (n)-[:WORKS_FOR]->(manager:Person)\nCALL (*) {\n  WHEN manager IS NULL THEN {\n    MERGE (newManager: Person {name: 'Peter', age: 36})\n    MERGE (n)-[:WORKS_FOR]->(newManager)\n    RETURN newManager, n.name AS employee\n  }\n}\nRETURN newManager.name AS newManager,\n       collect(employee) AS employees",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in a CALL subquery is a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nOPTIONAL MATCH (n)-[r:WORKS_FOR]->(m:Person)\nCALL (*) { \n  WHEN n.age > 60 THEN {\n    SET n.ageGroup = 'Veteran'\n    RETURN n.ageGroup AS ageGroup\n  }\n  WHEN n.age >= 35 AND n.age <= 59 THEN {\n    SET n.ageGroup = 'Senior'\n    RETURN n.ageGroup AS ageGroup\n  }\n  ELSE {\n    SET n.ageGroup = 'Junior'\n    RETURN n.ageGroup AS ageGroup\n  }\n}\nCALL (*) {\n  WHEN m.age > n.age THEN {\n    RETURN collect([m.name, m.ageGroup]) AS manager\n  }\n}\nRETURN n.name AS name, ageGroup, manager",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in a CALL subquery is a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE EXISTS {\n  WHEN n.age > 40 THEN {\n    RETURN n.name AS x\n  }\n  ELSE {\n    MATCH (n)-[:LOVES]->(x:Person)\n    RETURN x\n  }\n}\nRETURN n.name AS name,\n       n.age AS age",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in an EXISTS subquery is a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "{\n  WHEN true THEN RETURN 1 AS x\n  WHEN false THEN RETURN 2 AS x\n  ELSE RETURN 3 AS x\n}\nUNION\n{\n  WHEN false THEN RETURN 4 AS x\n  WHEN false THEN RETURN 5 AS x\n  ELSE RETURN 6 AS x\n}",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a brace-grouped WHEN branch in a UNION is a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/conditional-queries#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nCALL (n) { \n  OPTIONAL MATCH (n)-[r:LOVES]->(m:Person)\n  CALL (*) {\n    WHEN r IS NULL THEN {\n      RETURN n.name AS person, \"Loves no one\" AS message\n    }\n    ELSE {\n      RETURN n.name AS person, \"Loves somebody\" AS message\n    }\n  }\n  RETURN person, message\n  UNION\n  CALL (*) {\n    WHEN n.age < 40 THEN {\n      RETURN n.name AS person, \"Under 40\" AS message\n    }\n    ELSE {\n      RETURN n.name AS person, \"40 or older\" AS message\n    }\n  }\n  RETURN person, message\n}\nRETURN person, collect(message) AS status",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in a CALL subquery is a form the builders do not emit"
+    }
+  ]
+}

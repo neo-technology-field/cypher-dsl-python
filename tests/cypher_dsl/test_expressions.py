@@ -9,7 +9,6 @@ from cypher_dsl import (
     Configuration,
     CypherWriter,
     DslError,
-    Quantifier,
     Renderer,
     ReturnClause,
     Scope,
@@ -20,6 +19,7 @@ from cypher_dsl import (
     asterisk,
     case,
     case_when,
+    collect_subquery,
     condition,
     count,
     count_subquery,
@@ -39,7 +39,6 @@ from cypher_dsl import (
     nodes,
     none,
     param,
-    path_pattern,
     raw,
     reduce,
     relationships,
@@ -67,7 +66,7 @@ def test_empty_collections_are_complete_values() -> None:
 
 
 def test_a_star_is_a_projection_item() -> None:
-    assert RENDERER.render(returning(asterisk())).cypher == "RETURN *"
+    assert RENDERER.render(match(PERSON).returning(asterisk())).cypher == "MATCH (p:Person) RETURN *"
 
 
 def test_map_keys_are_names_quoted_when_reserved() -> None:
@@ -76,29 +75,31 @@ def test_map_keys_are_names_quoted_when_reserved() -> None:
 
 def test_function_invocations_render_their_known_signatures() -> None:
     statement = with_(lit(1).alias("a"), lit(2).alias("b")).returning(
-        fn("point.distance", name("a"), name("b")),
+        fn("point.distance", param("from"), param("to")),
         count(name("a"), distinct=True),
         count(asterisk()),
-        element_id(name("a")),
-        nodes(name("a")),
-        relationships(name("a")),
-        length(name("a")),
+        element_id(param("node")),
+        nodes(param("path")),
+        relationships(param("path")),
+        length(param("path")),
     )
 
     assert RENDERER.render(statement).cypher == (
-        "WITH 1 AS a, 2 AS b RETURN point.distance(a, b), count(DISTINCT a), count(*), "
-        "elementId(a), nodes(a), relationships(a), length(a)"
+        "WITH 1 AS a, 2 AS b RETURN point.distance($from, $to), count(DISTINCT a), count(*), "
+        "elementId($node), nodes($path), relationships($path), length($path)"
     )
 
 
-def test_a_function_segment_is_quoted_structurally() -> None:
-    assert RENDERER.render(returning(fn("odd` name", lit(1)))).cypher == "RETURN `odd`` name`(1)"
+def test_a_qualified_function_renders_each_segment() -> None:
+    statement = returning(fn("date.truncate", lit("day"), lit("2020-01-01")))
+
+    assert RENDERER.render(statement).cypher == "RETURN date.truncate('day', '2020-01-01')"
 
 
-def test_an_unknown_function_still_walks_structured_arguments() -> None:
-    assert RENDERER.render(returning(fn("my.udf", list_(1, 2), map_({"k": 3})))).cypher == (
-        "RETURN my.udf([1, 2], {k: 3})"
-    )
+def test_a_function_walks_structured_arguments() -> None:
+    statement = returning(fn("size", list_(1, 2)), fn("keys", map_({"k": 3})))
+
+    assert RENDERER.render(statement).cypher == "RETURN size([1, 2]), keys({k: 3})"
 
 
 def test_an_unknown_function_argument_name_is_resolved() -> None:
@@ -114,12 +115,15 @@ def test_an_unqualified_path_builder_enforces_its_arity_through_fn() -> None:
     with pytest.raises(DslError, match="takes exactly one argument, but 2 were given"):
         fn("LENGTH", 1, 2)
 
-    assert RENDERER.render(returning(fn("NODES", lit([1])))).cypher == "RETURN NODES([1])"
+    assert RENDERER.render(returning(fn("NODES", param("path")))).cypher == "RETURN NODES($path)"
 
 
 def test_a_qualified_lookalike_keeps_its_arguments_without_built_in_arity() -> None:
-    assert RENDERER.render(returning(fn("custom.nodes", 1, 2))).cypher == "RETURN custom.nodes(1, 2)"
-    assert RENDERER.render(returning(fn("custom.length"))).cypher == "RETURN custom.length()"
+    invocation = fn("custom.nodes", lit(1), lit(2))
+
+    assert invocation.function_name == ("custom", "nodes")
+    assert len(invocation.arguments) == 2
+    assert fn("custom.length").arguments == ()
 
 
 def test_a_star_is_reserved_for_the_count_form() -> None:
@@ -147,7 +151,13 @@ def test_raw_text_passes_through_unchanged() -> None:
 
 
 def test_raw_is_grouped_as_the_weakest_operand() -> None:
-    assert RENDERER.render(returning(raw("a OR b") == raw("c AND d"))).cypher == ("RETURN (a OR b) = (c AND d)")
+    statement = with_(
+        lit(True).alias("a"), lit(False).alias("b"), lit(True).alias("c"), lit(False).alias("d")
+    ).returning(raw("a OR b") == raw("c AND d"))
+
+    assert RENDERER.render(statement).cypher == (
+        "WITH true AS a, false AS b, true AS c, false AS d RETURN (a OR b) = (c AND d)"
+    )
 
 
 def test_raw_rejects_empty_text() -> None:
@@ -156,7 +166,7 @@ def test_raw_rejects_empty_text() -> None:
 
 
 def test_a_string_key_is_a_property_and_any_expression_key_is_a_subscript() -> None:
-    statement = with_(lit(1).alias("r"), lit([1, 2]).alias("xs")).returning(
+    statement = with_(map_({"uid": 1, "inner": {"x": 1}}).alias("r"), lit([1, 2]).alias("xs")).returning(
         name("r")["uid"],
         name("r")[param("key")],
         name("xs")[0],
@@ -164,7 +174,7 @@ def test_a_string_key_is_a_property_and_any_expression_key_is_a_subscript() -> N
     )
 
     assert RENDERER.render(statement).cypher == (
-        "WITH 1 AS r, [1, 2] AS xs RETURN r.uid, r[$key], xs[0], r[$key].inner"
+        "WITH {uid: 1, inner: {x: 1}} AS r, [1, 2] AS xs RETURN r.uid, r[$key], xs[0], r[$key].inner"
     )
     assert RENDERER.render(statement).unbound_parameters == frozenset({"key"})
 
@@ -281,19 +291,6 @@ def test_a_distinct_with_filter_still_masks_an_input_name() -> None:
         statement.build()
 
 
-def test_a_comprehension_local_does_not_inherit_the_shadowed_group_mark() -> None:
-    chain = PERSON.relationship_to(node("Person", name="c"), "KNOWS", name="g", quantifier=Quantifier.one_or_more())
-    hop = node("Station", name="g").relationship_to(node("Station"), "HOP")
-
-    statement = match(chain).returning(
-        list_comprehension(name("g"), name("g"), where=path_pattern(hop), result=name("g")).alias("routes")
-    )
-
-    assert RENDERER.render(statement).cypher == (
-        "MATCH (p:Person)-[g:KNOWS]->+(c:Person) RETURN [g IN g WHERE (g:Station)-[:HOP]->(:Station) | g] AS routes"
-    )
-
-
 def test_case_renders_every_branch_and_its_optional_fallback() -> None:
     statement = match(PERSON).returning(
         case(
@@ -313,11 +310,11 @@ def test_case_renders_every_branch_and_its_optional_fallback() -> None:
 
 def test_a_case_expression_is_an_atom_when_it_composes() -> None:
     statement = match(PERSON).returning(
-        case(case_when(PERSON["age"] < 18, "minor"), else_=raw("p.band OR 'none'")) == raw("x")
+        case(case_when(PERSON["age"] < 18, lit(True)), else_=PERSON["age"] > 65) == lit(True)
     )
 
     assert RENDERER.render(statement).cypher == (
-        "MATCH (p:Person) RETURN CASE WHEN p.age < 18 THEN 'minor' ELSE p.band OR 'none' END = (x)"
+        "MATCH (p:Person) RETURN CASE WHEN p.age < 18 THEN true ELSE p.age > 65 END = true"
     )
 
 
@@ -358,22 +355,18 @@ def test_a_contextual_subquery_expression_composes_as_a_case_branch() -> None:
 
 def test_a_comprehension_source_may_be_a_contextual_subquery() -> None:
     statement = match(PERSON).returning(
-        list_comprehension(name("d"), count_subquery(match(node(name="p")))).alias("counts")
+        list_comprehension(name("d"), collect_subquery(match(node(name="p")).returning(name("p")))).alias("counts")
     )
 
-    assert RENDERER.render(statement).cypher == ("MATCH (p:Person) RETURN [d IN COUNT { MATCH (p) }] AS counts")
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (p:Person) RETURN [d IN COLLECT { MATCH (p) RETURN p }] AS counts"
+    )
 
 
 def test_pagination_is_owned_by_its_projection_clause() -> None:
     statement = match(PERSON).returning(PERSON["uid"]).skip(10).limit(5)
 
     assert RENDERER.render(statement).cypher == "MATCH (p:Person) RETURN p.uid SKIP 10 LIMIT 5"
-
-
-def test_pagination_keeps_a_structured_name_without_inferring_its_value() -> None:
-    statement = match(PERSON).returning(PERSON["uid"]).skip(param("offset")).limit(name("p")["size"])
-
-    assert RENDERER.render(statement).cypher == "MATCH (p:Person) RETURN p.uid SKIP $offset LIMIT p.size"
 
 
 def test_pagination_precedes_the_filter_of_its_with_clause() -> None:
@@ -400,12 +393,6 @@ def test_a_non_integer_pagination_literal_is_rejected(keyword, value) -> None:
 
     with pytest.raises(DslError, match=f"{keyword} requires an integer literal"):
         statement.skip(value) if keyword == "SKIP" else statement.limit(value)
-
-
-def test_a_negative_pagination_literal_renders() -> None:
-    statement = match(PERSON).returning(PERSON["uid"]).skip(-1).limit(-1)
-
-    assert RENDERER.render(statement).cypher == "MATCH (p:Person) RETURN p.uid SKIP -1 LIMIT -1"
 
 
 def test_pagination_is_checked_by_the_clause_that_owns_it() -> None:

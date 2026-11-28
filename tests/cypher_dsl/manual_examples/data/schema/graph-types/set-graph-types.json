@@ -1,0 +1,111 @@
+{
+  "page": "schema/graph-types/set-graph-types.adoc",
+  "entries": [
+    {
+      "id": "schema/graph-types/set-graph-types#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (:Person => :Resident {name :: STRING NOT NULL}),\n    (:Pet => :Resident&Animal {healthCertificate :: STRING, name :: STRING}),\n    (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City)\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n      REQUIRE (p.name, p.ssn) IS KEY, // <1>\n    (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}), // <2>\n    (c:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(c) \n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (alice:Person:Resident {name: 'Alice Carlyle', ssn: 987654321}),\n       (ben:Person:Resident {name: 'Benjamin Davis', ssn: 456789123}),\n       (ozzy:Pet:Resident:Animal {insuranceNumber: 876543210, healthCertificate: 'HC789123', name: 'Ozzy'}),\n       (zoey:Pet:Resident:Animal {insuranceNumber: 564738291, name: 'Zoey'}),\n       (nyc:City {name: 'New York City', population: 8097282}),\n       (la:City {name: 'Los Angeles'}),\n       (alice)-[:LIVES_IN {since: date('2018-06-15')}]->(nyc),\n       (ozzy)-[:LIVES_IN {since: date('2022-08-09')}]->(nyc),\n       (ben)-[:LIVES_IN {since: date('1999-10-17')}]->(la),\n       (zoey)-[:LIVES_IN {since: date('2015-08-11')}]->(la)",
+      "status": "unmodified",
+      "transcription": "schema/graph-types/set-graph-types#create_residents_pets_and_cities"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (:Person:Resident {name: 'Alice Carlyle', ssn: 987654321}) // <1>\nCREATE (:Person {name: 'Alice Carlyle', ssn: 123456789}) // <2>\nCREATE (:Person:Resident {name: 'Alice Carlyle'}) // <3>\nCREATE (:Person:Resident {name: 'Alice Carlyle', ssn: 'HNB48182'}) // <4>",
+      "status": "never",
+      "reason": "the block holds four statements, each a deliberate error against the graph type.",
+      "gap": "deliberate error examples"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (:Human {name: 'Carl Ericsson' ssn: 765498321})-[:LIVES_IN {since: date('1999-10-17')}]->(:City {name: 'Toronto'}) // <1>\nMATCH (alice:Person:Resident {name: 'Alice Carlyle'})\nCREATE (alice)-[:LIVES_IN {since: date('1999-10-17')}]->(:Country {name: 'Canada'}) // <2>\nCREATE (alice)-[:LIVES_IN]->(:City {name: 'Toronto'}) // <3>\nCREATE (alice)-[:LIVES_IN {since: '1999-10-17'}]->(:City {name: 'Toronto'}) <4>",
+      "status": "never",
+      "reason": "the block holds four statements, each a deliberate error against the graph type.",
+      "gap": "deliberate error examples"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (carl:Person:Resident {name: 'Carl Ericson', ssn: 162734679, born: date('1998-08-08')}), // <1>\n       (molly:Pet:Resident:Animal {name: 'Molly', insuranceNumber: 672829172, healthCertificate: 'HT654987', breed: 'Alsatian'}), // <2>\n       (atlanta:City {name: 'Atlanta', population: 2794356, country: 'USA'}), // <3>\n       (carl)-[:LIVES_IN {since: date('2020-09-15'), address: '101, Jasper Avenue'}]->(atlanta)<-[:LIVES_IN {since: date('2022-10-22')}]-(molly) // <4>",
+      "status": "unmodified",
+      "transcription": "schema/graph-types/set-graph-types#create_person_pet_and_city_with_extra_properties"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (:StrayAnimal:Animal:Resident {id: '24.09-172898'}),\n       (:Robot:Resident {name: 'Gary', application: 'Veterinary medicine'})",
+      "status": "unmodified",
+      "transcription": "schema/graph-types/set-graph-types#create_stray_animal_and_robot"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (ben:Person {name: 'Benjamin Davis'}), (zoey:Pet {name: 'Zoey'}), (gary:Robot {name: 'Gary'})\nCREATE (ben)-[:OWNER_OF {ownershipId: 'GTHD-985'}]->(zoey),\n       (ben)-[:WORKS_FOR {role: 'Product Manager'}]->(healthyPets:Company {name: 'Healthy Pets Inc.', address: '4567 Wellness Drive, Los Angeles, CA 90001'}),\n       (gary)-[:INSTALLED_AT]->(healthyPets)",
+      "status": "unmodified",
+      "transcription": "schema/graph-types/set-graph-types#link_person_pet_and_company"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#9",
+      "block": 9,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n  (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n    REQUIRE (p.name, p.ssn) IS KEY,\n  (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n  (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n  (:Robot => :Resident {name :: STRING, id :: INTEGER IS KEY}), // <1>\n  (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City),\n  (:Person)-[r:OWNER_OF => {ownershipId :: INTEGER IS UNIQUE})->(:Pet) // <2>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n  (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n    REQUIRE (p.name, p.ssn) IS KEY,\n  (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n  (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n  (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City),\n  CONSTRAINT company_name FOR (c:Company) REQUIRE c.name IS KEY, // <1>\n  CONSTRAINT animal_id FOR (a:Animal) REQUIRE a.id IS UNIQUE // <2>\n}  ",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/set-graph-types#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n  (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n    REQUIRE (p.name, p.ssn) IS KEY,\n  (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n  (:Robot => :Resident {application :: STRING NOT NULL}),\n  (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n  (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City),\n  CONSTRAINT company_name FOR (c:Company) REQUIRE c.name IS KEY,\n  CONSTRAINT animal_id FOR (a:Animal) REQUIRE a.id IS UNIQUE,\n  CONSTRAINT resident_address FOR (resident:Resident) REQUIRE resident.address IS :: STRING // <1>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    }
+  ]
+}

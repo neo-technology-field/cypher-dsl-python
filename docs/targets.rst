@@ -45,8 +45,8 @@ language for another statement. Selecting a language never bypasses a release fl
 
     MATCH (p:Person) RETURN p
 
-Pin the language when the text must name it
--------------------------------------------
+Pin the language in the text
+----------------------------
 
 ``Language.CYPHER_5`` and ``Language.CYPHER_25`` always render their prefix. A pinned
 language that cannot express a statement's required syntax is refused. Pinning makes the
@@ -60,41 +60,21 @@ language explicit at the cost of restricting which syntax the statement can use.
     statement = match(person).returning(person)
     for language in (Language.CYPHER_5, Language.CYPHER_25):
         configuration = Configuration(
-            server_version="2026.10.2", language=language
+            server_version="2026.10.2", language=language, pretty_print=True
         )
         print(Renderer.get(configuration).render(statement).cypher)
 
 .. code-block:: cypher
 
-    CYPHER 5 MATCH (p:Person) RETURN p
-    CYPHER 25 MATCH (p:Person) RETURN p
+    CYPHER 5
+    MATCH (p:Person) RETURN p
+    CYPHER 25
+    MATCH (p:Person) RETURN p
 
-The prefixes were introduced in these releases, separate from the syntax floors above:
-
-.. list-table::
-   :header-rows: 1
-
-   * - Selection
-     - Prefix
-     - Introduced in
-   * - ``Language.CYPHER_5``
-     - ``CYPHER 5``
-     - 5.21
-   * - ``Language.CYPHER_25``
-     - ``CYPHER 25``
-     - 2025.06
-
-- The
-  `Cypher additions manual <https://neo4j.com/docs/cypher-manual/current/deprecations-additions-removals-compatibility/#cypher-deprecations-additions-removals-2025.06>`_
-  states that selecting ``CYPHER 5`` was introduced in Neo4j 5.21, below the supported
-  minimum, so every supported target accepts that prefix and no floor enforces it. The
-  `tagged 5.21 parser test <https://github.com/neo4j/neo4j/blob/5.21/community/cypher/cypher/src/test/scala/org/neo4j/cypher/internal/PreParserTest.scala>`_
-  accepts ``CYPHER 5 RETURN 42``.
-- The
-  `Select Cypher version manual <https://neo4j.com/docs/cypher-manual/current/queries/select-version/>`_
-  requires Neo4j 2025.06 or later for ``CYPHER 25``. This is the one language floor the
-  library enforces at construction. Its 2025.06 introduction does not date the older
-  ``CYPHER 5`` prefix.
+``CYPHER 5`` is available on every supported release. ``CYPHER 25`` needs Neo4j 2025.06 or
+later, the one language floor the library enforces at construction. The `Select Cypher
+version manual <https://neo4j.com/docs/cypher-manual/current/queries/select-version/>`_
+states how a query selects a language.
 
 An unavailable language is rejected when the configuration is built:
 
@@ -113,8 +93,8 @@ An unavailable language is rejected when the configuration is built:
     CYPHER 25 requires Neo4j 2025.06 or later, but server_version is 5.26.0.
     Select a compatible release or language.
 
-Suppress the prefix only when the database default is controlled
-----------------------------------------------------------------
+Suppress the prefix
+-------------------
 
 ``Language.NONE`` never renders a language prefix. It still checks every release floor,
 but leaves the language to the database default. A release that supports
@@ -137,20 +117,23 @@ that default, so the application must control it.
 
     MATCH (p:Person) RETURN p
 
-Quote every name when output should not depend on context
----------------------------------------------------------
+Quote every name
+----------------
 
 ``Configuration(server_version="5.26", always_escape_names=True)`` backticks every
 identifier. The default quotes only names that need it, which keeps output close to
-hand-written Cypher. Forced escaping produces valid but noisy text, and upstream fixtures
-that use it expect the extra backticks.
+hand-written Cypher. Forced escaping produces valid but noisy text. It does not quote the
+segments of a function or procedure name, so ``fn("my.fun")`` still renders ``my.fun`` and
+``call_procedure("my.proc")`` still renders ``my.proc``. :ref:`How names are quoted
+<how-names-are-quoted>` covers the identifier and parameter rules.
 
 .. _pretty-print:
 
 Render statements for reading
 -----------------------------
 
-``Configuration(pretty_print=True)`` permits layout breaks in the body of a statement. The
+``Configuration(server_version="5.26", pretty_print=True)`` permits layout breaks in the
+structured syntax of a statement. Caller-supplied raw text is written unchanged. The
 layout keeps a group on one line while it fits the remaining 120 columns, so a short
 statement stays on one line. A single token longer than the width is not broken. In pretty
 output, a language prefix always sits on its own line, so ``RETURN 1`` is one line and the

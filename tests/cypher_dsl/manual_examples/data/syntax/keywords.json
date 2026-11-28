@@ -1,0 +1,23 @@
+{
+  "page": "syntax/keywords.adoc",
+  "entries": [
+    {
+      "id": "syntax/keywords#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "WITH 123 AS true\nRETURN true AS x",
+      "status": "unmodified",
+      "transcription": "syntax/keywords#true_as_variable"
+    },
+    {
+      "id": "syntax/keywords#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "WITH 123 AS true\nRETURN `true` AS x",
+      "status": "unmodified",
+      "transcription": "syntax/keywords#quoted_true_as_variable"
+    }
+  ]
+}

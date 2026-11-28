@@ -1,0 +1,61 @@
+{
+  "page": "expressions/predicates/boolean-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/boolean-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {name:'Alice', age: 65, role: 'Project manager', email: 'alice@company.com'}),\n       (cecil:Person {name: 'Cecil', age: 25, role: 'Software developer', email: 'cecil@private.se'}),\n       (cecilia:Person {name: 'Cecilia', age: 31, role: 'Software developer'}),\n       (charlie:Person {name: 'Charlie', age: 61, role: 'Security engineer'}),\n       (daniel:Person {name: 'Daniel', age: 39, role: 'Director', email: 'daniel@company.com'}),\n       (eskil:Person {name: 'Eskil', age: 39, role: 'CEO', email: 'eskil@company.com'})",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/boolean-operators#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/boolean-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age > 30 AND n.role = 'Software developer'\nRETURN n.name AS name, n.age AS age, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/boolean-operators#and_predicate"
+    },
+    {
+      "id": "expressions/predicates/boolean-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age < 30 OR n.role = 'Software developer'\nRETURN n.name AS name, n.age AS age, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/boolean-operators#or_predicate"
+    },
+    {
+      "id": "expressions/predicates/boolean-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.age > 30 XOR n.role = 'Software developer'\nRETURN n.name AS name, n.age AS age, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/boolean-operators#xor_predicate"
+    },
+    {
+      "id": "expressions/predicates/boolean-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE NOT n.age = 39\nRETURN n.name AS name, n.age AS age",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/boolean-operators#not_predicate"
+    },
+    {
+      "id": "expressions/predicates/boolean-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role = 'Software developer' XOR (n.age > 60 AND n.role = 'Security engineer') OR NOT (n.role = 'Director' OR n.name = 'Eskil')\nRETURN n.name AS name, n.age AS age, n.role AS role",
+      "status": "modified",
+      "transcription": "expressions/predicates/boolean-operators#combined_predicate",
+      "expected": "MATCH (n:Person) WHERE n.`role` = 'Software developer' XOR n.age > 60 AND n.`role` = 'Security engineer' OR NOT (n.`role` = 'Director' OR n.`name` = 'Eskil') RETURN n.`name` AS `name`, n.age AS age, n.`role` AS `role`",
+      "reason": "Parentheses render only where operator precedence needs them."
+    }
+  ]
+}

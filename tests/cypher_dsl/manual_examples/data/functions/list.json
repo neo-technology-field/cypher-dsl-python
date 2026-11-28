@@ -1,0 +1,229 @@
+{
+  "page": "functions/list.adoc",
+  "entries": [
+    {
+      "id": "functions/list#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (alice:Developer {name:'Alice', age: 38, eyes: 'Brown'}),\n  (bob:Administrator {name: 'Bob', age: 25, eyes: 'Blue'}),\n  (charlie:Administrator {name: 'Charlie', age: 53, eyes: 'Green'}),\n  (daniel:Administrator {name: 'Daniel', age: 54, eyes: 'Brown'}),\n  (eskil:Designer {name: 'Eskil', age: 41, eyes: 'blue', likedColors: ['Pink', 'Yellow', 'Black']}),\n  (alice)-[:KNOWS]->(bob),\n  (alice)-[:KNOWS]->(charlie),\n  (bob)-[:KNOWS]->(daniel),\n  (charlie)-[:KNOWS]->(daniel),\n  (bob)-[:MARRIED]->(eskil)",
+      "status": "unmodified",
+      "transcription": "functions/list#setup_example_graph"
+    },
+    {
+      "id": "functions/list#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.distinct([1, 3, 2, 4, 2, 3, 1])",
+      "status": "unmodified",
+      "transcription": "functions/list#distinct_values"
+    },
+    {
+      "id": "functions/list#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.distinct([1, true, true, null, 'a', false, true, 1, null])",
+      "status": "unmodified",
+      "transcription": "functions/list#distinct_values_of_mixed_types"
+    },
+    {
+      "id": "functions/list#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.flatten(['a', ['b', ['c']]], 2)",
+      "status": "unmodified",
+      "transcription": "functions/list#flatten_to_depth"
+    },
+    {
+      "id": "functions/list#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.flatten(['a', ['b', ['c']]])",
+      "status": "unmodified",
+      "transcription": "functions/list#flatten_completely"
+    },
+    {
+      "id": "functions/list#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.indexOf(['a', 'b', 'c', 'c'], 'c')",
+      "status": "unmodified",
+      "transcription": "functions/list#index_of_present_value"
+    },
+    {
+      "id": "functions/list#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.indexOf([1, 'b', false], 4.3)",
+      "status": "unmodified",
+      "transcription": "functions/list#index_of_absent_value"
+    },
+    {
+      "id": "functions/list#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.insert([true, 'a', 1, 5.4], 1, false)",
+      "status": "unmodified",
+      "transcription": "functions/list#insert_value"
+    },
+    {
+      "id": "functions/list#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.max([true, 'a', 1, 5.4])",
+      "status": "unmodified",
+      "transcription": "functions/list#max_value"
+    },
+    {
+      "id": "functions/list#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.min([true, 'a', 1, 5.4])",
+      "status": "unmodified",
+      "transcription": "functions/list#min_value"
+    },
+    {
+      "id": "functions/list#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.remove([true, 'a', 1, 5.4], 1)",
+      "status": "unmodified",
+      "transcription": "functions/list#remove_value"
+    },
+    {
+      "id": "functions/list#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN coll.sort([true, 'a', 1, 2])",
+      "status": "unmodified",
+      "transcription": "functions/list#sort_list"
+    },
+    {
+      "id": "functions/list#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a) WHERE a.name = 'Alice'\nRETURN keys(a)",
+      "status": "unmodified",
+      "transcription": "functions/list#keys_of_node"
+    },
+    {
+      "id": "functions/list#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a) WHERE a.name = 'Alice'\nRETURN labels(a)",
+      "status": "unmodified",
+      "transcription": "functions/list#labels_of_node"
+    },
+    {
+      "id": "functions/list#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-->(b)-->(c)\nWHERE a.name = 'Alice' AND c.name = 'Eskil'\nRETURN nodes(p)",
+      "status": "unmodified",
+      "transcription": "functions/list#nodes_of_path"
+    },
+    {
+      "id": "functions/list#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN range(0, 10), range(2, 18, 3), range(0, 5, -1)",
+      "status": "unmodified",
+      "transcription": "functions/list#range_lists"
+    },
+    {
+      "id": "functions/list#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-->(b)-->(c)\nWHERE a.name = 'Alice' AND b.name = 'Bob' AND c.name = 'Daniel'\nRETURN reduce(totalAge = 0, n IN nodes(p) | totalAge + n.age) AS reduction",
+      "status": "unmodified",
+      "transcription": "functions/list#reduce_total_age"
+    },
+    {
+      "id": "functions/list#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a)-->(b)-->(c)\nWHERE a.name = 'Alice' AND c.name = 'Eskil'\nRETURN relationships(p)",
+      "status": "unmodified",
+      "transcription": "functions/list#relationships_of_path"
+    },
+    {
+      "id": "functions/list#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [4923,'abc',521, null, 487] AS ids\nRETURN reverse(ids)",
+      "status": "unmodified",
+      "transcription": "functions/list#reverse_list"
+    },
+    {
+      "id": "functions/list#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a) WHERE a.name = 'Eskil'\nRETURN a.likedColors, tail(a.likedColors)",
+      "status": "unmodified",
+      "transcription": "functions/list#liked_colours_and_tail"
+    },
+    {
+      "id": "functions/list#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toBooleanList(null) as noList,\ntoBooleanList([null, null]) as nullsInList,\ntoBooleanList(['a string', true, 'false', null, ['A','B']]) as mixedList",
+      "status": "modified",
+      "transcription": "functions/list#to_boolean_list",
+      "expected": "RETURN toBooleanList(null) AS noList, toBooleanList([null, null]) AS nullsInList, toBooleanList(['a string', true, 'false', null, ['A', 'B']]) AS mixedList",
+      "reason": "The renderer writes keywords in upper case and a list literal with a space after each comma."
+    },
+    {
+      "id": "functions/list#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toFloatList(null) as noList,\ntoFloatList([null, null]) as nullsInList,\ntoFloatList(['a string', 2.5, '3.14159', null, ['A','B']]) as mixedList",
+      "status": "modified",
+      "transcription": "functions/list#to_float_list",
+      "expected": "RETURN toFloatList(null) AS noList, toFloatList([null, null]) AS nullsInList, toFloatList(['a string', 2.5, '3.14159', null, ['A', 'B']]) AS mixedList",
+      "reason": "The renderer writes keywords in upper case and a list literal with a space after each comma."
+    },
+    {
+      "id": "functions/list#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toIntegerList(null) as noList,\ntoIntegerList([null, null]) as nullsInList,\ntoIntegerList(['a string', 2, '5', null, ['A','B']]) as mixedList",
+      "status": "modified",
+      "transcription": "functions/list#to_integer_list",
+      "expected": "RETURN toIntegerList(null) AS noList, toIntegerList([null, null]) AS nullsInList, toIntegerList(['a string', 2, '5', null, ['A', 'B']]) AS mixedList",
+      "reason": "The renderer writes keywords in upper case and a list literal with a space after each comma."
+    },
+    {
+      "id": "functions/list#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN toStringList(null) as noList,\ntoStringList([null, null]) as nullsInList,\ntoStringList(['already a string', 2, date({year:1955, month:11, day:5}), null, ['A','B']]) as mixedList",
+      "status": "modified",
+      "transcription": "functions/list#to_string_list",
+      "expected": "RETURN toStringList(null) AS noList, toStringList([null, null]) AS nullsInList, toStringList(['already a string', 2, date({year: 1955, month: 11, day: 5}), null, ['A', 'B']]) AS mixedList",
+      "reason": "The renderer writes keywords in upper case, a list literal with a space after each comma, and a map literal with a space after each colon."
+    }
+  ]
+}

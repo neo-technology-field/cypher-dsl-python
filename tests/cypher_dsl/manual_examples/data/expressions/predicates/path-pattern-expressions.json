@@ -1,0 +1,88 @@
+{
+  "page": "expressions/predicates/path-pattern-expressions.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/path-pattern-expressions#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (alice:Person {name:'Alice', age: 65, role: 'Project manager'}),\n       (cecil:Person {name: 'Cecil', age: 25, role: 'Software developer'}),\n       (cecilia:Person {name: 'Cecilia', age: 31, role: 'Software developer'}),\n       (cecil)-[:WORKS_FOR {since: 2023}]->(alice),\n       (cecilia)-[:WORKS_FOR {since: 2015}]->(alice)",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/path-pattern-expressions#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (employee:Person)\nWHERE (employee)-[:WORKS_FOR]->(:Person {name: 'Alice'})\nRETURN employee.name AS employee",
+      "status": "modified",
+      "transcription": "expressions/predicates/path-pattern-expressions#works_for_alice",
+      "expected": "MATCH (employee:Person) WHERE (employee:Person)-[:WORKS_FOR]->(:Person {`name`: 'Alice'}) RETURN employee.`name` AS employee",
+      "reason": "A restated node in a path pattern renders its label."
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (employee:Person)\nWHERE NOT employee.name = 'Cecil' AND (employee)-[:WORKS_FOR]->(:Person {name: 'Alice'})\nRETURN employee.name AS employee",
+      "status": "modified",
+      "transcription": "expressions/predicates/path-pattern-expressions#works_for_alice_and_is_not_cecil",
+      "expected": "MATCH (employee:Person) WHERE NOT employee.`name` = 'Cecil' AND (employee:Person)-[:WORKS_FOR]->(:Person {`name`: 'Alice'}) RETURN employee.`name` AS employee",
+      "reason": "A restated node in a path pattern renders its label."
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN NOT (:Person {name: \"Alice\"})<-[:WORKS_FOR {since: 2023}]-(:Person) AS patternCheck",
+      "status": "modified",
+      "transcription": "expressions/predicates/path-pattern-expressions#negated_pattern_in_a_projection",
+      "expected": "RETURN NOT (:Person {`name`: 'Alice'})<-[:WORKS_FOR {since: 2023}]-(:Person) AS patternCheck",
+      "reason": "A property map in a pattern holds a space after each colon, and a string literal renders single-quoted."
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN exists((:Person)-[:WORKS_FOR {since: 2023}]->(:Person {name: \"Alice\"})) AS patternCheck",
+      "status": "modified",
+      "transcription": "expressions/predicates/path-pattern-expressions#exists_pattern_in_a_projection",
+      "expected": "RETURN EXISTS { MATCH (:Person)-[:WORKS_FOR {since: 2023}]->(:Person {`name`: 'Alice'}) } AS patternCheck",
+      "reason": "EXISTS renders a subquery holding the MATCH clause, and a string literal renders single-quoted."
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (employee:Person)-[:WORKS_FOR]->(p)\n  WHERE (p:Person)\nRETURN employee.name AS employee, (p:Person) AS workForAPeron",
+      "status": "modified",
+      "transcription": "expressions/predicates/path-pattern-expressions#label_test_in_where_and_projection",
+      "expected": "MATCH (employee:Person)-[:WORKS_FOR]->(p) WHERE p:Person RETURN employee.`name` AS employee, p:Person AS workForAPeron",
+      "reason": "A label test renders in the colon form without the parentheses around its element."
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (employee:Person)-[:WORKS_FOR]->(p)\n  WHERE p:Person\nRETURN employee.name AS employee, p:Person AS workForAPerson",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/path-pattern-expressions#label_test_in_both_positions"
+    },
+    {
+      "id": "expressions/predicates/path-pattern-expressions#8",
+      "block": 8,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (employee:Person)-[:WORKS_FOR]->(p)\n  WHERE (p)\nRETURN employee.name AS employee",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "a bare node pattern is not a predicate"
+    }
+  ]
+}

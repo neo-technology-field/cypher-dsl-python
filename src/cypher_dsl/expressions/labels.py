@@ -293,8 +293,7 @@ class ColonConjunction(LabelExpression):
         if len(self.terms) < 2:
             raise DslError("A colon conjunction joins at least two label names.")
         for term in self.terms:
-            if isinstance(term, DynamicLabel):
-                _require_plain_dynamic_label(term, "A colon list")
+            if isinstance(term, (DynamicLabel, LabelName)):
                 continue
             if not isinstance(term, LabelName):
                 raise DslError(f"A colon conjunction holds label names and $() terms, not {type(term).__name__}.")
@@ -388,15 +387,6 @@ def label_all(expression: Expression) -> DynamicLabel:
         'MATCH (n:Person&$all($tags)) RETURN n.uid'
     """
     return DynamicLabel(expression, DynamicLabelMode.ALL)
-
-
-def _require_plain_dynamic_label(label: DynamicLabel, construct: str) -> None:
-    """Reject a ``$any()`` or ``$all()`` term where only a writable ``$()`` or colon term is valid."""
-    if label.mode is not DynamicLabelMode.PLAIN:
-        raise DslError(
-            f"{construct} writes a dynamic label with dynamic_label(), not label_any() or label_all(). "
-            "$any and $all are read forms."
-        )
 
 
 def label(name: str) -> LabelName:

@@ -1,0 +1,664 @@
+{
+  "page": "functions/temporal/index.adoc",
+  "entries": [
+    {
+      "id": "functions/temporal/index#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date() AS currentDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_date"
+    },
+    {
+      "id": "functions/temporal/index#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "RETURN date({timezone: 'America/Los Angeles'}) AS currentDateInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_date_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate({year: 1984, month: 10, day: 11}),\ndate({year: 1984, month: 10}),\ndate({year: 1984})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_from_calendar_date"
+    },
+    {
+      "id": "functions/temporal/index#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate({year: 1984, week: 10, dayOfWeek: 3}),\ndate({year: 1984, week: 10}),\ndate({year: 1984})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_from_week_date"
+    },
+    {
+      "id": "functions/temporal/index#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate({year: 1984, quarter: 3, dayOfQuarter: 45}),\ndate({year: 1984, quarter: 3}),\ndate({year: 1984})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_from_quarter_date"
+    },
+    {
+      "id": "functions/temporal/index#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate({year: 1984, ordinalDay: 202}),\ndate({year: 1984})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_from_ordinal_date"
+    },
+    {
+      "id": "functions/temporal/index#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate({year: 1984, month: 11, day: 11}),\nlocaldatetime({year: 1984, month: 11, day: 11, hour: 12, minute: 31, second: 14}),\ndatetime({year: 1984, month: 11, day: 11, hour: 12, timezone: '+01:00'})\n] AS dd\nRETURN date({date: dd}) AS dateOnly, date({date: dd, day: 28}) AS dateDay",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_from_other_temporal"
+    },
+    {
+      "id": "functions/temporal/index#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndate('2015-07-21'),\ndate('2015-07'),\ndate('201507'),\ndate('2015-W30-2'),\ndate('2015202'),\ndate('2015'),\ndate('11/18/1986', \"MM/dd/yyyy\")\n] AS theDate\nRETURN theDate",
+      "status": "modified",
+      "transcription": "functions/temporal/index#date_from_string",
+      "expected": "UNWIND [date('2015-07-21'), date('2015-07'), date('201507'), date('2015-W30-2'), date('2015202'), date('2015'), date('11/18/1986', 'MM/dd/yyyy')] AS theDate RETURN theDate",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "functions/temporal/index#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.realtime() AS currentDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_realtime"
+    },
+    {
+      "id": "functions/temporal/index#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.realtime('America/Los Angeles') AS currentDateInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_realtime_zone"
+    },
+    {
+      "id": "functions/temporal/index#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.statement() AS currentDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_statement"
+    },
+    {
+      "id": "functions/temporal/index#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN date.transaction() AS currentDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_transaction"
+    },
+    {
+      "id": "functions/temporal/index#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  datetime({\n    year: 2017, month: 11, day: 11,\n    hour: 12, minute: 31, second: 14, nanosecond: 645876123,\n    timezone: '+01:00'\n  }) AS d\nRETURN\n  date.truncate('millennium', d) AS truncMillenium,\n  date.truncate('century', d) AS truncCentury,\n  date.truncate('decade', d) AS truncDecade,\n  date.truncate('year', d, {day: 5}) AS truncYear,\n  date.truncate('weekYear', d) AS truncWeekYear,\n  date.truncate('quarter', d) AS truncQuarter,\n  date.truncate('month', d) AS truncMonth,\n  date.truncate('week', d, {dayOfWeek: 2}) AS truncWeek,\n  date.truncate('day', d) AS truncDay",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#date_truncate"
+    },
+    {
+      "id": "functions/temporal/index#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime() AS currentDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_datetime"
+    },
+    {
+      "id": "functions/temporal/index#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime({timezone: 'America/Los Angeles'}) AS currentDateTimeInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_datetime_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, second: 14, millisecond: 123, microsecond: 456, nanosecond: 789}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, second: 14, millisecond: 645, timezone: '+01:00'}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, second: 14, nanosecond: 645876123, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, second: 14, timezone: '+01:00'}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, second: 14}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, minute: 31, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, month: 10, day: 11, hour: 12, timezone: '+01:00'}),\ndatetime({year: 1984, month: 10, day: 11, timezone: 'Europe/Stockholm'})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_calendar"
+    },
+    {
+      "id": "functions/temporal/index#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, minute: 31, second: 14, millisecond: 645}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, minute: 31, second: 14, nanosecond: 645876123, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, minute: 31, second: 14, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, minute: 31, second: 14}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, hour: 12, timezone: '+01:00'}),\ndatetime({year: 1984, week: 10, dayOfWeek: 3, timezone: 'Europe/Stockholm'})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_week"
+    },
+    {
+      "id": "functions/temporal/index#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndatetime({year: 1984, quarter: 3, dayOfQuarter: 45, hour: 12, minute: 31, second: 14, microsecond: 645876}),\ndatetime({year: 1984, quarter: 3, dayOfQuarter: 45, hour: 12, minute: 31, second: 14, timezone: '+01:00'}),\ndatetime({year: 1984, quarter: 3, dayOfQuarter: 45, hour: 12, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, quarter: 3, dayOfQuarter: 45})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_quarter"
+    },
+    {
+      "id": "functions/temporal/index#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndatetime({year: 1984, ordinalDay: 202, hour: 12, minute: 31, second: 14, millisecond: 645}),\ndatetime({year: 1984, ordinalDay: 202, hour: 12, minute: 31, second: 14, timezone: '+01:00'}),\ndatetime({year: 1984, ordinalDay: 202, timezone: 'Europe/Stockholm'}),\ndatetime({year: 1984, ordinalDay: 202})\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_ordinal"
+    },
+    {
+      "id": "functions/temporal/index#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ndatetime('2015-07-21T21:40:32.142+0100'),\ndatetime('2015-W30-2T214032.142Z'),\ndatetime('2015T214032-0100'),\ndatetime('20150721T21:40-01:30'),\ndatetime('2015-W30T2140-02'),\ndatetime('2015202T21+18:00'),\ndatetime('2015-07-21T21:40:32.142[Europe/London]'),\ndatetime('2015-07-21T21:40:32.142-04[America/New_York]'),\ndatetime('Tuesday, November 18, AD 1986', 'EEEE, MMMM d, G uuuu')\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_string"
+    },
+    {
+      "id": "functions/temporal/index#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "WITH date({year: 1984, month: 10, day: 11}) AS dd\nRETURN\n  datetime({date: dd, hour: 10, minute: 10, second: 10}) AS dateHHMMSS,\n  datetime({date: dd, hour: 10, minute: 10, second: 10, timezone:'+05:00'}) AS dateHHMMSSTimezone,\n  datetime({date: dd, day: 28, hour: 10, minute: 10, second: 10}) AS dateDDHHMMSS,\n  datetime({date: dd, day: 28, hour: 10, minute: 10, second: 10, timezone:'Pacific/Honolulu'}) AS dateDDHHMMSSTimezone",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_date"
+    },
+    {
+      "id": "functions/temporal/index#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time({hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}) AS tt\nRETURN\n  datetime({year: 1984, month: 10, day: 11, time: tt}) AS YYYYMMDDTime,\n  datetime({year: 1984, month: 10, day: 11, time: tt, timezone:'+05:00'}) AS YYYYMMDDTimeTimezone,\n  datetime({year: 1984, month: 10, day: 11, time: tt, second: 42}) AS YYYYMMDDTimeSS,\n  datetime({year: 1984, month: 10, day: 11, time: tt, second: 42, timezone: 'Pacific/Honolulu'}) AS YYYYMMDDTimeSSTimezone",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_date_and_time"
+    },
+    {
+      "id": "functions/temporal/index#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  date({year: 1984, month: 10, day: 11}) AS dd,\n  localtime({hour: 12, minute: 31, second: 14, millisecond: 645}) AS tt\nRETURN\n  datetime({date: dd, time: tt}) AS dateTime,\n  datetime({date: dd, time: tt, timezone: '+05:00'}) AS dateTimeTimezone,\n  datetime({date: dd, time: tt, day: 28, second: 42}) AS dateTimeDDSS,\n  datetime({date: dd, time: tt, day: 28, second: 42, timezone: 'Pacific/Honolulu'}) AS dateTimeDDSSTimezone",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_date_and_local_time"
+    },
+    {
+      "id": "functions/temporal/index#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  datetime({\n    year: 1984, month: 10, day: 11,\n    hour: 12,\n    timezone: 'Europe/Stockholm'\n  }) AS dd\nRETURN\n  datetime({datetime: dd}) AS dateTime,\n  datetime({datetime: dd, timezone: '+05:00'}) AS dateTimeTimezone,\n  datetime({datetime: dd, day: 28, second: 42}) AS dateTimeDDSS,\n  datetime({datetime: dd, day: 28, second: 42, timezone: 'Pacific/Honolulu'}) AS dateTimeDDSSTimezone",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_datetime"
+    },
+    {
+      "id": "functions/temporal/index#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime({epochSeconds: timestamp() / 1000, nanosecond: 23}) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_epoch_seconds"
+    },
+    {
+      "id": "functions/temporal/index#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime({epochMillis: 424797300000}) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_epoch_millis"
+    },
+    {
+      "id": "functions/temporal/index#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN zoned_datetime('2022-06-14T10:02:30Z') AS theDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#zoned_datetime_from_string"
+    },
+    {
+      "id": "functions/temporal/index#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime.fromEpoch(1683000000, 123456789) AS dateTimeFromEpoch\nRETURN dateTimeFromEpoch",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_epoch"
+    },
+    {
+      "id": "functions/temporal/index#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "WITH datetime.fromEpochMillis(1724198400000) AS dateTimeFromMillis\nRETURN dateTimeFromMillis",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_from_epoch_millis_function"
+    },
+    {
+      "id": "functions/temporal/index#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.realtime() AS currentDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_realtime"
+    },
+    {
+      "id": "functions/temporal/index#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.statement() AS currentDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_statement"
+    },
+    {
+      "id": "functions/temporal/index#32",
+      "block": 32,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.transaction() AS currentDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_transaction"
+    },
+    {
+      "id": "functions/temporal/index#33",
+      "block": 33,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN datetime.transaction('America/Los Angeles') AS currentDateTimeInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_transaction_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  datetime({\n    year:2017, month:11, day:11,\n    hour:12, minute:31, second:14, nanosecond: 645876123,\n    timezone: '+03:00'\n  }) AS d\nRETURN\n  datetime.truncate('millennium', d, {timezone: 'Europe/Stockholm'}) AS truncMillenium,\n  datetime.truncate('year', d, {day: 5}) AS truncYear,\n  datetime.truncate('month', d) AS truncMonth,\n  datetime.truncate('day', d, {millisecond: 2}) AS truncDay,\n  datetime.truncate('hour', d) AS truncHour,\n  datetime.truncate('second', d) AS truncSecond",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#datetime_truncate"
+    },
+    {
+      "id": "functions/temporal/index#35",
+      "block": 35,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_now"
+    },
+    {
+      "id": "functions/temporal/index#36",
+      "block": 36,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime({timezone: 'America/Los Angeles'}) AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_now_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  localdatetime({\n    year: 1984, month: 10, day: 11,\n    hour: 12, minute: 31, second: 14, millisecond: 123, microsecond: 456, nanosecond: 789\n  }) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_calendar"
+    },
+    {
+      "id": "functions/temporal/index#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  localdatetime({\n    year: 1984, week: 10, dayOfWeek: 3,\n    hour: 12, minute: 31, second: 14, millisecond: 645\n  }) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_week"
+    },
+    {
+      "id": "functions/temporal/index#39",
+      "block": 39,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  localdatetime({\n    year: 1984, quarter: 3, dayOfQuarter: 45,\n    hour: 12, minute: 31, second: 14, nanosecond: 645876123\n  }) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_quarter"
+    },
+    {
+      "id": "functions/temporal/index#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN\n  localdatetime({\n    year: 1984, ordinalDay: 202,\n    hour: 12, minute: 31, second: 14, microsecond: 645876\n  }) AS theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_ordinal"
+    },
+    {
+      "id": "functions/temporal/index#41",
+      "block": 41,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nlocaldatetime('2015-07-21T21:40:32.142'),\nlocaldatetime('2015-W30-2T214032.142'),\nlocaldatetime('2015-202T21:40:32'),\nlocaldatetime('2015202T21'),\nlocaldatetime('Tuesday, November 18, AD 1986', 'EEEE, MMMM d, G uuuu')\n] AS theDate\nRETURN theDate",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_strings"
+    },
+    {
+      "id": "functions/temporal/index#42",
+      "block": 42,
+      "statement": 1,
+      "role": null,
+      "original": "WITH date({year: 1984, month: 10, day: 11}) AS dd\nRETURN\n  localdatetime({date: dd, hour: 10, minute: 10, second: 10}) AS dateHHMMSS,\n  localdatetime({date: dd, day: 28, hour: 10, minute: 10, second: 10}) AS dateDDHHMMSS",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_date"
+    },
+    {
+      "id": "functions/temporal/index#43",
+      "block": 43,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time({hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}) AS tt\nRETURN\n  localdatetime({year: 1984, month: 10, day: 11, time: tt}) AS YYYYMMDDTime,\n  localdatetime({year: 1984, month: 10, day: 11, time: tt, second: 42}) AS YYYYMMDDTimeSS",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_date_and_time"
+    },
+    {
+      "id": "functions/temporal/index#44",
+      "block": 44,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  date({year: 1984, month: 10, day: 11}) AS dd,\n  time({hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}) AS tt\nRETURN\n  localdatetime({date: dd, time: tt}) AS dateTime,\n  localdatetime({date: dd, time: tt, day: 28, second: 42}) AS dateTimeDDSS",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_date_and_local_time"
+    },
+    {
+      "id": "functions/temporal/index#45",
+      "block": 45,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  datetime({\n    year: 1984, month: 10, day: 11,\n    hour: 12,\n    timezone: '+01:00'\n  }) AS dd\nRETURN\n  localdatetime({datetime: dd}) AS dateTime,\n  localdatetime({datetime: dd, day: 28, second: 42}) AS dateTimeDDSS",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_datetime"
+    },
+    {
+      "id": "functions/temporal/index#46",
+      "block": 46,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN local_datetime('2015-07-21T21:40:32.142') AS theDateTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_from_string"
+    },
+    {
+      "id": "functions/temporal/index#47",
+      "block": 47,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime.realtime() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_realtime"
+    },
+    {
+      "id": "functions/temporal/index#48",
+      "block": 48,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime.realtime('America/Los Angeles') AS nowInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_realtime_zone"
+    },
+    {
+      "id": "functions/temporal/index#49",
+      "block": 49,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime.statement() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_statement"
+    },
+    {
+      "id": "functions/temporal/index#50",
+      "block": 50,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localdatetime.transaction() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_transaction"
+    },
+    {
+      "id": "functions/temporal/index#51",
+      "block": 51,
+      "statement": 1,
+      "role": null,
+      "original": "WITH\n  localdatetime({\n    year: 2017, month: 11, day: 11,\n    hour: 12, minute: 31, second: 14, nanosecond: 645876123\n  }) AS d\nRETURN\n  localdatetime.truncate('millennium', d) AS truncMillenium,\n  localdatetime.truncate('year', d, {day: 2}) AS truncYear,\n  localdatetime.truncate('month', d) AS truncMonth,\n  localdatetime.truncate('day', d) AS truncDay,\n  localdatetime.truncate('hour', d, {nanosecond: 2}) AS truncHour,\n  localdatetime.truncate('second', d) AS truncSecond",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_datetime_truncate"
+    },
+    {
+      "id": "functions/temporal/index#52",
+      "block": 52,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_now"
+    },
+    {
+      "id": "functions/temporal/index#53",
+      "block": 53,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime({timezone: 'America/Los Angeles'}) AS nowInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_now_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#54",
+      "block": 54,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nlocaltime({hour: 12, minute: 31, second: 14, nanosecond: 789, millisecond: 123, microsecond: 456}),\nlocaltime({hour: 12, minute: 31, second: 14}),\nlocaltime({hour: 12})\n] AS theTime\nRETURN theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_from_fields"
+    },
+    {
+      "id": "functions/temporal/index#55",
+      "block": 55,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nlocaltime('21:40:32.142'),\nlocaltime('214032.142'),\nlocaltime('21:40'),\nlocaltime('21'),\nlocaltime('6:04', 'k:mm')\n] AS theTime\nRETURN theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_from_strings"
+    },
+    {
+      "id": "functions/temporal/index#56",
+      "block": 56,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time({hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}) AS tt\nRETURN\n  localtime({time: tt}) AS timeOnly,\n  localtime({time: tt, second: 42}) AS timeSS",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_from_time"
+    },
+    {
+      "id": "functions/temporal/index#57",
+      "block": 57,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN local_time('21:40:32.142') AS theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_from_string"
+    },
+    {
+      "id": "functions/temporal/index#58",
+      "block": 58,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime.realtime() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_realtime"
+    },
+    {
+      "id": "functions/temporal/index#59",
+      "block": 59,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime.statement() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_statement"
+    },
+    {
+      "id": "functions/temporal/index#60",
+      "block": 60,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime.statement('America/Los Angeles') AS nowInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_statement_zone"
+    },
+    {
+      "id": "functions/temporal/index#61",
+      "block": 61,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN localtime.transaction() AS now",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_transaction"
+    },
+    {
+      "id": "functions/temporal/index#62",
+      "block": 62,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time({hour: 12, minute: 31, second: 14, nanosecond: 645876123, timezone: '-01:00'}) AS t\nRETURN\n  localtime.truncate('day', t) AS truncDay,\n  localtime.truncate('hour', t) AS truncHour,\n  localtime.truncate('minute', t, {millisecond: 2}) AS truncMinute,\n  localtime.truncate('second', t) AS truncSecond,\n  localtime.truncate('millisecond', t) AS truncMillisecond,\n  localtime.truncate('microsecond', t) AS truncMicrosecond",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#local_time_truncate"
+    },
+    {
+      "id": "functions/temporal/index#63",
+      "block": 63,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time() AS currentTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_time"
+    },
+    {
+      "id": "functions/temporal/index#64",
+      "block": 64,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time({timezone: 'America/Los Angeles'}) AS currentTimeInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#current_time_in_los_angeles"
+    },
+    {
+      "id": "functions/temporal/index#65",
+      "block": 65,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ntime({hour: 12, minute: 31, second: 14, millisecond: 123, microsecond: 456, nanosecond: 789}),\ntime({hour: 12, minute: 31, second: 14, nanosecond: 645876123}),\ntime({hour: 12, minute: 31, second: 14, microsecond: 645876, timezone: '+01:00'}),\ntime({hour: 12, minute: 31, timezone: '+01:00'}),\ntime({hour: 12, timezone: '+01:00'})\n] AS theTime\nRETURN theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_from_fields"
+    },
+    {
+      "id": "functions/temporal/index#66",
+      "block": 66,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\ntime('21:40:32.142+0100'),\ntime('214032.142Z'),\ntime('21:40:32+01:00'),\ntime('214032-0100'),\ntime('21:40-01:30'),\ntime('2140-00:00'),\ntime('2140-02'),\ntime('22+18:00'),\ntime('6:04', 'k:mm')\n] AS theTime\nRETURN theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_from_strings"
+    },
+    {
+      "id": "functions/temporal/index#67",
+      "block": 67,
+      "statement": 1,
+      "role": null,
+      "original": "WITH localtime({hour: 12, minute: 31, second: 14, microsecond: 645876}) AS tt\nRETURN\n  time({time: tt}) AS timeOnly,\n  time({time: tt, timezone: '+05:00'}) AS timeTimezone,\n  time({time: tt, second: 42}) AS timeSS,\n  time({time: tt, second: 42, timezone: '+05:00'}) AS timeSSTimezone",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_from_local_time"
+    },
+    {
+      "id": "functions/temporal/index#68",
+      "block": 68,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN zoned_time('21:40:32.142+01:00') AS theTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#zoned_time_from_string"
+    },
+    {
+      "id": "functions/temporal/index#69",
+      "block": 69,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.realtime() AS currentTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_realtime"
+    },
+    {
+      "id": "functions/temporal/index#70",
+      "block": 70,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.statement() AS currentTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_statement"
+    },
+    {
+      "id": "functions/temporal/index#71",
+      "block": 71,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.statement('America/Los Angeles') AS currentTimeInLA",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_statement_zone"
+    },
+    {
+      "id": "functions/temporal/index#72",
+      "block": 72,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN time.transaction() AS currentTime",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_transaction"
+    },
+    {
+      "id": "functions/temporal/index#73",
+      "block": 73,
+      "statement": 1,
+      "role": null,
+      "original": "WITH time({hour: 12, minute: 31, second: 14, nanosecond: 645876123, timezone: '-01:00'}) AS t\nRETURN\n  time.truncate('day', t) AS truncDay,\n  time.truncate('hour', t) AS truncHour,\n  time.truncate('minute', t) AS truncMinute,\n  time.truncate('second', t) AS truncSecond,\n  time.truncate('millisecond', t, {nanosecond: 2}) AS truncMillisecond,\n  time.truncate('microsecond', t) AS truncMicrosecond",
+      "status": "unmodified",
+      "transcription": "functions/temporal/index#time_truncate"
+    }
+  ]
+}

@@ -5,14 +5,11 @@ cypher-dsl
    :description: Starts with building and rendering a statement and points to the page for
       the next task
 
-Build Cypher queries as Python syntax objects and render them to text plus parameters. The
-library covers a read and write subset of Cypher 5, plus the Cypher 25 syntax it models:
-``GROUP BY``, ``IS LABELED`` and dynamic label predicates. :doc:`support` lists exactly
-which cheat-sheet features it covers and which it does not. It does not connect to a
-database, so building a :ref:`statement <statement>` and executing it stay separate
-concerns.
-
-.. docs-test: asserts
+Build Cypher queries as Python syntax objects and render them to Cypher text plus parameters. The
+library covers a read and write subset of Cypher 5, plus the Cypher 25 syntax it models.
+:doc:`support` lists exactly which cheat-sheet features it covers and which it does not.
+It does not connect to a database, so building a :ref:`statement <statement>` and
+executing it stay separate concerns.
 
 .. code-block:: python
 
@@ -41,7 +38,7 @@ string interpolation.
 
 .. toctree::
    :maxdepth: 2
-   :caption: Contents
+   :caption: Guide
 
    getting-started
    support
@@ -54,6 +51,16 @@ string interpolation.
    parameters
    targets
    running
-   agent-context
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Optional add-on
+
+   model
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Reference
+
    errors
    api

@@ -13,3 +13,85 @@ pre {
     padding: 0.6em 0.8em;
     margin-bottom: 1.2em;
 }
+
+/* The page outline sits in the right margin, outside the text column, so the
+   column keeps its full width. The text column is 940px wide and centred
+   (page_width in the theme), so its right edge sits at 50% + 470px. The outline
+   starts 20px beyond that and grows with the free margin up to 260px. Below
+   1400px there is no room, so the sidebar shows the current page's headings
+   instead (see the second media query). */
+aside.righttoc {
+    position: fixed;
+    top: 30px;
+    left: calc(50% + 490px);
+    width: clamp(200px, calc(50vw - 500px), 260px);
+    max-height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-left: 1px solid #ddd;
+    padding-left: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+aside.righttoc .localtoc {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+aside.righttoc .toc {
+    overflow-y: auto;
+    min-height: 0;
+}
+
+aside.righttoc .totop {
+    flex: none;
+    margin: 10px 0 0 0;
+    padding-top: 8px;
+    border-top: 1px solid #ddd;
+    font-size: 13px;
+}
+
+aside.righttoc h3 {
+    font-family: Georgia, serif;
+    font-size: 18px;
+    font-weight: normal;
+    color: #444;
+    margin: 0 0 6px 0;
+}
+
+aside.righttoc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+aside.righttoc ul ul {
+    padding-left: 12px;
+}
+
+/* The toc starts with the page title, which the heading above already names. */
+aside.righttoc .localtoc .toc > ul > li > a {
+    display: none;
+}
+
+@media screen and (max-width: 1399px) {
+    aside.righttoc {
+        display: none;
+    }
+}
+
+@media screen and (min-width: 1400px) {
+    div.sphinxsidebar li.toctree-l2 {
+        display: none;
+    }
+}
+
+/* The landing page renders its toctree in the body. The sidebar already carries
+   the same navigation, and the Markdown copy keeps the body tree as the index an
+   agent reads. Hiding it here leaves the browser page ending after the intro. */
+div.body .toctree-wrapper {
+    display: none;
+}

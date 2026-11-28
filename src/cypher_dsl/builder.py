@@ -11,6 +11,7 @@ from cypher_dsl.clauses.call_procedure import ProcedureCallClause, YieldItem, co
 from cypher_dsl.clauses.call_subquery import SubqueryCallClause, _coerce_imports
 from cypher_dsl.clauses.create import CreateClause
 from cypher_dsl.clauses.delete import DeleteClause
+from cypher_dsl.clauses.in_transactions import InTransactions
 from cypher_dsl.clauses.match import MatchClause
 from cypher_dsl.clauses.merge import MergeAction, MergeClause
 from cypher_dsl.clauses.projection import ProjectionClause
@@ -115,8 +116,8 @@ class Builder(Immutable):
     The builder is the fluent construction facade, not a syntax node: each method returns a
     new builder, `build()` finalises it into a `Statement`, and `as_draft()` gives the
     unbuilt body a `CALL` or `UNION` can hold. Building requires a complete query: the last
-    clause must be `RETURN`, a write clause, or a `CALL` that exports no name, and every
-    name a variable reads must be bound at that position.
+    clause must be `RETURN`, a write clause, or a `CALL` whose body does not return and
+    which reports no status, and every name a variable reads must be bound at that position.
     """
 
     clauses: tuple[Clause, ...]
@@ -183,15 +184,18 @@ class Builder(Immutable):
         subquery: Builder | Statement | UnionSyntax,
         imports: tuple[str | Variable, ...] = (),
         import_all: bool = False,
-        in_transactions: bool | ExpressionInput = False,
+        in_transactions: InTransactions | None = None,
     ) -> Builder:
         """Append a CALL clause that runs a nested query in its own scope.
 
         A body must stay a builder or a draft when standalone validation cannot resolve a
         name it reads, which can happen when it reads an import it does not declare and
         nothing in its own text accounts for that name. Pass named ``imports`` or
-        ``import_all``, never both. For inner transactions, ``True`` renders the bare
-        modifier and a row count expression renders ``OF ... ROWS``.
+        ``import_all``, never both. For inner transactions, pass an ``InTransactions``
+        modifier: the default ``InTransactions()`` renders the bare modifier,
+        ``InTransactions(rows=...)`` adds ``OF ... ROWS``,
+        ``InTransactions(concurrency=...)`` adds the concurrent form, ``on_error`` adds the
+        failure policy and ``report_status`` binds the batch status after the call.
 
         Example:
             >>> from cypher_dsl import Configuration, match, name, node
@@ -209,13 +213,14 @@ class Builder(Immutable):
         subquery: Builder | Statement | UnionSyntax,
         imports: tuple[str | Variable, ...] = (),
         import_all: bool = False,
-        in_transactions: bool | ExpressionInput = False,
+        in_transactions: InTransactions | None = None,
     ) -> Builder:
         """Append an OPTIONAL CALL clause that keeps a row without nested output.
 
         The import rules ``call`` states apply here too, and so do its transaction forms:
-        a row count renders ``OPTIONAL CALL ... IN TRANSACTIONS OF 5 ROWS``. An outer row
-        with no body output survives with null bindings for the exported names.
+        ``InTransactions(rows=...)`` renders
+        ``OPTIONAL CALL ... IN TRANSACTIONS OF 5 ROWS``. An outer row with no body output
+        survives with null bindings for the exported names.
         """
         return self._with_subquery_call(subquery, imports, import_all, True, in_transactions)
 
@@ -435,22 +440,15 @@ class Builder(Immutable):
         imports: tuple[str | Variable, ...],
         import_all: bool,
         optional: bool,
-        in_transactions: bool | ExpressionInput,
+        in_transactions: InTransactions | None,
     ) -> Builder:
         self._require_no_return("CALL")
-        rows = None
-        if isinstance(in_transactions, bool):
-            enabled = in_transactions
-        else:
-            enabled = True
-            rows = coerce_expression(in_transactions)
         clause = SubqueryCallClause(
             subquery,
             _coerce_imports(imports),
             import_all,
             optional,
-            enabled,
-            rows,
+            in_transactions,
         )
         return Builder((*self.clauses, clause))
 

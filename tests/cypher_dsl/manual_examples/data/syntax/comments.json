@@ -1,0 +1,41 @@
+{
+  "page": "syntax/comments.adoc",
+  "entries": [
+    {
+      "id": "syntax/comments#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n) RETURN n //This is an end of line comment",
+      "status": "unmodified",
+      "transcription": "syntax/comments#end_of_line_comment"
+    },
+    {
+      "id": "syntax/comments#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\n//This is a whole line comment\nRETURN n",
+      "status": "unmodified",
+      "transcription": "syntax/comments#whole_line_comment"
+    },
+    {
+      "id": "syntax/comments#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n) /* This is a multi line comment,\nthe comment continues on this line\nbut it ends on this line. */\nRETURN n",
+      "status": "unmodified",
+      "transcription": "syntax/comments#multi_line_comment"
+    },
+    {
+      "id": "syntax/comments#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n) WHERE n.property = '//This is NOT a comment' RETURN n",
+      "status": "unmodified",
+      "transcription": "syntax/comments#comment_delimiter_in_string"
+    }
+  ]
+}

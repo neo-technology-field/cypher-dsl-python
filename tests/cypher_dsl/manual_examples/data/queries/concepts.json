@@ -1,0 +1,43 @@
+{
+  "page": "queries/concepts.adoc",
+  "entries": [
+    {
+      "id": "queries/concepts#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name:'Anna'})\nRETURN n.born AS birthYear",
+      "status": "unmodified",
+      "transcription": "queries/concepts#anna_birth_year"
+    },
+    {
+      "id": "queries/concepts#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Anna'})-[r:KNOWS WHERE r.since < 2020]->(friend:Person)\nRETURN count(r) As numberOfFriends",
+      "status": "modified",
+      "expected": "MATCH (:Person {name: 'Anna'})-[r:KNOWS WHERE r.since < 2020]->(friend:Person)\nRETURN count(r) AS numberOfFriends",
+      "reason": "the AS keyword renders in upper case",
+      "transcription": "queries/concepts#friends_since_before_2020"
+    },
+    {
+      "id": "queries/concepts#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Anna'})-[:KNOWS]-{1,5}(friend:Person WHERE n.born < friend.born)\nRETURN DISTINCT friend.name AS youngerConnections",
+      "status": "unmodified",
+      "transcription": "queries/concepts#younger_connections"
+    },
+    {
+      "id": "queries/concepts#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = SHORTEST 1 (:Person {name: 'Anna'})-[:KNOWS]-+(:Person {nationality: 'Canadian'})\nRETURN p",
+      "status": "unmodified",
+      "transcription": "queries/concepts#shortest_path_to_canadian"
+    }
+  ]
+}

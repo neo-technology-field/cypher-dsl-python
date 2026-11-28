@@ -1,0 +1,45 @@
+{
+  "page": "schema/graph-types/extend-graph-types.adoc",
+  "entries": [
+    {
+      "id": "schema/graph-types/extend-graph-types#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE SET {\n    (p:Person => :Resident {name :: STRING, ssn :: INTEGER})\n      REQUIRE (p.name, p.ssn) IS KEY,\n    (:Pet => :Resident&Animal {insuranceNumber :: INTEGER IS KEY, healthCertificate :: STRING IS UNIQUE, name :: STRING}),\n    (:Robot => :Resident {application :: STRING NOT NULL}),\n    (:City => {name :: STRING NOT NULL, population :: INTEGER}),\n    (:Resident)-[:LIVES_IN => {since :: DATE NOT NULL}]->(:City),\n    CONSTRAINT company_name FOR (c:Company) REQUIRE c.name IS KEY,\n    CONSTRAINT animal_id FOR (a:Animal) REQUIRE a.id IS UNIQUE,\n    CONSTRAINT resident_address FOR (resident:Resident) REQUIRE resident.address :: STRING\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/extend-graph-types#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "ALTER CURRENT GRAPH TYPE ADD {\n    (:Company => {name :: STRING, address :: STRING IS UNIQUE}), // <1>\n    (:Person)-[:WORKS_FOR => {role :: STRING}]->(:Company)\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/extend-graph-types#3",
+      "block": 3,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "ALTER CURRENT GRAPH TYPE ADD {\n    (:Company => {name :: STRING, address :: STRING IS UNIQUE}),\n    (:Person)-[:WORKS_FOR => {role :: STRING}]->(:Company)\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "schema/graph-types/extend-graph-types#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "ALTER CURRENT GRAPH TYPE ADD {\n  (p:Person => :Resident {name :: STRING, ssn :: INTEGER, nationality :: STRING})\n    REQUIRE (p.name, p.ssn) IS KEY, // <1>\n  CONSTRAINT pet_address FOR (pet:Pet) REQUIRE pet.address IS NOT NULL, // <2>\n  (:Animal => {type :: STRING NOT NULL}) // <3>\n}",
+      "status": "never",
+      "reason": "ALTER CURRENT GRAPH TYPE is graph type management, outside the library's query-construction scope; this example also fails because it extends an existing node element type, adds a property constraint on an existing identifying label, and reuses a label already implied by an existing element type.",
+      "gap": "schema-management"
+    }
+  ]
+}

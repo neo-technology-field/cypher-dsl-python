@@ -1,0 +1,55 @@
+{
+  "page": "values-and-types/boolean-numeric-string.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/boolean-numeric-string#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Person {name: 'Alice'})\nRETURN s\"Hello, {p.name}!\" AS greeting",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/boolean-numeric-string#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 'Keanu' AS firstName, 'Reeves' AS lastName\nRETURN s\"{firstName} {lastName}\" AS fullName",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/boolean-numeric-string#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 42 AS age\nRETURN s\"Age: {age}\" AS result",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/boolean-numeric-string#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "RETURN s\"Use \\{curly\\} braces\" AS result",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    },
+    {
+      "id": "values-and-types/boolean-numeric-string#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 'World' AS name\nRETURN s\"Outer: {s'Inner, {name}!'}\" AS result",
+      "status": "not-yet",
+      "gap": "string interpolation",
+      "reason": "string interpolation is syntax the builders do not emit"
+    }
+  ]
+}

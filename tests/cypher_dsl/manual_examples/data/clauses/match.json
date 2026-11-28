@@ -1,0 +1,247 @@
+{
+  "page": "clauses/match.adoc",
+  "entries": [
+    {
+      "id": "clauses/match#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (charlie:Person:Actor {name: 'Charlie Sheen'}),\n       (martin:Person:Actor {name: 'Martin Sheen'}),\n       (michael:Person:Actor {name: 'Michael Douglas'}),\n       (oliver:Person:Director {name: 'Oliver Stone'}),\n       (rob:Person:Director {name: 'Rob Reiner'}),\n       (wallStreet:Movie {title: 'Wall Street'}),\n       (charlie)-[:ACTED_IN {role: 'Bud Fox'}]->(wallStreet),\n       (martin)-[:ACTED_IN {role: 'Carl Fox'}]->(wallStreet),\n       (michael)-[:ACTED_IN {role: 'Gordon Gekko'}]->(wallStreet),\n       (oliver)-[:DIRECTED]->(wallStreet),\n       (thePresident:Movie {title: 'The American President'}),\n       (martin)-[:ACTED_IN {role: 'A.J. MacInerney'}]->(thePresident),\n       (michael)-[:ACTED_IN {role: 'President Andrew Shepherd'}]->(thePresident),\n       (rob)-[:DIRECTED]->(thePresident)",
+      "status": "unmodified",
+      "transcription": "clauses/match#setup_example_graph"
+    },
+    {
+      "id": "clauses/match#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n",
+      "status": "unmodified",
+      "transcription": "clauses/match#all_nodes"
+    },
+    {
+      "id": "clauses/match#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (movie:Movie)\nRETURN movie.title",
+      "status": "unmodified",
+      "transcription": "clauses/match#movie_titles"
+    },
+    {
+      "id": "clauses/match#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Movie|Person)\nRETURN n.name AS name, n.title AS title",
+      "status": "unmodified",
+      "transcription": "clauses/match#movie_or_person"
+    },
+    {
+      "id": "clauses/match#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:!Movie)\nRETURN labels(n) AS label, count(n) AS labelCount",
+      "status": "unmodified",
+      "transcription": "clauses/match#not_a_movie"
+    },
+    {
+      "id": "clauses/match#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Oliver Stone'})--(n)\nRETURN n AS connectedNodes",
+      "status": "unmodified",
+      "transcription": "clauses/match#connected_undirected"
+    },
+    {
+      "id": "clauses/match#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Oliver Stone'})-->(movie:Movie)\nRETURN movie.title AS movieTitle",
+      "status": "unmodified",
+      "transcription": "clauses/match#outgoing_movie"
+    },
+    {
+      "id": "clauses/match#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Oliver Stone'})-[r]->()\nRETURN type(r) AS relType",
+      "status": "unmodified",
+      "transcription": "clauses/match#outgoing_relationship_type"
+    },
+    {
+      "id": "clauses/match#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)-[:ACTED_IN {role: 'Bud Fox'}]-(b)\nRETURN a, b",
+      "status": "unmodified",
+      "transcription": "clauses/match#acted_in_role"
+    },
+    {
+      "id": "clauses/match#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Movie {title: 'Wall Street'})<-[:ACTED_IN]-(actor:Person)\nRETURN actor.name AS actor",
+      "status": "unmodified",
+      "transcription": "clauses/match#incoming_actor"
+    },
+    {
+      "id": "clauses/match#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Movie {title: 'Wall Street'})<-[:ACTED_IN|DIRECTED]-(person:Person)\nRETURN person.name AS person",
+      "status": "unmodified",
+      "transcription": "clauses/match#incoming_actor_or_director"
+    },
+    {
+      "id": "clauses/match#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Charlie Sheen'})-[:ACTED_IN]->(movie:Movie)<-[:DIRECTED]-(director:Person)\nRETURN movie.title AS movieTitle, director.name AS director",
+      "status": "unmodified",
+      "transcription": "clauses/match#acted_in_and_directed_by_different_people"
+    },
+    {
+      "id": "clauses/match#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (charlie:Person)-[:ACTED_IN]->(movie:Movie)\nWHERE charlie.name = 'Charlie Sheen'\nRETURN movie.title AS movieTitle",
+      "status": "unmodified",
+      "transcription": "clauses/match#charlie_films"
+    },
+    {
+      "id": "clauses/match#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (martin:Person)-[:ACTED_IN]->(movie:Movie)\nWHERE martin.name = 'Martin Sheen' AND NOT EXISTS {\n    MATCH (movie)<-[:DIRECTED]-(director:Person {name: 'Oliver Stone'})\n}\nRETURN movie.title AS movieTitle",
+      "status": "unmodified",
+      "transcription": "clauses/match#martin_films_not_directed_by_oliver"
+    },
+    {
+      "id": "clauses/match#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Movie {title: $movieTitle})<-[r:ACTED_IN]-(p:Person)\nWHERE r.role CONTAINS $actorRole\nRETURN p.name AS actor, r.role AS role",
+      "status": "unmodified",
+      "transcription": "clauses/match#films_with_role_parameter"
+    },
+    {
+      "id": "clauses/match#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH path = ()-[:ACTED_IN]->(movie:Movie)\nRETURN path",
+      "status": "unmodified",
+      "transcription": "clauses/match#acted_in_path"
+    },
+    {
+      "id": "clauses/match#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH path = (:Person)-[:ACTED_IN]->(movie:Movie)<-[:DIRECTED]-(:Person)\nWHERE movie.title = 'Wall Street'\nRETURN path",
+      "status": "unmodified",
+      "transcription": "clauses/match#wall_street_path"
+    },
+    {
+      "id": "clauses/match#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Martin Sheen'})-[:ACTED_IN]->(movie:Movie) // <1>\nMATCH (director:Person)-[:DIRECTED]->(movie) // <2>\nRETURN director.name AS director, movie.title AS movieTitle",
+      "status": "unmodified",
+      "transcription": "clauses/match#actor_and_director"
+    },
+    {
+      "id": "clauses/match#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (actors:Person)-[:ACTED_IN]->(movies:Movie) // <1>\nWITH actors, count(movies) AS movieCount // <2>\nORDER BY movieCount DESC\nLIMIT 1 // <3>\nMATCH (actors)-[:ACTED_IN]->(movies) // <4>\nRETURN actors.name AS actor, movieCount, collect(movies.title) AS movies",
+      "status": "unmodified",
+      "transcription": "clauses/match#busiest_actor"
+    },
+    {
+      "id": "clauses/match#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [\"Person\", \"Director\"] AS labels\nMATCH (directors:$(labels))\nRETURN directors",
+      "status": "modified",
+      "transcription": "clauses/match#dynamic_label_list",
+      "expected": "WITH ['Person', 'Director'] AS labels MATCH (directors:$(labels)) RETURN directors",
+      "reason": "A string in a list renders single-quoted."
+    },
+    {
+      "id": "clauses/match#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:$any([\"Movie\", \"Actor\"]))\nRETURN n AS nodes",
+      "status": "modified",
+      "transcription": "clauses/match#any_label",
+      "expected": "MATCH (n:$any(['Movie', 'Actor'])) RETURN n AS nodes",
+      "reason": "A string in a list renders single-quoted."
+    },
+    {
+      "id": "clauses/match#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (movie:$($label))\nRETURN movie.title AS movieTitle",
+      "status": "unmodified",
+      "transcription": "clauses/match#label_parameter"
+    },
+    {
+      "id": "clauses/match#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "CALL db.relationshipTypes()\nYIELD relationshipType\nMATCH ()-[r:$(relationshipType)]->()\nRETURN relationshipType, count(r) AS relationshipCount",
+      "status": "unmodified",
+      "transcription": "clauses/match#relationship_types"
+    },
+    {
+      "id": "clauses/match#24.1",
+      "block": 24,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE RANGE INDEX actor_has_birthyear FOR (a:Actor) ON (a.birthYear);",
+      "status": "never",
+      "reason": "CREATE RANGE INDEX is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "clauses/match#24.2",
+      "block": 24,
+      "statement": 2,
+      "role": "test-skip",
+      "original": "\nCREATE RANGE INDEX director_has_birthyear FOR (d:Director) ON (d.birthYear);",
+      "status": "never",
+      "reason": "CREATE RANGE INDEX is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "clauses/match#24.3",
+      "block": 24,
+      "statement": 3,
+      "role": "test-skip",
+      "original": "\nMATCH (p:$any([\"Actor\", \"Director\"]) { birthYear: 1983 })\nRETURN p.name",
+      "status": "modified",
+      "transcription": "clauses/match#actors_and_directors_born_1983",
+      "expected": "MATCH (p:$any(['Actor', 'Director']) {birthYear: 1983}) RETURN p.name",
+      "reason": "A string in a list renders single-quoted, and a map in a pattern holds no space inside its braces."
+    }
+  ]
+}

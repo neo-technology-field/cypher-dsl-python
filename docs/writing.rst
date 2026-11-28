@@ -1,5 +1,5 @@
-Create, merge, update and delete
-================================
+Write data
+==========
 
 .. meta::
    :description: Covers creating, merging, updating and deleting data, including dynamic
@@ -15,9 +15,12 @@ Create nodes and relationships
 
 .. _whole-map:
 
-``create`` accepts the same :doc:`patterns <patterns>` as ``match`` plus a whole-map
-property: the properties arrive as one map value, such as ``param("props")``, instead of
-written-out entries. The server reads that map while it creates the element:
+``create`` takes a node pattern or a relationship chain. A node may carry
+:ref:`labels <label-expression>`, and a relationship renders the type and direction it
+carries. An inline element predicate on a write renders as written, and Neo4j decides
+whether the write accepts it. Put it in a ``MATCH`` clause when the filter belongs to the
+match. With ``properties=param("props")`` the properties render as one whole-map parameter
+instead of written-out entries:
 
 .. code-block:: python
 
@@ -83,9 +86,10 @@ or a map expression such as ``map_(...)`` in the property position is rejected, 
 the grammar does not accept it. A variable that holds a map needs a ``SET`` operation
 after the create.
 
-Every written relationship needs exactly one type, and ``CREATE`` additionally requires a
-direction. ``relationship_to`` and ``relationship_from`` supply it, while
-``relationship_with`` is a read-only shape.
+A written relationship renders the text it carries. A relationship with no type renders
+``-->``, and a ``relationship_with`` chain renders an undirected relationship in a write
+as well. Whether Neo4j accepts either form is its check, stated in the
+`CREATE manual <https://neo4j.com/docs/cypher-manual/5/clauses/create/>`_.
 
 A write pattern decides reference or declaration from the name. A node whose name the
 preceding clauses bound, or that an earlier part of the same graph pattern already wrote,
@@ -100,8 +104,9 @@ Merge on an explicit identity
 
 ``MERGE`` searches for the pattern and creates it when it is missing. The identity is the
 pattern itself, never the update properties that follow, so the identity entries are
-written explicitly. A whole-map parameter cannot serve as identity, because the server
-would have to inspect the map first:
+written explicitly. An inline element predicate on a write renders as written, and Neo4j
+decides whether the write accepts it. Put the filter in a ``MATCH`` clause when it belongs
+to the match. A whole-map parameter in the identity renders as written:
 
 .. code-block:: python
 
@@ -122,8 +127,7 @@ would have to inspect the map first:
     MERGE (p:Person {email: $email}) ON CREATE SET p.created_at = $now RETURN p
 
 Each merge owns at most one ``ON CREATE`` and one ``ON MATCH`` action, and each action
-holds any number of assignments in one call. Unlike ``CREATE``, a merged relationship may
-be undirected:
+holds any number of assignments in one call. A merged relationship may be undirected:
 
 .. code-block:: python
 
@@ -140,9 +144,9 @@ be undirected:
 
     MERGE (p:Person)-[:ACTED_IN]-(m:Movie)
 
-An undirected merge is defined behaviour, not a guess: Cypher matches the relationship in
-either direction and, when it creates one, creates it left to right. See the `MERGE manual
-<https://neo4j.com/docs/cypher-manual/5/clauses/merge/#undirected-relationships>`_.
+See the `MERGE manual
+<https://neo4j.com/docs/cypher-manual/5/clauses/merge/#undirected-relationships>`_ for how
+Cypher reads an undirected merge.
 
 A bulk upsert unwinds the rows first and calls ``merge`` per row. :doc:`getting-started`
 shows the same ``UNWIND`` shape feeding a ``create``.
@@ -150,8 +154,9 @@ shows the same ``UNWIND`` shape feeding a ``create``.
 Set properties and labels
 -------------------------
 
-``assign`` replaces one property or the whole element. ``update_properties`` patches a map
-into an element, and ``set_labels`` adds labels:
+``assign`` targets one property, or an element variable whose whole property map it
+assigns. ``update_properties`` patches a map into an element, and ``set_labels`` adds
+labels:
 
 .. code-block:: python
 
@@ -189,9 +194,11 @@ into an element, and ``set_labels`` adds labels:
     RETURN p.display_name
     MATCH (p:Person) SET p += $changes RETURN p
 
-The two element forms are easy to confuse. ``SET p = $props`` removes every property the
-map does not mention, while ``SET p += $changes`` leaves the others in place. A ``+=``
-patch targets the element variable itself, not one of its properties.
+An assignment to an element variable writes the whole property map, not a replacement of
+the node or relationship. ``SET p = $props`` and ``SET p += $changes`` differ in how that
+map is applied, while a property assignment such as ``SET p.rating = $rating`` targets one
+entry. See the `SET manual
+<https://neo4j.com/docs/cypher-manual/5/clauses/set/>`_ for the map rules.
 
 Remove properties and labels
 ----------------------------
@@ -246,8 +253,8 @@ variables of the statement. A node with relationships requires the detached form
 The targets must name elements. An anonymous pattern or a property reference is rejected,
 because the clause deletes elements, not values.
 
-Write a property whose name is decided at runtime
--------------------------------------------------
+Write a dynamic property name
+-----------------------------
 
 A subscript target keeps the key as syntax, so the property name can come from a
 parameter:
@@ -279,11 +286,11 @@ subject to this write-only restriction.
 
 .. _dynamic-label-write:
 
-Write a label or a type whose name is decided at runtime
---------------------------------------------------------
+Write a dynamic label or type
+-----------------------------
 
-Only the ``$()`` form is writable. ``create`` and ``merge`` take it as a node label and as
-a relationship type; ``set_labels`` takes it for ``SET`` and ``REMOVE``:
+``create`` and ``merge`` take it as a node label and as
+a relationship type. ``set_labels`` takes it for ``SET`` and ``REMOVE``:
 
 .. code-block:: python
 
@@ -328,6 +335,7 @@ a relationship type; ``set_labels`` takes it for ``SET`` and ``REMOVE``:
     MATCH (p:Person) SET p:Premium:$($label)
     MATCH (p:Person) REMOVE p:$($label)
 
-``label_any()`` and ``label_all()`` are read forms and are rejected in a write clause. A
-read pattern combines a dynamic label with ``&`` or ``|``; see
+``label_any()`` and ``label_all()`` write read forms. A write clause renders them as
+given, and the server decides whether to accept them. A
+read pattern combines a dynamic label with ``&`` or ``|``. See
 :ref:`dynamic labels <dynamic-label>`.

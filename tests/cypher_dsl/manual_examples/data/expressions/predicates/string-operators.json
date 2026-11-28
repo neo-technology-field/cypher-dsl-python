@@ -1,0 +1,98 @@
+{
+  "page": "expressions/predicates/string-operators.adoc",
+  "entries": [
+    {
+      "id": "expressions/predicates/string-operators#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (alice:Person {name:'Alice', age: 65, role: 'Project manager', email: 'alice@company.com'}),\n       (cecil:Person {name: 'Cecil', age: 25, role: 'Software developer', email: 'cecil@private.se'}),\n       (cecilia:Person {name: 'Cecilia', age: 31, role: 'Software developer'}),\n       (charlie:Person {name: 'Charlie', age: 61, role: 'Security engineer'}),\n       (daniel:Person {name: 'Daniel', age: 39, role: 'Director', email: 'daniel@company.com'}),\n       (eskil:Person {name: 'Eskil', age: 39, role: 'CEO', email: 'eskil@company.com'})",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#setup_example_graph"
+    },
+    {
+      "id": "expressions/predicates/string-operators#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.name STARTS WITH 'C'\nRETURN n.name AS name",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#starts_with_c"
+    },
+    {
+      "id": "expressions/predicates/string-operators#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role ENDS WITH 'developer'\nRETURN n.name AS name, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#ends_with_developer"
+    },
+    {
+      "id": "expressions/predicates/string-operators#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.role CONTAINS 'eng'\nRETURN n.name AS name, n.role AS role",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#contains_eng"
+    },
+    {
+      "id": "expressions/predicates/string-operators#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.email =~ '.*@company.com'\nRETURN n.name AS name, n.email AS email",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#regex_company_email"
+    },
+    {
+      "id": "expressions/predicates/string-operators#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.name =~ '(?i)CEC.*'\nRETURN n.name",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#regex_case_insensitive"
+    },
+    {
+      "id": "expressions/predicates/string-operators#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nWHERE n.email =~ '.*\\\\.se'\nRETURN n.name AS name, n.email AS email",
+      "status": "unmodified",
+      "transcription": "expressions/predicates/string-operators#regex_private_email"
+    },
+    {
+      "id": "expressions/predicates/string-operators#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'the \\u212B char' IS NORMALIZED AS normalized",
+      "status": "not-yet",
+      "gap": "IS NORMALIZED",
+      "reason": "the builders hold no IS NORMALIZED predicate"
+    },
+    {
+      "id": "expressions/predicates/string-operators#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'the \\u212B char' IS NOT NORMALIZED AS notNormalized",
+      "status": "not-yet",
+      "gap": "IS NORMALIZED",
+      "reason": "the builders hold no IS NORMALIZED predicate"
+    },
+    {
+      "id": "expressions/predicates/string-operators#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "WITH 'the \\u00E4 char' as myString\nRETURN myString IS NFC NORMALIZED AS nfcNormalized,\n    myString IS NFD NORMALIZED AS nfdNormalized",
+      "status": "not-yet",
+      "gap": "IS NORMALIZED",
+      "reason": "the builders hold no IS NORMALIZED predicate"
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "page": "functions/mathematical-numeric.adoc",
+  "entries": [
+    {
+      "id": "functions/mathematical-numeric#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (alice:Developer {name:'Alice', age: 38, eyes: 'Brown'}),\n  (bob:Administrator {name: 'Bob', age: 25, eyes: 'Blue'}),\n  (charlie:Administrator {name: 'Charlie', age: 53, eyes: 'Green'}),\n  (daniel:Adminstrator {name: 'Daniel', age: 54, eyes: 'Brown'}),\n  (eskil:Designer {name: 'Eskil', age: 41, eyes: 'blue', likedColors: ['Pink', 'Yellow', 'Black']}),\n  (alice)-[:KNOWS]->(bob),\n  (alice)-[:KNOWS]->(charlie),\n  (bob)-[:KNOWS]->(daniel),\n  (charlie)-[:KNOWS]->(daniel),\n  (bob)-[:MARRIED]->(eskil)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#setup_example_graph"
+    },
+    {
+      "id": "functions/mathematical-numeric#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a), (e) WHERE a.name = 'Alice' AND e.name = 'Eskil'\nRETURN a.age, e.age, abs(a.age - e.age)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#age_difference"
+    },
+    {
+      "id": "functions/mathematical-numeric#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN ceil(0.1)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#ceil_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN ceiling(0.1)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#ceiling_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN floor(0.9)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#floor_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN isNaN(0/0.0)",
+      "status": "modified",
+      "transcription": "functions/mathematical-numeric#is_not_a_number",
+      "expected": "RETURN isNaN(0 / 0.0)",
+      "reason": "The renderer writes a space around the division operator."
+    },
+    {
+      "id": "functions/mathematical-numeric#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN rand()",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#random_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(3.141592)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(-1.5)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_negative_value"
+    },
+    {
+      "id": "functions/mathematical-numeric#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(3.141592, 3)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_to_three_places"
+    },
+    {
+      "id": "functions/mathematical-numeric#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(-1.5, 0)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_negative_to_integer"
+    },
+    {
+      "id": "functions/mathematical-numeric#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(-1.55, 1)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_negative_to_one_place"
+    },
+    {
+      "id": "functions/mathematical-numeric#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'UP') AS positive,\nround(-1.251, 1, 'UP') AS negative,\nround(1.25, 1, 'UP') AS positiveTie,\nround(-1.35, 1, 'UP') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_up"
+    },
+    {
+      "id": "functions/mathematical-numeric#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'DOWN') AS positive,\nround(-1.251, 1, 'DOWN') AS negative,\nround(1.25, 1, 'DOWN') AS positiveTie,\nround(-1.35, 1, 'DOWN') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_down"
+    },
+    {
+      "id": "functions/mathematical-numeric#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'CEILING') AS positive,\nround(-1.251, 1, 'CEILING') AS negative,\nround(1.25, 1, 'CEILING') AS positiveTie,\nround(-1.35, 1, 'CEILING') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_ceiling"
+    },
+    {
+      "id": "functions/mathematical-numeric#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'FLOOR') AS positive,\nround(-1.251, 1, 'FLOOR') AS negative,\nround(1.25, 1, 'FLOOR') AS positiveTie,\nround(-1.35, 1, 'FLOOR') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_floor"
+    },
+    {
+      "id": "functions/mathematical-numeric#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'HALF_UP') AS positive,\nround(-1.251, 1, 'HALF_UP') AS negative,\nround(1.25, 1, 'HALF_UP') AS positiveTie,\nround(-1.35, 1, 'HALF_UP') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_half_up"
+    },
+    {
+      "id": "functions/mathematical-numeric#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'HALF_DOWN') AS positive,\nround(-1.251, 1, 'HALF_DOWN') AS negative,\nround(1.25, 1, 'HALF_DOWN') AS positiveTie,\nround(-1.35, 1, 'HALF_DOWN') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_half_down"
+    },
+    {
+      "id": "functions/mathematical-numeric#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN round(1.249, 1, 'HALF_EVEN') AS positive,\nround(-1.251, 1, 'HALF_EVEN') AS negative,\nround(1.25, 1, 'HALF_EVEN') AS positiveTie,\nround(-1.35, 1, 'HALF_EVEN') AS negativeTie",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#round_half_even"
+    },
+    {
+      "id": "functions/mathematical-numeric#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN sign(-17), sign(0.1)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-numeric#sign_value"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/neo4j/docs-cypher",
+  "branch": "cypher-25",
+  "commit": "ea5073ae9a8e1a958fa3e722aaabbb6e0a6d5af8",
+  "default_server_version": "2026.10"
+}

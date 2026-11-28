@@ -96,7 +96,7 @@ class WithClause(ProjectionClause):
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         self._emit(scope, writer)
-        output = scope.closed(self.output_names(), self.output_groups(scope))
+        output = scope.closed(self.output_names())
         bare_raw = _has_bare_raw(self.expressions)
         if bare_raw:
             # The text is not parsed, so names it supplies are unknown. The names this
@@ -112,11 +112,15 @@ class WithClause(ProjectionClause):
                 filter_scope = output
             else:
                 carried = tuple(name for name in scope.visible() if name not in output.names)
-                filter_scope = output.with_carried(carried).with_groups(scope.groups.intersection(carried))
-            inner = writer.child()
+                filter_scope = output.with_carried(carried)
+            inner = writer.isolated()
             self.where.build_cypher(filter_scope, inner)
             writer.append(Indented(concat(Line(), inner.finish())))
         return output
+
+    def localise_reads(self, scope: Scope, reads: frozenset[str]) -> Scope:
+        """Return the scope unchanged: a WITH decides membership by its projection alone."""
+        return scope
 
 
 def _has_bare_raw(expressions: tuple[Expression, ...]) -> bool:

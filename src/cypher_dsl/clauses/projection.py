@@ -105,55 +105,23 @@ class ProjectionClause(Clause):
         names = (explicit_output_name(expression) for expression in self.expressions)
         return tuple(name for name in names if name is not None)
 
-    def output_groups(self, scope: Scope) -> tuple[str, ...]:
-        """Return the projected names that keep a group mark through a direct reference or alias."""
-        groups: list[str] = []
-        for expression in self.expressions:
-            if isinstance(expression, Variable) and expression.symbol.value in scope.groups:
-                groups.append(expression.symbol.value)
-            elif (
-                isinstance(expression, AliasedExpression)
-                and isinstance(expression.expression, Variable)
-                and expression.expression.symbol.value in scope.groups
-            ):
-                groups.append(expression.alias_name.value)
-        return tuple(groups)
-
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         self._emit(scope, writer)
-        return scope.closed(self.output_names(), self.output_groups(scope))
+        return scope.closed(self.output_names())
 
     def _emit(self, scope: Scope, writer: CypherWriter) -> None:
-        self._require_no_fixed_rebinding(scope)
         head = f"{self.keyword}{' DISTINCT' if self.distinct else ''} "
         writer.append(listed(head, _expression_fragments(self.expressions, scope, writer)))
         modifier_scope = scope.with_bound(self.output_names())
+        # A projection modifier is not a projection item, so its reads stay outside the
+        # clause's local contribution.
         modifiers = (
-            *_group_fragments(self.group_by, self.group_all, modifier_scope, writer),
-            *_order_fragments(self.order_by, modifier_scope, writer),
-            *_pagination_fragments(self.skip, self.limit, modifier_scope, writer),
+            *_group_fragments(self.group_by, self.group_all, modifier_scope, writer.isolated()),
+            *_order_fragments(self.order_by, modifier_scope, writer.isolated()),
+            *_pagination_fragments(self.skip, self.limit, modifier_scope, writer.isolated()),
         )
         if modifiers:
             writer.append(Indented(concat(Line(), Group(join(modifiers, Line())))))
-
-    def _require_no_fixed_rebinding(self, scope: Scope) -> None:
-        """Reject a projection that binds an imported or correlated name to another value."""
-        for expression in self.expressions:
-            name = explicit_output_name(expression)
-            if name is None or name not in scope.outer:
-                continue
-            if isinstance(expression, Variable):
-                continue
-            if (
-                isinstance(expression, AliasedExpression)
-                and isinstance(expression.expression, Variable)
-                and expression.expression.symbol.value == name
-            ):
-                continue
-            raise DslError(
-                f"{self.keyword} cannot rebind imported or correlated name {name!r}. "
-                "Project it unchanged, or project the new value under a different name."
-            )
 
 
 def require_group_keys(items: tuple[Expression, ...]) -> None:

@@ -1,0 +1,146 @@
+{
+  "page": "patterns/variable-length-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/variable-length-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (pmr:Station {name: 'Peckham Rye'}),\n  (dmk:Station {name: 'Denmark Hill'}),\n  (clp:Station {name: 'Clapham High Street'}),\n  (wwr:Station {name: 'Wandsworth Road'}),\n  (clj:Station {name: 'Clapham Junction'}),\n  (s1:Stop {arrives: time('17:19'), departs: time('17:20')}),\n  (s2:Stop {arrives: time('17:12'), departs: time('17:13')}),\n  (s3:Stop {arrives: time('17:10'), departs: time('17:11')}),\n  (s4:Stop {arrives: time('17:06'), departs: time('17:07')}),\n  (s5:Stop {arrives: time('16:58'), departs: time('17:01')}),\n  (s6:Stop {arrives: time('17:17'), departs: time('17:20')}),\n  (s7:Stop {arrives: time('17:08'), departs: time('17:10')}),\n  (clj)<-[:CALLS_AT]-(s1), (wwr)<-[:CALLS_AT]-(s2),\n  (clp)<-[:CALLS_AT]-(s3), (dmk)<-[:CALLS_AT]-(s4),\n  (pmr)<-[:CALLS_AT]-(s5), (clj)<-[:CALLS_AT]-(s6),\n  (dmk)<-[:CALLS_AT]-(s7),\n  (s5)-[:NEXT {distance: 1.2}]->(s4),(s4)-[:NEXT {distance: 0.34}]->(s3),\n  (s3)-[:NEXT {distance: 0.76}]->(s2), (s2)-[:NEXT {distance: 0.3}]->(s1),\n  (s7)-[:NEXT {distance: 1.4}]->(s6)",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#setup_stop_graph"
+    },
+    {
+      "id": "patterns/variable-length-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop)\n        -[:NEXT]->(:Stop)\n        -[:NEXT]->(:Stop)\n        -[:NEXT]->(a:Stop)-[:CALLS_AT]->\n      (:Station { name: 'Clapham Junction' })\nRETURN d.departs AS departureTime, a.arrives AS arrivalTime\nUNION\nMATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop)\n        -[:NEXT]->(a:Stop)-[:CALLS_AT]->\n      (:Station { name: 'Clapham Junction' })\nRETURN d.departs AS departureTime, a.arrives AS arrivalTime",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#explicit_stop_chain",
+      "expected": "MATCH (:Station {`name`: 'Denmark Hill'})<-[:CALLS_AT]-(d:`Stop`)-[:`NEXT`]->(:`Stop`)-[:`NEXT`]->(:`Stop`)-[:`NEXT`]->(a:`Stop`)-[:CALLS_AT]->(:Station {`name`: 'Clapham Junction'}) RETURN d.departs AS departureTime, a.arrives AS arrivalTime UNION MATCH (:Station {`name`: 'Denmark Hill'})<-[:CALLS_AT]-(d:`Stop`)-[:`NEXT`]->(a:`Stop`)-[:CALLS_AT]->(:Station {`name`: 'Clapham Junction'}) RETURN d.departs AS departureTime, a.arrives AS arrivalTime",
+      "reason": "the library renders a pattern on one line and a map in a pattern holds no space inside its braces"
+    },
+    {
+      "id": "patterns/variable-length-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(d:Stop)\n      ((:Stop)-[:NEXT]->(:Stop)){1,3}\n      (a:Stop)-[:CALLS_AT]->(:Station { name: 'Clapham Junction' })\nRETURN d.departs AS departureTime, a.arrives AS arrivalTime",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#quantified_stop_path"
+    },
+    {
+      "id": "patterns/variable-length-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (d:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(n:Stop)\n      ((:Stop)-[:NEXT]->(:Stop)){1,10}\n      (m:Stop)-[:CALLS_AT]->(a:Station { name: 'Clapham Junction' })\nWHERE m.arrives < time('17:18')\nRETURN n.departs AS departureTime",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#quantified_stop_path_with_limit"
+    },
+    {
+      "id": "patterns/variable-length-paths#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (d:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-(n:Stop)\n      (()-[:NEXT]->()){1,10}\n      (m:Stop)-[:CALLS_AT]->(a:Station { name: 'Clapham Junction' })\nWHERE m.arrives < time('17:18')\nRETURN n.departs AS departureTime",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#quantified_anonymous_path"
+    },
+    {
+      "id": "patterns/variable-length-paths#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (d:Station { name: 'Denmark Hill' })<-[:CALLS_AT]-\n        (n:Stop)-[:NEXT]->{1,10}(m:Stop)-[:CALLS_AT]->\n        (a:Station { name: 'Clapham Junction' })\nWHERE m.arrives < time('17:18')\nRETURN n.departs AS departureTime",
+      "status": "never",
+      "reason": "writes -[:NEXT]->{1,10}, the legacy variable-length syntax that quantified path patterns replace",
+      "gap": "legacy variable-length syntax"
+    },
+    {
+      "id": "patterns/variable-length-paths#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Station {name: 'Denmark Hill'})<-[:CALLS_AT]-(origin)\n      ((l)-[r:NEXT]->(m)){1,3}\n      ()-[:CALLS_AT]->(:Station {name: 'Clapham Junction'})\nRETURN origin.departs + [stop in m | stop.departs] AS departureTimes,\n       reduce(acc = 0.0, next in r | round(acc + next.distance, 2)) AS totalDistance",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#quantified_path_group_variables",
+      "expected": "MATCH (:Station {`name`: 'Denmark Hill'})<-[:CALLS_AT]-(origin) ((l)-[r:`NEXT`]->(m)){1,3} ()-[:CALLS_AT]->(:Station {`name`: 'Clapham Junction'}) RETURN origin.departs + [`stop` IN m | `stop`.departs] AS departureTimes, reduce(acc = 0.0, `next` IN r | round(acc + `next`.distance, 2)) AS totalDistance",
+      "reason": "the library renders the list comprehension and reduce keywords as IN"
+    },
+    {
+      "id": "patterns/variable-length-paths#8",
+      "block": 8,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#delete_all_nodes"
+    },
+    {
+      "id": "patterns/variable-length-paths#9",
+      "block": 9,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (lbg:Station {name: \"London Bridge\"}),\n    (bfr:Station {name: \"London Blackfriars\"}),\n    (eph:Station {name: \"Elephant & Castle\"}),\n    (dmk:Station {name: \"Denmark Hill\"}),\n    (pmr:Station {name: \"Peckham Rye\"}),\n    (qrp:Station {name: \"Queens Rd Peckham\"}),\n    (sbm:Station {name: \"South Bermondsey\"}),\n    (lgj:Station {name: \"Loughborough Jn\"}),\n    (hnh:Station {name: \"Herne Hill\"}),\n    (tuh:Station {name: \"Tulse Hill\"}),\n    (ndl:Station {name: \"North Dulwich\"}),\n    (edw:Station {name: \"East Dulwich\"}),\n    (brx:Station {name: \"Brixton\"})\n SET lbg.location = point({longitude: -0.08609, latitude: 51.50502}),\n    bfr.location = point({longitude: -0.10333, latitude: 51.51181}),\n    eph.location = point({longitude: -0.09873, latitude: 51.49403}),\n    dmk.location = point({longitude: -0.08936, latitude: 51.46820}),\n    pmr.location = point({longitude: -0.06941, latitude: 51.47003}),\n    qrp.location = point({longitude: -0.05731, latitude: 51.47357}),\n    sbm.location = point({longitude: -0.05468, latitude: 51.48814}),\n    lgj.location = point({longitude: -0.10218, latitude: 51.46630}),\n    hnh.location = point({longitude: -0.10229, latitude: 51.45331}),\n    tuh.location = point({longitude: -0.10508, latitude: 51.43986}),\n    ndl.location = point({longitude: -0.08792, latitude: 51.45451}),\n    edw.location = point({longitude: -0.08057, latitude: 51.46149}),\n    brx.location = point({longitude: -0.11418, latitude: 51.46330})\nCREATE (lbg)<-[:LINK {distance: 1.13}]-(bfr),\n    (bfr)<-[:LINK {distance: 1.21}]-(eph),\n    (eph)-[:LINK {distance: 2.6}]->(dmk),\n    (dmk)-[:LINK {distance: 0.86}]->(pmr),\n    (pmr)-[:LINK {distance: 0.71}]->(qrp),\n    (qrp)<-[:LINK {distance: 0.95}]-(sbm),\n    (sbm)<-[:LINK {distance: 1.8}]-(lbg),\n    (lgj)-[:LINK {distance: 0.88}]->(hnh),\n    (hnh)-[:LINK {distance: 1.08}]->(tuh),\n    (tuh)<-[:LINK {distance: 1.29}]-(ndl),\n    (ndl)-[:LINK {distance: 0.53}]->(edw),\n    (edw)-[:LINK {distance: 0.84}]->(pmr),\n    (eph)-[:LINK {distance: 2.01}]->(lgj),\n    (dmk)-[:LINK {distance: 1.11}]->(brx),\n    (brx)-[:LINK {distance: 0.51}]->(hnh)",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#setup_station_graph",
+      "expected": "CREATE (lbg:Station {`name`: 'London Bridge'}), (bfr:Station {`name`: 'London Blackfriars'}), (eph:Station {`name`: 'Elephant & Castle'}), (dmk:Station {`name`: 'Denmark Hill'}), (pmr:Station {`name`: 'Peckham Rye'}), (qrp:Station {`name`: 'Queens Rd Peckham'}), (sbm:Station {`name`: 'South Bermondsey'}), (lgj:Station {`name`: 'Loughborough Jn'}), (hnh:Station {`name`: 'Herne Hill'}), (tuh:Station {`name`: 'Tulse Hill'}), (ndl:Station {`name`: 'North Dulwich'}), (edw:Station {`name`: 'East Dulwich'}), (brx:Station {`name`: 'Brixton'}) SET lbg.location = point({longitude: -0.08609, latitude: 51.50502}), bfr.location = point({longitude: -0.10333, latitude: 51.51181}), eph.location = point({longitude: -0.09873, latitude: 51.49403}), dmk.location = point({longitude: -0.08936, latitude: 51.4682}), pmr.location = point({longitude: -0.06941, latitude: 51.47003}), qrp.location = point({longitude: -0.05731, latitude: 51.47357}), sbm.location = point({longitude: -0.05468, latitude: 51.48814}), lgj.location = point({longitude: -0.10218, latitude: 51.4663}), hnh.location = point({longitude: -0.10229, latitude: 51.45331}), tuh.location = point({longitude: -0.10508, latitude: 51.43986}), ndl.location = point({longitude: -0.08792, latitude: 51.45451}), edw.location = point({longitude: -0.08057, latitude: 51.46149}), brx.location = point({longitude: -0.11418, latitude: 51.4633}) CREATE (lbg)<-[:LINK {distance: 1.13}]-(bfr), (bfr)<-[:LINK {distance: 1.21}]-(eph), (eph)-[:LINK {distance: 2.6}]->(dmk), (dmk)-[:LINK {distance: 0.86}]->(pmr), (pmr)-[:LINK {distance: 0.71}]->(qrp), (qrp)<-[:LINK {distance: 0.95}]-(sbm), (sbm)<-[:LINK {distance: 1.8}]-(lbg), (lgj)-[:LINK {distance: 0.88}]->(hnh), (hnh)-[:LINK {distance: 1.08}]->(tuh), (tuh)<-[:LINK {distance: 1.29}]-(ndl), (ndl)-[:LINK {distance: 0.53}]->(edw), (edw)-[:LINK {distance: 0.84}]->(pmr), (eph)-[:LINK {distance: 2.01}]->(lgj), (dmk)-[:LINK {distance: 1.11}]->(brx), (brx)-[:LINK {distance: 0.51}]->(hnh)",
+      "reason": "the library renders string literals in single quotes and a float literal in its shortest form"
+    },
+    {
+      "id": "patterns/variable-length-paths#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (bfr:Station {name: 'London Blackfriars'}),\n      (ndl:Station {name: 'North Dulwich'})\nMATCH p = ALL SHORTEST (bfr)-[:LINK]-+(ndl)\nRETURN [n in nodes(p) | n.name] AS stops,\n       length(p) as stopCount, \n       reduce(acc = 0, r in relationships(p) | round(acc + r.distance, 2)) AS distance",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#all_shortest_quantified_link",
+      "expected": "MATCH (bfr:Station {`name`: 'London Blackfriars'}), (ndl:Station {`name`: 'North Dulwich'}) MATCH p = ALL SHORTEST (bfr)-[:LINK]-+(ndl) RETURN [n IN nodes(p) | n.`name`] AS stops, length(p) AS stopCount, reduce(acc = 0, r IN relationships(p) | round(acc + r.distance, 2)) AS distance",
+      "reason": "the library renders the list comprehension and reduce keywords as IN and the alias keyword as AS"
+    },
+    {
+      "id": "patterns/variable-length-paths#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (bfr:Station {name: 'London Blackfriars'}),\n      (ndl:Station {name: 'North Dulwich'})\nMATCH p = (bfr)-[:LINK]-+(ndl)\nRETURN reduce(acc = 0, r in relationships(p) | round(acc + r.distance, 2))\n    AS distance\nORDER BY distance LIMIT 1",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#cheapest_quantified_link",
+      "expected": "MATCH (bfr:Station {`name`: 'London Blackfriars'}), (ndl:Station {`name`: 'North Dulwich'}) MATCH p = (bfr)-[:LINK]-+(ndl) RETURN reduce(acc = 0, r IN relationships(p) | round(acc + r.distance, 2)) AS distance ORDER BY distance LIMIT 1",
+      "reason": "the library renders the reduce keyword as IN"
+    },
+    {
+      "id": "patterns/variable-length-paths#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (bfr:Station {name: 'London Blackfriars'}),\n      (ndl:Station {name: 'North Dulwich'})\nMATCH p = (bfr)-[:LINK]-+(ndl)\nRETURN count(*) AS numPaths",
+      "status": "unmodified",
+      "transcription": "patterns/variable-length-paths#count_quantified_link_paths"
+    },
+    {
+      "id": "patterns/variable-length-paths#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (bfr:Station {name: \"London Blackfriars\"}),\n      (ndl:Station {name: \"North Dulwich\"})\nMATCH p = (bfr)\n          ((a)-[:LINK]-(b:Station)\n            WHERE point.distance(a.location, ndl.location) >\n              point.distance(b.location, ndl.location))+ (ndl)\nRETURN reduce(acc = 0, r in relationships(p) | round(acc + r.distance, 2))\n  AS distance",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#quantified_link_heuristic",
+      "expected": "MATCH (bfr:Station {`name`: 'London Blackfriars'}), (ndl:Station {`name`: 'North Dulwich'}) MATCH p = (bfr) ((a)-[:LINK]-(b:Station) WHERE point.distance(a.location, ndl.location) > point.distance(b.location, ndl.location))+ (ndl) RETURN reduce(acc = 0, r IN relationships(p) | round(acc + r.distance, 2)) AS distance",
+      "reason": "the library renders string literals in single quotes and the reduce keyword as IN"
+    },
+    {
+      "id": "patterns/variable-length-paths#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (bfr:Station {name: \"London Blackfriars\"}),\n      (ndl:Station {name: \"North Dulwich\"})\nMATCH p = (bfr) ((a)-[l:LINK]-(b:Station))+ (ndl)\nWHERE allReduce(\n  pathLength = 0,\n  link IN l | pathLength + link.distance,\n  pathLength < 6.05\n)\nRETURN reduce(acc = 0, r in relationships(p) | round(acc + r.distance, 2))\n  AS distance\nORDER BY distance LIMIT 1",
+      "status": "modified",
+      "transcription": "patterns/variable-length-paths#quantified_link_distance_bound",
+      "expected": "MATCH (bfr:Station {`name`: 'London Blackfriars'}), (ndl:Station {`name`: 'North Dulwich'}) MATCH p = (bfr) ((a)-[l:LINK]-(b:Station))+ (ndl) WHERE allReduce(pathLength = 0, link IN l | pathLength + link.distance, pathLength < 6.05) RETURN reduce(acc = 0, r IN relationships(p) | round(acc + r.distance, 2)) AS distance ORDER BY distance LIMIT 1",
+      "reason": "the library renders string literals in single quotes and the reduce keyword as IN; the allReduce call is written on one line"
+    }
+  ]
+}

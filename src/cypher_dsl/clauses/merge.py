@@ -10,11 +10,7 @@ from cypher_dsl.clauses.base import Clause
 from cypher_dsl.errors import DslError
 from cypher_dsl.fragment import Indented, Line, WriteContext, concat, listed
 from cypher_dsl.patterns.nodes import PatternElement
-from cypher_dsl.patterns.writes import (
-    require_explicit_pattern_properties,
-    require_write_pattern,
-    write_pattern,
-)
+from cypher_dsl.patterns.writes import write_pattern
 
 if TYPE_CHECKING:
     from cypher_dsl.builder import Builder
@@ -66,9 +62,9 @@ class MergeClause(Clause):
     """A MERGE clause with its identity pattern and the actions it owns.
 
     The identity is the pattern itself, so its properties must be written out. A whole-map
-    parameter is refused, because the server would have to inspect the map to match. At most
-    one ``ON CREATE`` and one ``ON MATCH`` action may attach, and the clause finalises a
-    statement.
+    parameter is refused, because the server would have to inspect the map to match. A
+    pattern with an inline element predicate is refused. At most one ``ON CREATE`` and one
+    ``ON MATCH`` action may attach, and the clause finalises a statement.
     """
 
     pattern: PatternElement
@@ -90,8 +86,6 @@ class MergeClause(Clause):
         return (self.pattern, *self.actions)
 
     def _validate(self) -> None:
-        require_write_pattern(self.pattern, "MERGE", allow_undirected=True)
-        require_explicit_pattern_properties(self.pattern, "MERGE")
         if not isinstance(self.actions, tuple):
             raise DslError(f"MERGE actions must be a tuple, not {type(self.actions).__name__}.")
         seen: set[str] = set()
@@ -130,8 +124,9 @@ def merge(pattern: PatternElement) -> Builder:
 
     The pattern is the identity. Property keys are optional. When supplied, write them
     explicitly, because a whole-map parameter is refused. A pattern whose names are
-    already visible renders as a reference. ``on_create`` and ``on_match`` attach actions
-    to the merge, at most one of each. The clause finalises a statement.
+    already visible renders as a reference. A pattern with an inline element predicate is
+    refused. ``on_create`` and ``on_match`` attach actions to the merge, at most one of
+    each. The clause finalises a statement.
 
     Example:
         >>> from cypher_dsl import Configuration, assign, merge, node, param

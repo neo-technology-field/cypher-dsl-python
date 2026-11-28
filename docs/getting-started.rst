@@ -54,9 +54,9 @@ Build and render a statement
 .. _clause:
 
 The value you build is a statement: a sequence of clauses, here ``MATCH``, ``WHERE`` and
-``RETURN``. A clause is one Cypher keyword together with its content. ``WHERE`` is a
-clause of its own in this library, and it belongs to the clause it filters, so the
-statement above is a ``MATCH`` with a ``WHERE`` and a ``RETURN``.
+``RETURN``. A clause is one Cypher keyword together with its content. ``WHERE`` is an
+attached subclause in this library, and it belongs to the clause it filters, so the
+statement above is a ``MATCH`` with an attached ``WHERE`` and a ``RETURN``.
 
 Rendering does not change the statement, and every render returns its own parameter
 dictionary: changing one result's dictionary leaves the statement and other results alone.
@@ -127,8 +127,8 @@ Read related nodes
 
 .. _query-part:
 
-Filter before narrowing the next query part
--------------------------------------------
+Filter before the next query part
+---------------------------------
 
 An ordinary ``WITH`` ends one query part and starts the next, and owns its ``WHERE``.
 That filter can use both incoming variables and
@@ -184,7 +184,8 @@ Write and update data
       ON MATCH SET p.seen_at = $now
     RETURN p
 
-Updating an existing node uses ``set_`` and an attached ``WHERE``:
+Updating an existing node uses ``set_`` and an attached ``WHERE``. The filter is attached
+to the preceding ``MATCH``. The ``SET`` that follows carries no filter of its own:
 
 .. code-block:: python
 
@@ -240,11 +241,12 @@ An already-bound node can be reused as a relationship endpoint in ``CREATE`` or 
 A write pattern treats a name that the preceding clauses bound, or that an earlier part of
 the same pattern wrote, as a reference and writes only that name. A new name declares its
 labels and property map. A reference occurrence sends no labels and no property map, so
-endpoint legality is Neo4j's check on the text that arrives. Every written relationship
-needs one type. Only ``CREATE`` also requires a direction.
+endpoint legality is Neo4j's check on the text that arrives. A written relationship renders
+the type and direction the factory gives it, including an undirected one, and Neo4j decides
+whether the write accepts the rendered form.
 
-Combine conditions with the DSL operators
------------------------------------------
+Combine conditions with operators
+---------------------------------
 
 Python cannot overload ``and``, ``or`` or ``not``, so a condition tree uses ``&``, ``|``,
 ``^`` and ``~``. Keep each comparison in its own parentheses, because Python binds ``&``
@@ -308,7 +310,7 @@ Escape to raw expression text
 
 ``raw(text)`` writes trusted expression text unchanged. It covers expression syntax with
 no builder in this release, and expression text that arrives already written. A regex
-match has ``matches``; here the whole predicate is the text:
+match has ``matches``. Here the whole predicate is the text:
 
 .. code-block:: python
 
@@ -337,7 +339,7 @@ What is not available
 
 - No OGM, driver connection, transaction or schema installation. Those belong to the
   caller's application or test harness.
-- No Cypher parser. The input is Python construction, not query text.
+- No Cypher parser. The input is Python construction, not Cypher text.
 - No automatic parameter binding. A caller decides what becomes a parameter.
 - No inline bytes literal. Bind ``bytes`` with ``param()`` and pass it to the driver.
 - No complete semantic validator. Clause order, known references, parameter bindings and

@@ -1,0 +1,34 @@
+{
+  "page": "clauses/finish.adoc",
+  "entries": [
+    {
+      "id": "clauses/finish#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nFINISH",
+      "status": "never",
+      "gap": "FINISH",
+      "reason": "a write clause already finalises the statement"
+    },
+    {
+      "id": "clauses/finish#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Person)\nFINISH",
+      "status": "never",
+      "gap": "FINISH",
+      "reason": "a write clause already finalises the statement"
+    },
+    {
+      "id": "clauses/finish#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (p:Person)",
+      "status": "unmodified",
+      "transcription": "clauses/finish#create_person"
+    }
+  ]
+}

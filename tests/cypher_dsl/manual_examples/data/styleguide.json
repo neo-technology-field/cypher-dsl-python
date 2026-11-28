@@ -1,0 +1,610 @@
+{
+  "page": "styleguide.adoc",
+  "entries": [
+    {
+      "id": "styleguide#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n) WHERE n.name CONTAINS 's' RETURN n.name",
+      "status": "unmodified",
+      "transcription": "styleguide#contains_filter_one_line"
+    },
+    {
+      "id": "styleguide#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE n.name CONTAINS 's'\nRETURN n.name",
+      "status": "unmodified",
+      "transcription": "styleguide#contains_filter_one_clause_per_line"
+    },
+    {
+      "id": "styleguide#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (n) ON CREATE SET n.prop = 0\nMERGE (a:A)-[:T]->(b:B)\nON MATCH SET b.name = 'you'\nON CREATE SET a.name = 'me'\nRETURN a.prop",
+      "status": "unmodified",
+      "transcription": "styleguide#merge_actions_on_match_first"
+    },
+    {
+      "id": "styleguide#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (n)\n  ON CREATE SET n.prop = 0\nMERGE (a:A)-[:T]->(b:B)\n  ON CREATE SET a.name = 'me'\n  ON MATCH SET b.name = 'you'\nRETURN a.prop",
+      "status": "unmodified",
+      "transcription": "styleguide#merge_actions_on_create_first"
+    },
+    {
+      "id": "styleguide#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE\n  EXISTS { MATCH (a)-->(b:B) WHERE b.prop = 'yellow' }\nRETURN a.foo",
+      "status": "unmodified",
+      "transcription": "styleguide#exists_subquery_on_one_line"
+    },
+    {
+      "id": "styleguide#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS\n{MATCH (a)-->(b:B)\nWHERE b.prop = 'yellow'}\nRETURN a.foo",
+      "status": "unmodified",
+      "transcription": "styleguide#exists_subquery_brace_on_own_line"
+    },
+    {
+      "id": "styleguide#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS {\n  MATCH (a)-->(b:B)\n  WHERE b.prop = 'yellow'\n}\nRETURN a.foo",
+      "status": "unmodified",
+      "transcription": "styleguide#exists_subquery_indented_body"
+    },
+    {
+      "id": "styleguide#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS {\n  (a)-->(b:B)\n}\nRETURN a.prop",
+      "status": "modified",
+      "transcription": "styleguide#exists_pattern_body_broken_over_lines",
+      "expected": "MATCH (a:A) WHERE EXISTS { MATCH (a)-->(b:B) } RETURN a.prop",
+      "reason": "the builder writes MATCH before a pattern-only EXISTS body and one space inside the braces"
+    },
+    {
+      "id": "styleguide#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS { (a)-->(b:B) }\nRETURN a.prop",
+      "status": "modified",
+      "transcription": "styleguide#exists_pattern_body_on_one_line",
+      "expected": "MATCH (a:A) WHERE EXISTS { MATCH (a)-->(b:B) } RETURN a.prop",
+      "reason": "the builder writes MATCH before a pattern-only EXISTS body and one space inside the braces"
+    },
+    {
+      "id": "styleguide#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE n.prop <> 'a' AND n.prop <> 'b' AND n.prop <> 'c' AND n.prop <> 'd' AND n.prop <> 'e'\nRETURN n",
+      "status": "unmodified",
+      "transcription": "styleguide#not_equal_chain_on_one_line"
+    },
+    {
+      "id": "styleguide#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE\n  n.prop <> 'a' AND\n  n.prop <> 'b' AND\n  n.prop <> 'c' AND\n  n.prop <> 'd' AND\n  n.prop <> 'e'\nRETURN n",
+      "status": "unmodified",
+      "transcription": "styleguide#not_equal_chain_one_term_per_line"
+    },
+    {
+      "id": "styleguide#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN 5 ORDER BY n.prop LIMIT 10",
+      "status": "unmodified",
+      "transcription": "styleguide#return_order_limit_on_one_line"
+    },
+    {
+      "id": "styleguide#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN 5\nORDER BY n.prop\nLIMIT 10",
+      "status": "unmodified",
+      "transcription": "styleguide#return_order_limit_one_clause_per_line"
+    },
+    {
+      "id": "styleguide#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Alice'})\nRETURN CASE WHEN n.age >= 18 THEN 'Adult' ELSE 'Minor' END AS ageGroup",
+      "status": "unmodified",
+      "transcription": "styleguide#case_expression_on_one_line"
+    },
+    {
+      "id": "styleguide#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person {name: 'Alice'})\nRETURN\n  CASE\n    WHEN n.age >= 18 THEN 'Adult'\n    ELSE 'Minor'\n  END AS ageGroup",
+      "status": "unmodified",
+      "transcription": "styleguide#case_expression_multi_line"
+    },
+    {
+      "id": "styleguide#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN \n  [\n    \"Alice\",\n    \"Bob\",\n    \"Charlie\",\n    \"David\",\n    \"Eve\",\n    \"Frank\",\n    \"Grace\",\n    \"Heidi\",\n    \"Ivan\",\n    \"Judy\"\n  ]",
+      "status": "modified",
+      "transcription": "styleguide#string_list_indented_after_return",
+      "expected": "RETURN ['Alice', 'Bob', 'Charlie', 'David', 'Eve', 'Frank', 'Grace', 'Heidi', 'Ivan', 'Judy']",
+      "reason": "the renderer writes a list on one line with single-quoted strings"
+    },
+    {
+      "id": "styleguide#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN [\n  \"Alice\",\n  \"Bob\",\n  \"Charlie\",\n  \"David\",\n  \"Eve\",\n  \"Frank\",\n  \"Grace\",\n  \"Heidi\",\n  \"Ivan\",\n  \"Judy\"\n]",
+      "status": "modified",
+      "transcription": "styleguide#string_list_opening_bracket_same_line",
+      "expected": "RETURN ['Alice', 'Bob', 'Charlie', 'David', 'Eve', 'Frank', 'Grace', 'Heidi', 'Ivan', 'Judy']",
+      "reason": "the renderer writes a list on one line with single-quoted strings"
+    },
+    {
+      "id": "styleguide#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)-[r]->(m)\nRETURN n, r, m",
+      "status": "unmodified",
+      "transcription": "styleguide#match_return_variables"
+    },
+    {
+      "id": "styleguide#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)-[r]->(m)\n\nRETURN n, r, m",
+      "status": "unmodified",
+      "transcription": "styleguide#match_return_variables_with_blank_line"
+    },
+    {
+      "id": "styleguide#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "match (p:Person)\nwhere p.name starts with 'Ma'\nreturn p.name",
+      "status": "modified",
+      "transcription": "styleguide#starts_with_lowercase_keywords",
+      "expected": "MATCH (p:Person) WHERE p.`name` STARTS WITH 'Ma' RETURN p.`name`",
+      "reason": "the renderer writes keywords in uppercase"
+    },
+    {
+      "id": "styleguide#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE p.name STARTS WITH 'Ma'\nRETURN p.name",
+      "status": "unmodified",
+      "transcription": "styleguide#starts_with_uppercase_keywords"
+    },
+    {
+      "id": "styleguide#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "WITH NULL AS n1, Null AS n2\nRETURN n1 IS NULL AND n2 IS NOT NULL",
+      "status": "modified",
+      "transcription": "styleguide#null_literals_mixed_case",
+      "expected": "WITH null AS n1, null AS n2 RETURN n1 IS NULL AND n2 IS NOT NULL",
+      "reason": "the renderer writes the null literal in lowercase"
+    },
+    {
+      "id": "styleguide#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "WITH null AS n1, null AS n2\nRETURN n1 IS NULL AND n2 IS NOT NULL",
+      "status": "unmodified",
+      "transcription": "styleguide#null_literals_lowercase"
+    },
+    {
+      "id": "styleguide#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "WITH TRUE AS b1, False AS b2\nRETURN b1 AND b2",
+      "status": "modified",
+      "transcription": "styleguide#boolean_literals_mixed_case",
+      "expected": "WITH true AS b1, false AS b2 RETURN b1 AND b2",
+      "reason": "the renderer writes boolean literals in lowercase"
+    },
+    {
+      "id": "styleguide#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "WITH true AS b1, false AS b2\nRETURN b1 AND b2",
+      "status": "unmodified",
+      "transcription": "styleguide#boolean_literals_lowercase"
+    },
+    {
+      "id": "styleguide#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (N:Label {Prop: 0})\nWITH N, RAND() AS Rand, $pArAm AS MAP\nRETURN Rand, MAP.property_key, count(N)",
+      "status": "unmodified",
+      "transcription": "styleguide#create_with_mixed_case_names"
+    },
+    {
+      "id": "styleguide#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Label {prop: 0})\nWITH n, rand() AS rand, $param AS map\nRETURN rand, map.propertyKey, count(n)",
+      "status": "unmodified",
+      "transcription": "styleguide#create_with_lowercase_names"
+    },
+    {
+      "id": "styleguide#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "WITH { key1 :'value' ,key2  :  42 } AS map\nRETURN map",
+      "status": "modified",
+      "transcription": "styleguide#map_literal_with_spaces",
+      "expected": "WITH {key1: 'value', key2: 42} AS `map` RETURN `map`",
+      "reason": "the renderer writes one space after the opening brace of a map and none before its colon"
+    },
+    {
+      "id": "styleguide#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "WITH {key1: 'value', key2: 42} AS map\nRETURN map",
+      "status": "unmodified",
+      "transcription": "styleguide#map_literal_compact"
+    },
+    {
+      "id": "styleguide#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person{property: -1})-[:KNOWS   {since: 2016}]->()\nRETURN p.name",
+      "status": "modified",
+      "transcription": "styleguide#pattern_properties_without_space",
+      "expected": "MATCH (p:Person {`property`: -1})-[:KNOWS {since: 2016}]->() RETURN p.`name`",
+      "reason": "the renderer writes one space between a label and the property map"
+    },
+    {
+      "id": "styleguide#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {property: -1})-[:KNOWS {since: 2016}]->()\nRETURN p.name",
+      "status": "unmodified",
+      "transcription": "styleguide#pattern_properties_compact"
+    },
+    {
+      "id": "styleguide#32",
+      "block": 32,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person) --> (:Vehicle)\nRETURN count(*)",
+      "status": "modified",
+      "transcription": "styleguide#relationship_arrow_with_spaces",
+      "expected": "MATCH (:Person)-->(:Vehicle) RETURN count(*)",
+      "reason": "the renderer writes no space around a relationship arrow"
+    },
+    {
+      "id": "styleguide#33",
+      "block": 33,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(:Vehicle)\nRETURN count(*)",
+      "status": "unmodified",
+      "transcription": "styleguide#relationship_arrow_compact"
+    },
+    {
+      "id": "styleguide#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p=(s)-->(e)\nWHERE s.name<>e.name\nRETURN length(p)",
+      "status": "modified",
+      "transcription": "styleguide#path_and_operators_unspaced",
+      "expected": "MATCH p = (s)-->(e) WHERE s.`name` <> e.`name` RETURN length(p)",
+      "reason": "the renderer writes one space around the path assignment and comparison operators"
+    },
+    {
+      "id": "styleguide#35",
+      "block": 35,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (s)-->(e)\nWHERE s.name <> e.name\nRETURN length(p)",
+      "status": "unmodified",
+      "transcription": "styleguide#path_and_operators_spaced"
+    },
+    {
+      "id": "styleguide#36",
+      "block": 36,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person    : Person  :  Owner  )\nRETURN person.name",
+      "status": "modified",
+      "transcription": "styleguide#label_colons_with_spaces",
+      "expected": "MATCH (person:Person:Owner) RETURN person.`name`",
+      "reason": "the renderer writes label colons without spaces"
+    },
+    {
+      "id": "styleguide#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person:Owner)\nRETURN person.name",
+      "status": "unmodified",
+      "transcription": "styleguide#label_colons_compact"
+    },
+    {
+      "id": "styleguide#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (),()\nWITH ['a','b',3.14] AS list\nRETURN list,2,3,4",
+      "status": "unmodified",
+      "transcription": "styleguide#commas_without_spaces"
+    },
+    {
+      "id": "styleguide#39",
+      "block": 39,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (), ()\nWITH ['a', 'b', 3.14] AS list\nRETURN list, 2, 3, 4",
+      "status": "unmodified",
+      "transcription": "styleguide#commas_with_spaces"
+    },
+    {
+      "id": "styleguide#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN split( 'original', 'i' )",
+      "status": "unmodified",
+      "transcription": "styleguide#function_call_with_spaces"
+    },
+    {
+      "id": "styleguide#41",
+      "block": 41,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN split('original', 'i')",
+      "status": "unmodified",
+      "transcription": "styleguide#function_call_compact"
+    },
+    {
+      "id": "styleguide#42",
+      "block": 42,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS {(a)-->(b:B)}\nRETURN a.prop",
+      "status": "modified",
+      "transcription": "styleguide#exists_pattern_body_unspaced",
+      "expected": "MATCH (a:A) WHERE EXISTS { MATCH (a)-->(b:B) } RETURN a.prop",
+      "reason": "the builder writes MATCH before a pattern-only EXISTS body and one space inside the braces"
+    },
+    {
+      "id": "styleguide#43",
+      "block": 43,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:A)\nWHERE EXISTS { (a)-->(b:B) }\nRETURN a.prop",
+      "status": "modified",
+      "transcription": "styleguide#exists_pattern_body_spaced",
+      "expected": "MATCH (a:A) WHERE EXISTS { MATCH (a)-->(b:B) } RETURN a.prop",
+      "reason": "the builder writes MATCH before a pattern-only EXISTS body and one space inside the braces"
+    },
+    {
+      "id": "styleguide#44",
+      "block": 44,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car)-->(:Company)\n      <--(:Country)\nRETURN count(vehicle)",
+      "status": "modified",
+      "transcription": "styleguide#pattern_broken_before_arrow",
+      "expected": "MATCH (:Person)-->(vehicle:Car)-->(:Company)<--(:Country) RETURN count(vehicle)",
+      "reason": "the renderer writes a pattern on one line, with no space at a line break"
+    },
+    {
+      "id": "styleguide#45",
+      "block": 45,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car)-->(:Company)<--\n      (:Country)\nRETURN count(vehicle)",
+      "status": "modified",
+      "transcription": "styleguide#pattern_broken_after_arrow",
+      "expected": "MATCH (:Person)-->(vehicle:Car)-->(:Company)<--(:Country) RETURN count(vehicle)",
+      "reason": "the renderer writes a pattern on one line, with no space at a line break"
+    },
+    {
+      "id": "styleguide#46",
+      "block": 46,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (kate:Person {name: 'Kate'})-[r:LIKES]-(c:Car)\nRETURN c.type",
+      "status": "unmodified",
+      "transcription": "styleguide#bound_relationship_variable"
+    },
+    {
+      "id": "styleguide#47",
+      "block": 47,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person {name: 'Kate'})-[:LIKES]-(c:Car)\nRETURN c.type",
+      "status": "unmodified",
+      "transcription": "styleguide#anonymous_relationship"
+    },
+    {
+      "id": "styleguide#48",
+      "block": 48,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car), (vehicle:Car)-->(:Company)\nRETURN count(vehicle)",
+      "status": "unmodified",
+      "transcription": "styleguide#two_pattern_chain"
+    },
+    {
+      "id": "styleguide#49",
+      "block": 49,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car)-->(:Company)\nRETURN count(vehicle)",
+      "status": "unmodified",
+      "transcription": "styleguide#one_pattern_chain"
+    },
+    {
+      "id": "styleguide#50",
+      "block": 50,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ()-->(vehicle:Car)-->(manufacturer:Company)\nWHERE manufacturer.foundedYear < 2000\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#forward_chain_from_anonymous_node"
+    },
+    {
+      "id": "styleguide#51",
+      "block": 51,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (manufacturer:Company)<--(vehicle:Car)<--()\nWHERE manufacturer.foundedYear < 2000\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#backward_chain_from_anonymous_node"
+    },
+    {
+      "id": "styleguide#52",
+      "block": 52,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car)-->(manufacturer:Company)\nWHERE manufacturer.foundedYear < 2000\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#forward_chain_from_labelled_person"
+    },
+    {
+      "id": "styleguide#53",
+      "block": 53,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (manufacturer:Company)<--(vehicle:Car)<--(:Person)\nWHERE manufacturer.foundedYear < 2000\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#backward_chain_from_labelled_person"
+    },
+    {
+      "id": "styleguide#54",
+      "block": 54,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Country)-->(:Company)<--(vehicle:Car)<--(:Person)\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#chain_from_country"
+    },
+    {
+      "id": "styleguide#55",
+      "block": 55,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (:Person)-->(vehicle:Car)-->(:Company)<--(:Country)\nRETURN vehicle.mileage",
+      "status": "unmodified",
+      "transcription": "styleguide#chain_from_person"
+    },
+    {
+      "id": "styleguide#56",
+      "block": 56,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN \"Cypher\"",
+      "status": "modified",
+      "transcription": "styleguide#string_double_quoted",
+      "expected": "RETURN 'Cypher'",
+      "reason": "the renderer writes string literals in single quotes"
+    },
+    {
+      "id": "styleguide#57",
+      "block": 57,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'Cypher'",
+      "status": "unmodified",
+      "transcription": "styleguide#string_single_quoted"
+    },
+    {
+      "id": "styleguide#58",
+      "block": 58,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 'Cypher\\'s a nice language', \"Mats' quote: \\\"statement\\\"\"",
+      "status": "modified",
+      "transcription": "styleguide#strings_escaped_single_first",
+      "expected": "RETURN 'Cypher\\'s a nice language', 'Mats\\' quote: \\\"statement\\\"'",
+      "reason": "the renderer writes string literals in single quotes with backslash escapes"
+    },
+    {
+      "id": "styleguide#59",
+      "block": 59,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN \"Cypher's a nice language\", 'Mats\\' quote: \"statement\"'",
+      "status": "modified",
+      "transcription": "styleguide#strings_escaped_double_first",
+      "expected": "RETURN 'Cypher\\'s a nice language', 'Mats\\' quote: \\\"statement\\\"'",
+      "reason": "the renderer writes string literals in single quotes with backslash escapes"
+    },
+    {
+      "id": "styleguide#60",
+      "block": 60,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (`odd-ch@racter$`:`Spaced Label` {`&property`: 42})\nRETURN labels(`odd-ch@racter$`)",
+      "status": "unmodified",
+      "transcription": "styleguide#quoted_identifiers"
+    },
+    {
+      "id": "styleguide#61",
+      "block": 61,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (node:NonSpacedLabel {property: 42})\nRETURN labels(node)",
+      "status": "unmodified",
+      "transcription": "styleguide#plain_identifiers"
+    },
+    {
+      "id": "styleguide#62",
+      "block": 62,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 1;",
+      "status": "unmodified",
+      "transcription": "styleguide#return_with_semicolon"
+    },
+    {
+      "id": "styleguide#63",
+      "block": 63,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN 1",
+      "status": "unmodified",
+      "transcription": "styleguide#return_without_semicolon"
+    }
+  ]
+}

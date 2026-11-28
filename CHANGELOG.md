@@ -31,3 +31,13 @@
 - added searched `CASE` expressions through `case()` and `case_when()`
 - added `||` concatenation through `concat()` and regular-expression matching through `matches()`
 - added unlabelled node patterns, so `node(name="p")` writes `(p)` and `node()` writes `()`
+- removed the scope checks that predicted a server error: a repeated name, a label on a bound node, a YIELD or subquery name the outer query holds, a repeated name in a quantified path pattern and a write relationship with no type now render as written
+- write clauses render the pattern they are given, including a quantified relationship, a path phrase, an inline predicate, an undirected relationship and a read-form label; the server decides whether it is legal
+
+## [0.1.0]
+- added `CALL { … } IN TRANSACTIONS` through `InTransactions`, with concurrent batches, error policies and `REPORT STATUS`
+- added `DISJOINT BY` through `InTransactions(disjoint_by=...)` with key expressions, `DisjointBy.AUTO` and `DisjointBy.NONE`
+- added inline node and relationship pattern predicates through `predicate=` and `with_predicate()`
+- added parameter counts to `shortest()` and `any_paths()`, rendering `SHORTEST $k`, `SHORTEST $k GROUPS` and `ANY $k`
+- testing with all Cypher examples from the Neo4j docs pages
+- optional `model` package to bind data model names (labels, relationship types, property names)

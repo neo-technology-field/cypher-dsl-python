@@ -1,0 +1,71 @@
+{
+  "page": "clauses/skip.adoc",
+  "entries": [
+    {
+      "id": "clauses/skip#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (andy: Person {name: 'Andy'}),\n  (bernard: Person {name: 'Bernard'}),\n  (charlotte: Person {name: 'Charlotte'}),\n  (david: Person {name: 'David'}),\n  (erika: Person {name: 'Erika'}),\n  (andy)-[:KNOWS]->(bernard),\n  (andy)-[:KNOWS]->(charlotte),\n  (andy)-[:KNOWS]->(david),\n  (andy)-[:KNOWS]->(erika)",
+      "status": "unmodified",
+      "transcription": "clauses/skip#setup_example_graph"
+    },
+    {
+      "id": "clauses/skip#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.name\nORDER BY n.name\nSKIP 3",
+      "status": "unmodified",
+      "transcription": "clauses/skip#skip_three"
+    },
+    {
+      "id": "clauses/skip#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.name\nORDER BY n.name\nSKIP 1\nLIMIT 2",
+      "status": "unmodified",
+      "transcription": "clauses/skip#skip_one_limit_two"
+    },
+    {
+      "id": "clauses/skip#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.name\nORDER BY n.name\nSKIP 1 + toInteger(3 * rand())",
+      "status": "unmodified",
+      "transcription": "clauses/skip#skip_by_expression"
+    },
+    {
+      "id": "clauses/skip#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nSKIP 2\nRETURN collect(n.name) AS names",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "SKIP attaches to a WITH or RETURN projection, not to MATCH"
+    },
+    {
+      "id": "clauses/skip#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nORDER BY n.name\nSKIP 2\nLIMIT 2\nRETURN collect(n.name) AS names",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "ORDER BY, SKIP and LIMIT attach to a WITH or RETURN projection, not to MATCH"
+    },
+    {
+      "id": "clauses/skip#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nORDER BY n.name\nOFFSET 2\nLIMIT 2\nRETURN collect(n.name) AS names",
+      "status": "never",
+      "gap": "OFFSET",
+      "reason": "OFFSET is a synonym of SKIP that the builders do not emit"
+    }
+  ]
+}

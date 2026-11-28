@@ -1,0 +1,7 @@
+{% extends "!layout.html" %}
+{% block document %}
+  {{ super() }}
+  <aside class="righttoc" aria-label="On this page">
+    {% include "localtoc.html" %}
+  </aside>
+{% endblock %}

@@ -1,0 +1,80 @@
+{
+  "page": "functions/temporal/duration.adoc",
+  "entries": [
+    {
+      "id": "functions/temporal/duration#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration({days: 14, hours:16, minutes: 12}),\nduration({months: 5, days: 1.5}),\nduration({months: 0.75}),\nduration({weeks: 2.5}),\nduration({minutes: 1.5, seconds: 1, milliseconds: 123, microseconds: 456, nanoseconds: 789}),\nduration({minutes: 1.5, seconds: 1, nanoseconds: 123456789})\n] AS aDuration\nRETURN aDuration",
+      "status": "unmodified",
+      "transcription": "functions/temporal/duration#duration_from_maps"
+    },
+    {
+      "id": "functions/temporal/duration#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration(\"P14DT16H12M\"),\nduration(\"P5M1.5D\"),\nduration(\"P0.75M\"),\nduration(\"PT0.75M\"),\nduration(\"P2012-02-02T14:37:21.545\"),\nduration(\"5 hours 6 minutes\", \"h 'hours' m 'minutes'\")\n] AS aDuration\nRETURN aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#duration_from_strings",
+      "expected": "UNWIND [duration('P14DT16H12M'), duration('P5M1.5D'), duration('P0.75M'), duration('PT0.75M'), duration('P2012-02-02T14:37:21.545'), duration('5 hours 6 minutes', 'h \\'hours\\' m \\'minutes\\'')] AS aDuration RETURN aDuration",
+      "reason": "String literals render single-quoted, and a quote inside a string is escaped with a backslash."
+    },
+    {
+      "id": "functions/temporal/duration#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration.between(date(\"1984-10-11\"), date(\"1985-11-25\")),\nduration.between(date(\"1985-11-25\"), date(\"1984-10-11\")),\nduration.between(date(\"1984-10-11\"), datetime(\"1984-10-12T21:40:32.142+0100\")),\nduration.between(date(\"2015-06-24\"), localtime(\"14:30\")),\nduration.between(localtime(\"14:30\"), time(\"16:30+0100\")),\nduration.between(localdatetime(\"2015-07-21T21:40:32.142\"), localdatetime(\"2016-07-21T21:45:22.142\")),\nduration.between(datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/London'}))\n] AS aDuration\nRETURN aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#durations_between_temporal_values",
+      "expected": "UNWIND [duration.between(date('1984-10-11'), date('1985-11-25')), duration.between(date('1985-11-25'), date('1984-10-11')), duration.between(date('1984-10-11'), datetime('1984-10-12T21:40:32.142+0100')), duration.between(date('2015-06-24'), localtime('14:30')), duration.between(localtime('14:30'), time('16:30+0100')), duration.between(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')), duration.between(datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/London'}))] AS aDuration RETURN aDuration",
+      "reason": "String literals render single-quoted, a map literal renders a space after each colon, and a list literal renders without a space inside its brackets."
+    },
+    {
+      "id": "functions/temporal/duration#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN duration_between(date(\"1984-10-11\"), date(\"1985-11-25\")) AS aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#duration_between_function",
+      "expected": "RETURN duration_between(date('1984-10-11'), date('1985-11-25')) AS aDuration",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "functions/temporal/duration#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration.inDays(date(\"1984-10-11\"), date(\"1985-11-25\")),\nduration.inDays(date(\"1985-11-25\"), date(\"1984-10-11\")),\nduration.inDays(date(\"1984-10-11\"), datetime(\"1984-10-12T21:40:32.142+0100\")),\nduration.inDays(date(\"2015-06-24\"), localtime(\"14:30\")),\nduration.inDays(localdatetime(\"2015-07-21T21:40:32.142\"), localdatetime(\"2016-07-21T21:45:22.142\")),\nduration.inDays(datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/London'}))\n] AS aDuration\nRETURN aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#durations_in_days",
+      "expected": "UNWIND [duration.inDays(date('1984-10-11'), date('1985-11-25')), duration.inDays(date('1985-11-25'), date('1984-10-11')), duration.inDays(date('1984-10-11'), datetime('1984-10-12T21:40:32.142+0100')), duration.inDays(date('2015-06-24'), localtime('14:30')), duration.inDays(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')), duration.inDays(datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/London'}))] AS aDuration RETURN aDuration",
+      "reason": "String literals render single-quoted, a map literal renders a space after each colon, and a list literal renders without a space inside its brackets."
+    },
+    {
+      "id": "functions/temporal/duration#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration.inMonths(date(\"1984-10-11\"), date(\"1985-11-25\")),\nduration.inMonths(date(\"1985-11-25\"), date(\"1984-10-11\")),\nduration.inMonths(date(\"1984-10-11\"), datetime(\"1984-10-12T21:40:32.142+0100\")),\nduration.inMonths(date(\"2015-06-24\"), localtime(\"14:30\")),\nduration.inMonths(localdatetime(\"2015-07-21T21:40:32.142\"), localdatetime(\"2016-07-21T21:45:22.142\")),\nduration.inMonths(datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/London'}))\n] AS aDuration\nRETURN aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#durations_in_months",
+      "expected": "UNWIND [duration.inMonths(date('1984-10-11'), date('1985-11-25')), duration.inMonths(date('1985-11-25'), date('1984-10-11')), duration.inMonths(date('1984-10-11'), datetime('1984-10-12T21:40:32.142+0100')), duration.inMonths(date('2015-06-24'), localtime('14:30')), duration.inMonths(localdatetime('2015-07-21T21:40:32.142'), localdatetime('2016-07-21T21:45:22.142')), duration.inMonths(datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/London'}))] AS aDuration RETURN aDuration",
+      "reason": "String literals render single-quoted, a map literal renders a space after each colon, and a list literal renders without a space inside its brackets."
+    },
+    {
+      "id": "functions/temporal/duration#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [\nduration.inSeconds(date(\"1984-10-11\"), date(\"1984-10-12\")),\nduration.inSeconds(date(\"1984-10-12\"), date(\"1984-10-11\")),\nduration.inSeconds(date(\"1984-10-11\"), datetime(\"1984-10-12T01:00:32.142+0100\")),\nduration.inSeconds(date(\"2015-06-24\"), localtime(\"14:30\")),\nduration.inSeconds(datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, timezone: 'Europe/London'}))\n] AS aDuration\nRETURN aDuration",
+      "status": "modified",
+      "transcription": "functions/temporal/duration#durations_in_seconds",
+      "expected": "UNWIND [duration.inSeconds(date('1984-10-11'), date('1984-10-12')), duration.inSeconds(date('1984-10-12'), date('1984-10-11')), duration.inSeconds(date('1984-10-11'), datetime('1984-10-12T01:00:32.142+0100')), duration.inSeconds(date('2015-06-24'), localtime('14:30')), duration.inSeconds(datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/Stockholm'}), datetime({year: 2017, month: 10, day: 29, hour: 0, `timezone`: 'Europe/London'}))] AS aDuration RETURN aDuration",
+      "reason": "String literals render single-quoted, a map literal renders a space after each colon, and a list literal renders without a space inside its brackets."
+    }
+  ]
+}

@@ -36,6 +36,27 @@ Keeping them:
   easy to undo by accident, such as keeping the runtime free of driver dependencies and
   porting the upstream vocabulary rather than the Java API.
 
+## Validation boundary
+
+The library renders Cypher. It does not enforce Cypher's rules.
+
+- Do not add a check whose only purpose is to predict a server error. That covers a
+  repeated name, a label on a node the query already binds, a `YIELD` or subquery name the
+  outer query holds, a write shape such as a missing relationship type or direction, a
+  repeated name inside a quantified path pattern, and a name holding a list used where an
+  element is expected. Each of these renders as written, and Neo4j reports the error.
+- The same applies to a rule the server enforces about clause shape, label forms, pattern
+  properties or operand types.
+- Validate only what rendering needs: a Python argument the AST cannot represent, an
+  identifier that must be escaped, the clause order the builder models, a final clause, and
+  a name the build cannot resolve in its own scope.
+- The test for a proposed check: what does it do for the rendered text? If the answer is
+  "it makes the server accept it", it does not belong here.
+- This rule has crept back twice after being stated. When a review or a test suggests a new
+  check, name what it protects for rendering before adding it.
+- `make cypher-audit` reports the server's answer. A rejection is a finding to report, never
+  something to suppress, rewrite or exempt.
+
 ## Plans
 
 Superpowers plans are implementation instructions for one execution, not long-living
@@ -104,6 +125,12 @@ These rules come from repeated corrections, not taste.
 
 - Markdown (ADRs, `docs/contributor/`): bullets, not long prose. Use sub-lists instead of
   bold text that fakes a heading.
+- The published pages document this library, not the Cypher language. A page states which
+  call, argument or builder produces which rendered text, and which combinations the library
+  refuses. How a clause behaves at run time, what a batch or a transaction rolls back, what a
+  server status field contains, server defaults and operand rules are Cypher semantics: link
+  to the Neo4j manual for them and say nothing more. A paragraph that would still be true if
+  this library did not exist does not belong on a page.
 - User documentation is the Sphinx site in `docs/*.rst`. Run `make docs` after touching a
   page or an anchor; it builds with `-W`, so a broken reference, a duplicate anchor or a
   malformed table fails.
@@ -119,13 +146,15 @@ These rules come from repeated corrections, not taste.
   `tools/check_agent_surfaces.py`, which fails on a broken link or a missing API anchor.
 - `docs/support.rst` is the public inventory of what is covered. A change that implements a
   cheat-sheet feature, adds a gap, or reclassifies one between Not yet and Not planned
-  updates that page in the same change. `tests/cypher_dsl/test_docs_examples.py` executes
+  updates that page in the same change. An entry carries one example: the rendered form of
+  the builder and nothing more. Flags, variants, scope rules and release notes belong on
+  the page that documents the feature, which the entry links.
+  `tests/cypher_dsl/test_docs_examples.py` executes
   the examples on every `docs/*.rst` page and compares the printed output, so a new
   supported entry needs a `python` block and the output block beneath it. The output may be
-  wrapped for reading, because line breaks are not compared. A block that needs a server is
-  marked `.. docs-test: needs-server` and is skipped. A block that states its own
-  expectations with assertions is marked `.. docs-test: asserts`, and its output is not
-  compared. The Logseq `Project/Cypher-DSL` Open and Not implementing
+  wrapped for reading, because line breaks are not compared. A `python` block with no
+  `cypher` or `text` block beneath it is documentation rather than an example: it is shown
+  on the page and not executed. The Logseq `Project/Cypher-DSL` Open and Not implementing
   lists mirror the page; a change that touches one touches both, and the Logseq lists are
   written when the user asks.
 - Give every concept one anchor, `.. _name:`, on the page that explains it. Explain it in
@@ -146,10 +175,23 @@ These rules come from repeated corrections, not taste.
   expected string in the Python source with implicit concatenation inside parentheses, not
   with newlines in the Cypher.
 
+## Changelog
+
+- One line per feature, not one per argument or a paragraph: `- added CALL { … } IN
+  TRANSACTIONS through InTransactions`. Name the API; no reasoning, no migration steps.
+- Newest section last: append it at the end of `CHANGELOG.md`, never at the top.
+- Migration detail belongs on the page that documents the change, not in the changelog.
+
 ## Testing
 
 - The unit suite is offline: no database, no server. Run `make test`.
 - While iterating, run the targeted modules for the code you change. Run the full suite
   once before hand-over, not after every edit.
+- `make cypher-audit` is mandatory when you add or change a Cypher example or a
+  rendered-query test. It needs a running Docker daemon, pulls `neo4j:enterprise`, starts a
+  disposable container and sends each distinct render as `EXPLAIN`.
+- Report the Neo4j release, the image digest and the four outcome counts with the change. A
+  non-zero exit caused by a genuine rejection is a finding to report, not a reason to add an
+  exemption.
 
 Read the README.md and follow the links from there.

@@ -1,0 +1,486 @@
+{
+  "page": "subqueries/subqueries-in-transactions.adoc",
+  "entries": [
+    {
+      "id": "subqueries/subqueries-in-transactions#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///friends.csv' AS line\nCALL (line) {\n  CREATE (:Person {name: line[1], age: toInteger(line[2])})\n} IN TRANSACTIONS",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nCALL (n) {\n  DETACH DELETE n\n} IN TRANSACTIONS",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#delete_every_node"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Label) WHERE n.prop > 100\nCALL (n) {\n  DETACH DELETE n\n} IN TRANSACTIONS",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#delete_labelled_nodes_above_threshold"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///friends.csv' AS line\nCALL (line) {\n  CREATE (:Person {name: line[1], age: toInteger(line[2])})\n} IN TRANSACTIONS OF 2 ROWS",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nCALL (n) {\n  DETACH DELETE n\n} IN TRANSACTIONS OF 2 ROWS",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#delete_every_node_of_two_rows"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#6.1",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE OR REPLACE COMPOSITE DATABASE `composite`;",
+      "status": "never",
+      "reason": "Database administration is outside the library's scope; the builders do not produce database commands.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#6.2",
+      "block": 6,
+      "statement": 2,
+      "role": null,
+      "original": "\nCREATE OR REPLACE DATABASE `remoteGraph1`;",
+      "status": "never",
+      "reason": "Database administration is outside the library's scope; the builders do not produce database commands.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#6.3",
+      "block": 6,
+      "statement": 3,
+      "role": null,
+      "original": "\nCREATE OR REPLACE DATABASE `remoteGraph2`;",
+      "status": "never",
+      "reason": "Database administration is outside the library's scope; the builders do not produce database commands.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#6.4",
+      "block": 6,
+      "statement": 4,
+      "role": null,
+      "original": "\nCREATE ALIAS `composite.remoteGraph1` FOR DATABASE `remoteGraph1`;",
+      "status": "never",
+      "reason": "Database administration is outside the library's scope; the builders do not produce alias commands.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#6.5",
+      "block": 6,
+      "statement": 5,
+      "role": null,
+      "original": "\nCREATE ALIAS `composite.remoteGraph2` FOR DATABASE `remoteGraph2`;",
+      "status": "never",
+      "reason": "Database administration is outside the library's scope; the builders do not produce alias commands.",
+      "gap": "administrative commands"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND graph.names() AS graphName\nLOAD CSV FROM 'file:///friends.csv' AS line\nCALL (graphName, line) {\n  USE graph.byName( graphName )\n  CREATE (:Person {name: line[1], age: toInteger(line[2])})\n} IN TRANSACTIONS",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND graph.names() AS graphName\nCALL (graphName) {\n  USE graph.byName( graphName )\n  MATCH (n)\n  RETURN elementId(n) AS id\n}\nCALL (graphName, id) {\n  USE graph.byName( graphName )\n  WITH id\n  MATCH (n)\n  WHERE elementId(n) = id\n  DETACH DELETE n\n} IN TRANSACTIONS",
+      "status": "never",
+      "reason": "USE selects the database for the executing session, which is outside the library's scope.",
+      "gap": "USE clause"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['composite.remoteGraph1', 'composite.remoteGraph2'] AS graphs\nUNWIND [0, 0, 1, 1, 1, 1, 0, 0] AS i\nWITH graphs[i] AS g\nCALL (g) {\n  USE graph.byName( g )\n  CREATE ()\n} IN TRANSACTIONS OF 3 ROWS",
+      "status": "never",
+      "reason": "USE selects the database for the executing session, which is outside the library's scope.",
+      "gap": "USE clause"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#10",
+      "block": 10,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "UNWIND [4, 2, 1, 0] AS i\nCALL (i) {\n  CREATE (:Person {num: 100/i}) // Note, fails when i = 0\n} IN TRANSACTIONS OF 2 ROWS\nRETURN i",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#create_person_per_row_of_four",
+      "expected": "UNWIND [4, 2, 1, 0] AS i CALL (i) { CREATE (:Person {num: 100 / i}) } IN TRANSACTIONS OF 2 ROWS RETURN i",
+      "reason": "A binary operation renders with a space on each side of the operator."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (e:Person)\nRETURN e.num",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#read_person_number"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR CONTINUE\nRETURN n.num",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#continue_after_one_row_batches",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 1 ROWS ON ERROR CONTINUE RETURN n.num",
+      "reason": "A binary operation renders with a space on each side of the operator, and the builder writes ROWS after every row count."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i})\n  RETURN n\n} IN TRANSACTIONS\n  OF 2 ROWS\n  ON ERROR CONTINUE\nRETURN n.num",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#continue_after_two_row_batches",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 2 ROWS ON ERROR CONTINUE RETURN n.num",
+      "reason": "A binary operation renders with a space on each side of the operator."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR BREAK\nRETURN n.num",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#break_after_one_row_batches",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 1 ROWS ON ERROR BREAK RETURN n.num",
+      "reason": "A binary operation renders with a space on each side of the operator, and the builder writes ROWS after every row count."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i})\n  RETURN n\n} IN TRANSACTIONS\n  OF 2 ROWS\n  ON ERROR BREAK\nRETURN n.num",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#break_after_two_row_batches",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 2 ROWS ON ERROR BREAK RETURN n.num",
+      "reason": "A binary operation renders with a space on each side of the operator."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#16",
+      "block": 16,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR FAIL\nRETURN n.num",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#fail_after_one_row_batches",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 1 ROWS ON ERROR FAIL RETURN n.num",
+      "reason": "A binary operation renders with a space on each side of the operator, and the builder writes ROWS after every row count."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_merge_users"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY FOR 2.5 SECONDS",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_merge_users_for_seconds"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY FOR $duration SECONDS",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_merge_users_for_parameter_seconds"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY FOR 1 SECOND THEN CONTINUE",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_then_continue",
+      "expected": "UNWIND range(1, 100) AS i CALL (i) { MERGE (u:`User` {`id`: i}) ON CREATE SET u.created = timestamp() } IN TRANSACTIONS ON ERROR RETRY FOR 1 SECONDS THEN CONTINUE",
+      "reason": "The builder writes SECONDS after every retry duration, whatever the duration."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY FOR 1 SECOND THEN BREAK",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_then_break",
+      "expected": "UNWIND range(1, 100) AS i CALL (i) { MERGE (u:`User` {`id`: i}) ON CREATE SET u.created = timestamp() } IN TRANSACTIONS ON ERROR RETRY FOR 1 SECONDS THEN BREAK",
+      "reason": "The builder writes SECONDS after every retry duration, whatever the duration."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND range(1, 100) AS i\nCALL (i) {\n    MERGE (u:User {id: i})\n    ON CREATE SET u.created = timestamp()\n} IN TRANSACTIONS ON ERROR RETRY FOR 1 SECOND THEN FAIL",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#retry_then_fail",
+      "expected": "UNWIND range(1, 100) AS i CALL (i) { MERGE (u:`User` {`id`: i}) ON CREATE SET u.created = timestamp() } IN TRANSACTIONS ON ERROR RETRY FOR 1 SECONDS THEN FAIL",
+      "reason": "The builder writes SECONDS after every retry duration, whatever the duration."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#23",
+      "block": 23,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR CONTINUE\n  REPORT STATUS AS s\nRETURN n.num, s",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#continue_and_report_status",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 1 ROWS ON ERROR CONTINUE REPORT STATUS AS s RETURN n.num, s",
+      "reason": "A binary operation renders with a space on each side of the operator, and the builder writes ROWS after every row count."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR BREAK\n  REPORT STATUS AS s\nRETURN n.num, s.started, s.committed, s.errorMessage",
+      "status": "modified",
+      "transcription": "subqueries/subqueries-in-transactions#break_and_report_status",
+      "expected": "UNWIND [1, 0, 2, 4] AS i CALL (i) { CREATE (n:Person {num: 100 / i}) RETURN n } IN TRANSACTIONS OF 1 ROWS ON ERROR BREAK REPORT STATUS AS s RETURN n.num, s.started, s.committed, s.errorMessage",
+      "reason": "A binary operation renders with a space on each side of the operator, and the builder writes ROWS after every row count."
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#25",
+      "block": 25,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "UNWIND [1, 0, 2, 4] AS i\nCALL (i) {\n  CREATE (n:Person {num: 100/i}) // Note, fails when i = 0\n  RETURN n\n} IN TRANSACTIONS\n  OF 1 ROW\n  ON ERROR FAIL\n  REPORT STATUS AS s\nRETURN n.num, s.errorMessage",
+      "status": "never",
+      "reason": "The library refuses REPORT STATUS with ON ERROR FAIL, a combination Neo4j rejects as well.",
+      "gap": "REPORT STATUS"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS row\nCALL (row) {\n  CREATE (p:Person {tmdbId: row.person_tmdbId})\n  SET p.name = row.name, p.born = row.born\n} IN 3 CONCURRENT TRANSACTIONS OF 10 ROWS\nRETURN count(*) AS personNodes",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#27",
+      "block": 27,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nCALL (row) {\n    MERGE (m:Movie {movieId: row.movieId})\n    MERGE (y:Year {year: row.year})\n    MERGE (m)-[r:RELEASED_IN]->(y)\n} IN 2 CONCURRENT TRANSACTIONS OF 10 ROWS",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nCALL (row) {\n   MERGE (m:Movie {movieId: row.movieId})\n   MERGE (y:Year {year: row.year})\n   MERGE (m)-[r:RELEASED_IN]->(y)\n} IN 2 CONCURRENT TRANSACTIONS OF 10 ROWS ON ERROR CONTINUE REPORT STATUS as status\nWITH status\nWHERE status.errorMessage IS NOT NULL\nRETURN status.transactionId AS transaction, status.committed AS commitStatus, status.errorMessage AS errorMessage",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nCALL (row) {\n   MERGE (m:Movie {movieId: row.movieId})\n   MERGE (y:Year {year: row.year})\n   MERGE (m)-[r:RELEASED_IN]->(y)\n} IN 2 CONCURRENT TRANSACTIONS OF 10 ROWS ON ERROR RETRY FOR 3 SECONDS THEN CONTINUE REPORT STATUS AS status\nRETURN status.transactionId as transaction, status.committed AS successfulTransaction",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#30",
+      "block": 30,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n;",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#clear_graph_before_csv_example"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#31.1",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT movie_id IF NOT EXISTS FOR (m:Movie) REQUIRE m.movieId IS KEY;",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#31.2",
+      "block": 31,
+      "statement": 2,
+      "role": null,
+      "original": "\nCREATE CONSTRAINT year IF NOT EXISTS FOR (y:Year) REQUIRE y.year IS KEY;",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#32",
+      "block": 32,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS line\nCALL (line) {\n  MERGE (m:Movie {movieId: line.movieId})\n  MERGE (y:Year {year: line.year})\n  MERGE (m)-[:RELEASED_IN]->(y)\n} IN CONCURRENT TRANSACTIONS\n  DISJOINT BY (line.year, line.movieId)\n  ON ERROR RETRY THEN CONTINUE",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#33.1",
+      "block": 33,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n;",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#clear_graph_before_movie_constraint"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#33.2",
+      "block": 33,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nDROP CONSTRAINT movie_id;",
+      "status": "never",
+      "reason": "DROP CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#34.1",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT person_name IF NOT EXISTS FOR (p:Person) REQUIRE p.name IS KEY;",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#34.2",
+      "block": 34,
+      "statement": 2,
+      "role": null,
+      "original": "\nCREATE CONSTRAINT movie_title IF NOT EXISTS FOR (m:Movie) REQUIRE m.title IS KEY;",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#35",
+      "block": 35,
+      "statement": 1,
+      "role": null,
+      "original": "EXPLAIN\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/intro/movies/actors.csv' AS line\nCALL (line) {\n  MERGE (p:Person {name: line.person})\n  MERGE (m:Movie  {title: line.movie})\n  CREATE (p)-[:ACTS_IN {role: line.roles}]->(m)\n} IN CONCURRENT TRANSACTIONS\n  DISJOINT BY AUTO",
+      "status": "never",
+      "reason": "EXPLAIN is developer tooling, outside the library's query-construction scope.",
+      "gap": "developer tooling"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#36.1",
+      "block": 36,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n;",
+      "status": "unmodified",
+      "transcription": "subqueries/subqueries-in-transactions#clear_graph_before_title_constraint"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#36.2",
+      "block": 36,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nDROP CONSTRAINT movie_title;",
+      "status": "never",
+      "reason": "DROP CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS line\nCALL (line) {\n  MERGE (m:Movie {movieId: line.movieId})\n} IN CONCURRENT TRANSACTIONS\n  DISJOINT BY NONE",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nCALL (row) {\n   MERGE (m:Movie {movieId: row.movieId})\n   MERGE (y:Year {year: row.year})\n   RETURN m, y\n} IN CONCURRENT TRANSACTIONS OF 10 ROWS ON ERROR RETRY THEN CONTINUE REPORT STATUS AS nodeStatus\nCALL (m, y) {\n   MERGE (m)-[r:RELEASED_IN]->(y)\n} IN TRANSACTIONS OF 10 ROWS ON ERROR RETRY THEN CONTINUE REPORT STATUS AS relationshipStatus\nRETURN nodeStatus.transactionId as nodeTransaction,\n       nodeStatus.committed AS successfulNodeTransaction,\n       relationshipStatus.transactionId as relationshipTransaction,\n       relationshipStatus.committed AS successfulRelationshipTransaction",
+      "status": "never",
+      "reason": "LOAD CSV is a loading tool outside the library's scope; the builders do not produce it.",
+      "gap": "load-csv"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#39",
+      "block": 39,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT account_id IF NOT EXISTS FOR (a:Account) REQUIRE a.id IS KEY",
+      "status": "never",
+      "reason": "CREATE CONSTRAINT is schema management, outside the library's query-construction scope.",
+      "gap": "schema-management"
+    },
+    {
+      "id": "subqueries/subqueries-in-transactions#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nUNWIND range(1, 50000) AS i\nWITH i, i % 1000 AS sourceId, (i * 7) % 1000 AS targetId\nCALL (i, sourceId, targetId) {\n  MERGE (a:Account {id: sourceId})\n  MERGE (b:Account {id: targetId})\n  CREATE (a)-[:TRANSFER {seq: i}]->(b)\n} IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS\n  DISJOINT BY (sourceId, targetId)\n  ON ERROR RETRY",
+      "status": "never",
+      "reason": "PROFILE is developer tooling, outside the library's query-construction scope.",
+      "gap": "developer tooling"
+    }
+  ]
+}

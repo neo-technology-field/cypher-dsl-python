@@ -1,5 +1,5 @@
-Compose query parts and unions
-===============================
+Compose statements
+==================
 
 .. meta::
    :description: Explains how to end a query part with WITH and combine statements into
@@ -109,7 +109,7 @@ Reuse and compare statements
 
 Every builder call returns a new immutable value, so a statement built once can be kept
 and rendered many times, including concurrently. ``build()`` completes the clauses
-explicitly, and ``render`` accepts a builder, a ``Statement``, a ``UnionDraft`` or a
+explicitly, and ``render`` accepts a ``Builder``, a ``Statement``, a ``UnionDraft`` or a
 ``UnionStatement``:
 
 .. code-block:: python
@@ -155,6 +155,8 @@ comparison. To compare two statements, compare their rendered text:
 .. code-block:: text
 
     True
+
+Comparing ``cypher`` compares Cypher text, not bindings.
 
 .. _optional-filters:
 

@@ -1,0 +1,151 @@
+{
+  "page": "patterns/reference/match-modes-and-path-modes.adoc",
+  "entries": [
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "MATCH (n)\nDETACH DELETE n",
+      "status": "unmodified",
+      "transcription": "patterns/reference/match-modes-and-path-modes#clear_example_graph"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (n1:A {q: 1}),\n       (n2:B {q: 2}),\n       (n3:A {q: 3}),\n       (n4:A {q: 4}),\n\n       (n1)-[:R]->(n2),\n       (n2)-[:R]->(n3),\n       (n3)-[:R]->(n2),\n       (n2)-[:R]->(n4),\n       (n4)-[:R]->(n1)",
+      "status": "unmodified",
+      "transcription": "patterns/reference/match-modes-and-path-modes#setup_example_graph"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH  p = (:A)-[r]-(:B)-[r]-(:A)\nRETURN [n IN nodes(p) | n.q] AS nodes",
+      "status": "unmodified",
+      "transcription": "patterns/reference/match-modes-and-path-modes#repeated_relationship"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH  REPEATABLE ELEMENTS p = (:A)-[r]-(:B)-[r]-(:A)\nRETURN [n IN nodes(p) | n.q] AS nodes",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (:B)-->{5}()\nRETURN [n IN nodes(p) | n.q] AS nodes",
+      "status": "unmodified",
+      "transcription": "patterns/reference/match-modes-and-path-modes#quantified_chain"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH REPEATABLE ELEMENTS p = (:B)-->{5}()\nRETURN [n IN nodes(p) | n.q] AS nodes",
+      "status": "not-yet",
+      "reason": "The library renders no match mode, so REPEATABLE ELEMENTS has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH p = ACYCLIC (a)-->(b), q = TRAIL (c)-->(d)\nRETURN p, q",
+      "status": "not-yet",
+      "reason": "The library renders no match or path mode, so neither ACYCLIC nor TRAIL has a builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#8",
+      "block": 8,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH REPEATABLE ELEMENTS p = ACYCLIC (n)-->{1, 10}(m)\nRETURN p",
+      "status": "not-yet",
+      "reason": "The library renders no match or path mode, so neither REPEATABLE ELEMENTS nor ACYCLIC has a builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ANY SHORTEST ACYCLIC (a:A)-->+(b:!A)\nRETURN p",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC has no builder; the selector itself is shortened to shortest(1).",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH ACYCLIC (start)-[:R]->{4,7}(target)\nRETURN start, target",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#11",
+      "block": 11,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH ACYCLIC (start)-[*4..7]->(target)\nRETURN start, target",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC has no builder, and it does not render the legacy variable-length syntax.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#12",
+      "block": 12,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MERGE ACYCLIC (robert:Critic)-[:P]->(c:Critic)",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC has no builder on MERGE.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ACYCLIC (x:Router)-[:LINK]->(x)\nRETURN p",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC has no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = ACYCLIC (a:Router)-[:LINK]->+(x:Router),\n  q = ACYCLIC (x)-[:LINK]->+(z:Router)\nRETURN p, q",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so the two ACYCLIC patterns have no builder.",
+      "gap": "match modes and path modes"
+    },
+    {
+      "id": "patterns/reference/match-modes-and-path-modes#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a:Router {name: 'A'})-[:LINK]->+(b:Router {name: 'D'})\n  WHERE EXISTS { MATCH ACYCLIC (a)-[:LINK]->+(b) }\nRETURN [n IN nodes(p) | n.name] AS route",
+      "status": "not-yet",
+      "reason": "The library renders no path mode, so ACYCLIC in the EXISTS subquery has no builder.",
+      "gap": "match modes and path modes"
+    }
+  ]
+}

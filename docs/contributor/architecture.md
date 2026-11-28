@@ -33,7 +33,8 @@ builder, and `build()` finalises one. `Renderer.render` accepts a `Builder`, a `
 directly or keep the finalised form.
 
 `build()` requires a complete query. The last clause must finalise the statement, which
-means `RETURN`, a write clause, or a `CALL` that exports no explicitly known name. Every
+means `RETURN`, a write clause, or a `CALL` whose body does not return and which reports
+no status. Every
 name a `Variable` reads must be bound in the scope at that position, unless a bare raw
 projection marked the visible names unknown. A nested body that reads an import is therefore
 attached to its owner as a builder or a draft when that import is unavailable at the body's
@@ -85,7 +86,7 @@ syntax until `build()` is called.
 
 ## The lexical scope
 
-`Scope` is a frozen value with seven fields. It is not an AST node and it contributes no
+`Scope` is a frozen value with eight fields. It is not an AST node and it contributes no
 text. A clause reads the scope it receives and returns the one the next clause receives.
 
 | Field | Meaning |
@@ -94,9 +95,9 @@ text. A clause reads the scope it receives and returns the one the next clause r
 | `masked` | names a structured read must reject here |
 | `reserved` | imported names a body may not rebind |
 | `carried` | names an owning filter may read beside the projected ones |
-| `groups` | names bound to a list by a quantified pattern |
-| `outer` | names a nested position may rebind only as a whole |
+| `outer` | names fixed by an enclosing query |
 | `unknown` | later reads are not checked, because a raw item supplies names this build cannot list |
+| `read_only_outer` | fixed names this query part reads but does not contribute |
 
 `Scope.resolve` is the only name check:
 
@@ -110,24 +111,40 @@ field: it records which endpoints the current write clause has already written.
 
 The deriving methods are small and each states one rule:
 
-- `with_bound` merges names, keeping the first declaration's position.
+- `with_bound` merges names, keeping the first declaration's position, and drops each newly
+  bound name from `read_only_outer`.
 - `declare` binds a name, so an element may read a name its own pattern declares. It
   rejects a masked name and a reserved name that no earlier clause bound.
 - `closed` keeps the projected names and the `outer` names this position still owes. A
-  projection ends a query part through this method.
+  projection ends a query part through this method. Every fixed name it omits joins
+  `read_only_outer`, and every name it projects leaves it, including after successive
+  projections.
+- `with_local` marks names the current query part contributes, so `RETURN *` projects them.
+- `exported` ends the query part: it keeps exactly the projected columns, so an import the
+  projection did not project is not a column. A terminal `RETURN` and a returning `UNION`
+  leave through it.
 - `correlated` copies every visible name into `outer` for a subquery expression, so a
   nested body can read the enclosing names without an import clause.
-- `with_groups` and `with_singletons` switch a name between a list binding and an element
-  binding inside the repetition that binds it.
 - `with_carried`, `with_masked` and `with_locals` derive the narrower positions a filter,
   a distinct projection and a comprehension body need.
 
+A `CALL` body's imports are readable but not contributed, so `RETURN *` leaves them out
+until the body reads one directly. A clause records each structured read of a name in its
+own writer frame, and the clause walk applies those reads through `with_local`. `child` and
+`expression` writers share the frame, `isolated` starts a new one for a lexical child such
+as a comprehension body or a quantified path and its predicate, and `WITH` decides
+membership by its projection alone. A raw item states no name, so the build infers none.
+
 What a child may read is exactly what its parent hands it. `MATCH` collects its pattern
-names first through `GraphPattern._declared_bindings`, declares them, and then writes its
-elements. A write pattern declares the names that are not already visible and treats the
+names through `GraphPattern.build_cypher`, declares them, and then writes its elements. A
+write pattern declares the names that are not already visible and treats the
 rest as references. A `CALL` body receives a seed built from its imports, with those names
 reserved. A subquery expression body receives `scope.correlated()`. Each union branch
 receives the same incoming scope. A child never walks upwards to discover a name.
+
+A `REPORT STATUS` name joins the scope the call returns, after the body and the modifier
+are written. Neither can read it, and it conflicts with an enclosing name and with a body
+export.
 
 ## Fragments and layout
 
@@ -180,19 +197,19 @@ search and replacement.
 The walk checks what the syntax states and what the current scope can prove:
 
 - Clause order: `RETURN` last and only once, no clause after it.
-- The final clause: `RETURN`, a write clause, or a `CALL` that exports no explicitly known
-  name.
+- The final clause: `RETURN`, a write clause, or a `CALL` whose body does not return and
+  which reports no status.
 - Shape rules that belong to a node: a non-empty pattern or projection, a supported
-  operator, exactly one writable relationship type, a directed `CREATE` relationship, no
-  quantified pattern in a write clause, `OF ... ROWS` only with `IN TRANSACTIONS`.
+  operator, an `InTransactions` modifier for the transaction suffix, no alias where a
+  transaction operand is required, and a reported status only with a non-failing policy.
 - Name visibility through `Scope.resolve`, including a reserved import that a body tries
-  to rebind and a group name used as an element.
+  to rebind.
 - Parameter conflicts: one name with two different bindings.
 - `UNION` draft shape: at least two branches, every branch holds clauses, and all branches
   end in `RETURN` or none do.
-- Nested bodies: a `CALL` body ends in `RETURN`, a write clause, or a `CALL` that exports
-  nothing. `COLLECT` takes a `RETURN` with exactly one projection expression, which is not
-  a guarantee that the body yields one column.
+- Nested bodies: a `CALL` body ends in `RETURN`, a write clause, or a `CALL` that returns
+  nothing and reports no status. `COLLECT` takes a `RETURN` with exactly one projection
+  expression, which is not a guarantee that the body yields one column.
 - `YIELD` items bind distinct names, and none of them repeats a name the outer query holds.
 - Target floors: every `Requirement` the walk recorded is checked against the declared
   release and language.
@@ -210,7 +227,10 @@ data and no server connection:
 - Whether a grouping key and the projected aggregates form a legal `GROUP BY`, and which
   alias a grouping expression may read.
 - Whether a read pattern or a property value makes sense for the graph: node versus path,
-  label existence, property types and the `IN TRANSACTIONS` row count.
+  label existence, property types and the `IN TRANSACTIONS` row count, concurrency count
+  and retry duration.
+- What a failing inner transaction rolls back, and what an error policy reports for a
+  batch the library never runs.
 - `MERGE` identity and creation semantics, including an undirected relationship.
 
 A rendering test proves text, not acceptance. The audit in
@@ -221,8 +241,9 @@ A rendering test proves text, not acceptance. The audit in
 `AstNode.children` is a property that returns a node's children in the order the node
 writes them. Each node that holds children overrides the property and returns them itself;
 a leaf inherits an empty tuple. `MatchClause` returns its patterns and then its filter.
+`NodePattern` returns its label expression, property map and predicate, in that order.
 `RelationshipPattern` returns the start node once and then each relationship, and
-`Relationship` returns its type, properties, quantifier and reached node.
+`Relationship` returns its type, properties, predicate, quantifier and reached node.
 
 The property supports callers that need to inspect a tree. The build walk does not consult
 it: each node writes its own children.
@@ -236,16 +257,22 @@ declared release. The floors in the source are:
 | Capability | Minimum language | Minimum release |
 | --- | --- | --- |
 | `IN TRANSACTIONS` | none | 4.4 |
+| `ON ERROR RETRY` | none | 2025.03 |
 | `OPTIONAL CALL` | none | 5.24 |
 | `DYNAMIC PROPERTY WRITES` | none | 5.24 |
 | `DYNAMIC LABELS` | none | 5.26 |
+| `DISJOINT BY` | Cypher 25 | 2026.06 |
 | `DYNAMIC LABEL PREDICATES` | Cypher 25 | 2025.07 |
 | `GROUP BY` | Cypher 25 | 2026.07 |
 | `IS LABELED` | Cypher 25 | 2026.04 |
+| `PARAMETERISED PATH SELECTOR` | Cypher 25 | 2025.06 |
 
-`DYNAMIC LABELS` covers a node label, a relationship type and a `SET` or `REMOVE` label
-write. A dynamic term in the colon-form predicate is Cypher 25 only from 2025.07, and a
-dynamic property write keeps its own 5.24 floor.
+`PARAMETERISED PATH SELECTOR` covers a parameter count passed to `shortest()` or
+`any_paths()`. `DYNAMIC LABELS` covers a node label, a relationship type and a `SET` or
+`REMOVE` label write. A dynamic term in the colon-form predicate is Cypher 25 only from
+2025.07, and a dynamic property write keeps its own 5.24 floor. `ON ERROR RETRY` records
+no language pin: Neo4j 2025.03 accepts the clause under the default language and under
+`CYPHER 5`.
 
 - `Language.AUTO` returns the language a requirement pins, or no prefix when none pins one.
 - A pinned language must match every pinned requirement. A mismatch is refused.

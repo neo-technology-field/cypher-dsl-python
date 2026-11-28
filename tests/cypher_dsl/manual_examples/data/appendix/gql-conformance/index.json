@@ -1,0 +1,14 @@
+{
+  "page": "appendix/gql-conformance/index.adoc",
+  "entries": [
+    {
+      "id": "appendix/gql-conformance/index#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a:Actor)-[:ACTED_IN]->(m:Movie)\nWHERE a.name = 'Tom Hanks'\nRETURN m.title",
+      "status": "unmodified",
+      "transcription": "appendix/gql-conformance/index#tom_hanks_films"
+    }
+  ]
+}

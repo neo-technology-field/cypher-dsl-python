@@ -1,0 +1,24 @@
+{
+  "page": "clauses/for.adoc",
+  "entries": [
+    {
+      "id": "clauses/for#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "FOR x IN [1, 2, 3, null]\nRETURN x, 'val' AS y",
+      "status": "never",
+      "gap": "FOR",
+      "reason": "FOR is a row producer that UNWIND already covers"
+    },
+    {
+      "id": "clauses/for#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3, null] AS x\nRETURN x, 'val' AS y",
+      "status": "unmodified",
+      "transcription": "clauses/for#unwind_with_null"
+    }
+  ]
+}

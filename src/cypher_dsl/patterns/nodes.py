@@ -7,13 +7,18 @@ from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
-from cypher_dsl.expressions.base import Expression, ExpressionInput, NamedExpression
+from cypher_dsl.expressions.base import (
+    ConditionInput,
+    Expression,
+    ExpressionInput,
+    NamedExpression,
+    coerce_condition,
+)
 from cypher_dsl.expressions.labels import (
     ColonConjunction,
     DynamicLabel,
     LabelExpression,
     LabelName,
-    _require_plain_dynamic_label,
 )
 from cypher_dsl.expressions.values import Parameter, SymbolicName, Variable, validate_name
 from cypher_dsl.fragment import Name
@@ -25,6 +30,7 @@ from cypher_dsl.patterns.properties import (
 )
 
 if TYPE_CHECKING:
+    from cypher_dsl.expressions.operators import Condition
     from cypher_dsl.fragment import CypherWriter
     from cypher_dsl.patterns.quantified import Quantifier
     from cypher_dsl.patterns.relationships import RelationshipPattern
@@ -40,10 +46,6 @@ class PatternElement(AstNode):
         """Return the names this element declares, in syntax order."""
         return ()
 
-    def group_names(self) -> tuple[str, ...]:
-        """Return the names this element binds to lists rather than single elements."""
-        return ()
-
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         """Write this element under the given scope."""
         raise NotImplementedError
@@ -51,42 +53,47 @@ class PatternElement(AstNode):
 
 class NodePattern(PatternElement, NamedExpression):
     """
-    A node pattern with an optional label expression and variable.
+    A node pattern with an optional label expression, variable, property map and predicate.
 
     An absent label expression writes no colon, so `(p)` and `()` are both node patterns.
-    `as_expression` returns the variable and rejects an anonymous pattern, because there is
-    no name to reference. In a write clause the pattern renders a bare reference when its
-    name is already visible or earlier in the same graph pattern, and a declaration with
-    its labels and properties otherwise.
+    The inline predicate renders after the label and property map, inside the parentheses,
+    and is applied while the pattern matches. `with_predicate` adds one to an existing
+    pattern. `as_expression` returns the variable and rejects an anonymous pattern, because
+    there is no name to reference. In a write clause the pattern renders a bare reference
+    when its name is already visible or earlier in the same graph pattern, and a
+    declaration with its labels and properties otherwise.
     """
 
     label_expression: LabelExpression | None
     variable: SymbolicName | None
     properties: PatternPropertySlot | None
+    predicate: Condition | None
 
-    __slots__ = ("label_expression", "variable", "properties")
+    __slots__ = ("label_expression", "variable", "properties", "predicate")
 
     def __init__(
         self,
         label_expression: LabelExpression | None,
         variable: SymbolicName | None = None,
         properties: PatternPropertySlot | None = None,
+        predicate: ConditionInput | None = None,
     ) -> None:
         self.label_expression = label_expression
         self.variable = variable
         self.properties = properties
+        self.predicate = None if predicate is None else coerce_condition(predicate)
         self._validate()
 
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}(label_expression={self.label_expression!r}, variable={self.variable!r}, "
-            f"properties={self.properties!r})"
+            f"properties={self.properties!r}, predicate={self.predicate!r})"
         )
 
     @property
     def children(self) -> tuple[AstNode, ...]:
-        """Return the label expression, when one is present."""
-        return () if self.label_expression is None else (self.label_expression,)
+        """Return the label expression, the properties and the predicate, in render order."""
+        return tuple(child for child in (self.label_expression, self.properties, self.predicate) if child is not None)
 
     def _validate(self) -> None:
         if self.label_expression is not None and not isinstance(self.label_expression, LabelExpression):
@@ -119,7 +126,6 @@ class NodePattern(PatternElement, NamedExpression):
         terms: list[LabelName | DynamicLabel] = []
         names: list[str] = []
         if isinstance(existing, DynamicLabel):
-            _require_plain_dynamic_label(existing, "with_labels")
             terms = [existing]
         elif isinstance(existing, LabelName):
             terms = [existing]
@@ -133,7 +139,6 @@ class NodePattern(PatternElement, NamedExpression):
             )
         for label in labels:
             if isinstance(label, DynamicLabel):
-                _require_plain_dynamic_label(label, "with_labels")
                 terms.append(label)
                 continue
             if not isinstance(label, str):
@@ -146,7 +151,17 @@ class NodePattern(PatternElement, NamedExpression):
                 names.append(label)
                 terms.append(LabelName(SymbolicName(label)))
         label_expression: LabelExpression = terms[0] if len(terms) == 1 else ColonConjunction(tuple(terms))
-        return NodePattern(label_expression, self.variable, self.properties)
+        return NodePattern(label_expression, self.variable, self.properties, self.predicate)
+
+    def with_predicate(self, condition: ConditionInput) -> NodePattern:
+        """Return a copy that also requires the given inline predicate.
+
+        The predicate renders inside the parentheses, after the label and property map. A
+        second call joins the two predicates with ``AND``.
+        """
+        predicate = coerce_condition(condition)
+        combined = predicate if self.predicate is None else self.predicate & predicate
+        return NodePattern(self.label_expression, self.variable, self.properties, combined)
 
     def single_bindings(self) -> tuple[str, ...]:
         """Return the node's variable name, or nothing when it is anonymous."""
@@ -163,12 +178,13 @@ class NodePattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
-        """Start a chain with an outgoing relationship to ``target``."""
+        """Start a chain with an outgoing relationship to ``target``, optionally filtered by ``predicate``."""
         from cypher_dsl.patterns.relationships import RelationshipDirection, relationship_pattern
 
         return relationship_pattern(
-            self, target, RelationshipDirection.OUTGOING, relationship_type, name, properties, quantifier
+            self, target, RelationshipDirection.OUTGOING, relationship_type, name, properties, quantifier, predicate
         )
 
     def relationship_from(
@@ -178,12 +194,13 @@ class NodePattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
-        """Start a chain with an incoming relationship from ``target``."""
+        """Start a chain with an incoming relationship from ``target``, optionally filtered by ``predicate``."""
         from cypher_dsl.patterns.relationships import RelationshipDirection, relationship_pattern
 
         return relationship_pattern(
-            self, target, RelationshipDirection.INCOMING, relationship_type, name, properties, quantifier
+            self, target, RelationshipDirection.INCOMING, relationship_type, name, properties, quantifier, predicate
         )
 
     def relationship_with(
@@ -193,12 +210,13 @@ class NodePattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
-        """Start a chain with an undirected relationship to ``target``."""
+        """Start a chain with an undirected relationship to ``target``, optionally filtered by ``predicate``."""
         from cypher_dsl.patterns.relationships import RelationshipDirection, relationship_pattern
 
         return relationship_pattern(
-            self, target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties, quantifier
+            self, target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties, quantifier, predicate
         )
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
@@ -209,7 +227,7 @@ class NodePattern(PatternElement, NamedExpression):
         if variable is not None and context is not None and context.is_bound(variable.value):
             inner.append(Name(variable.value))
         else:
-            PatternDetail(variable, self.label_expression, self.properties).build_cypher(scope, inner)
+            PatternDetail(variable, self.label_expression, self.properties, self.predicate).build_cypher(scope, inner)
         inner.text(")")
         writer.append(inner.finish())
         if context is not None and variable is not None:
@@ -221,6 +239,7 @@ def node(
     primary_label: str | LabelExpression | None = None,
     name: str | None = None,
     properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
+    predicate: ConditionInput | None = None,
 ) -> NodePattern:
     """
     Build a node pattern with an optional primary label and optional properties.
@@ -228,6 +247,9 @@ def node(
     `primary_label` is a label name or a label expression. Leave it out to write an
     unlabelled node, which is the form `()` or `(p)`. `name` is the variable other code
     uses, and the map is snapshotted at construction.
+
+    `predicate` is an inline filter applied while the pattern matches. It renders after the
+    label and the property map inside the parentheses. A write clause refuses it.
 
     In a write clause, a name that the preceding clauses bound, or that an earlier part of
     the same pattern wrote, renders as a bare reference. Every other occurrence renders its
@@ -254,6 +276,7 @@ def node(
         label_expression=label_expression,
         variable=None if name is None else SymbolicName(name),
         properties=coerce_pattern_properties(properties),
+        predicate=predicate,
     )
 
 

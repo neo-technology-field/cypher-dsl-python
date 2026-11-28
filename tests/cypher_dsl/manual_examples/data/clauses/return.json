@@ -1,0 +1,106 @@
+{
+  "page": "clauses/return.adoc",
+  "entries": [
+    {
+      "id": "clauses/return#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (keanu:Person {name: 'Keanu Reeves', bornIn: 'Beirut', nationality: 'Canadian'}),\n  (taiChi:Movie {title: 'Man of Tai Chi', released: 2013}),\n  (keanu)-[:ACTED_IN]->(taiChi),\n  (keanu)-[:DIRECTED]->(taiChi)",
+      "status": "unmodified",
+      "transcription": "clauses/return#setup_example_graph"
+    },
+    {
+      "id": "clauses/return#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})\nRETURN p",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_a_node"
+    },
+    {
+      "id": "clauses/return#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})-[r:ACTED_IN]->(m)\nRETURN type(r)",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_the_relationship_type"
+    },
+    {
+      "id": "clauses/return#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})\nRETURN p.bornIn",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_one_property"
+    },
+    {
+      "id": "clauses/return#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (keanu:Person {name: 'Keanu Reeves'})-[r]->(m)\nRETURN *",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_a_path"
+    },
+    {
+      "id": "clauses/return#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (`/uncommon variable\\`)\nWHERE `/uncommon variable\\`.name = 'Keanu Reeves'\nRETURN `/uncommon variable\\`.bornIn",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_an_unusual_name"
+    },
+    {
+      "id": "clauses/return#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})\nRETURN p.nationality AS citizenship",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_an_aliased_property"
+    },
+    {
+      "id": "clauses/return#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nRETURN n.bornIn",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_a_missing_property"
+    },
+    {
+      "id": "clauses/return#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (m:Movie {title: 'Man of Tai Chi'})\nRETURN m.released < 2012, \"I'm a literal\",[p=(m)--() | p] AS `(m)--()`",
+      "status": "not-yet",
+      "gap": "pattern comprehensions",
+      "reason": "a pattern comprehension is an expression the builders do not emit"
+    },
+    {
+      "id": "clauses/return#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})-->(m)\nRETURN DISTINCT m",
+      "status": "unmodified",
+      "transcription": "clauses/return#return_distinct_nodes"
+    },
+    {
+      "id": "clauses/return#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})-->(m)\nRETURN ALL m",
+      "status": "never",
+      "gap": "RETURN ALL",
+      "reason": "ALL is a filler word that RETURN already means"
+    }
+  ]
+}

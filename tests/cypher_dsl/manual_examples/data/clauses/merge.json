@@ -1,0 +1,229 @@
+{
+  "page": "clauses/merge.adoc",
+  "entries": [
+    {
+      "id": "clauses/merge#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (charlie:Person {name: 'Charlie Sheen', bornIn: 'New York', chauffeurName: 'John Brown'}),\n       (martin:Person {name: 'Martin Sheen', bornIn: 'Ohio', chauffeurName: 'Bob Brown'}),\n       (michael:Person {name: 'Michael Douglas', bornIn: 'New Jersey', chauffeurName: 'John Brown'}),\n       (oliver:Person {name: 'Oliver Stone', bornIn: 'New York', chauffeurName: 'Bill White'}),\n       (rob:Person {name: 'Rob Reiner', bornIn: 'New York', chauffeurName: 'Ted Green'}),\n       (wallStreet:Movie {title: 'Wall Street'}),\n       (theAmericanPresident:Movie {title: 'The American President'}),\n       (charlie)-[:ACTED_IN]->(wallStreet),\n       (martin)-[:ACTED_IN]->(wallStreet),\n       (michael)-[:ACTED_IN]->(wallStreet),\n       (martin)-[:ACTED_IN]->(theAmericanPresident),\n       (michael)-[:ACTED_IN]->(theAmericanPresident),\n       (oliver)-[:DIRECTED]->(wallStreet),\n       (rob)-[:DIRECTED]->(theAmericanPresident)",
+      "status": "unmodified",
+      "transcription": "clauses/merge#setup_example_graph"
+    },
+    {
+      "id": "clauses/merge#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (michael:Person {name: 'Michael Douglas'})\nRETURN michael.name AS name, \n       michael.bornIn AS bornIn",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_michael"
+    },
+    {
+      "id": "clauses/merge#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (charlie:Person {name: 'Charlie Sheen'}),\n      (wallStreet:Movie {title: 'Wall Street'})\nMERGE (charlie)-[r:ACTED_IN]->(wallStreet)\nRETURN charlie.name AS name,\n       type(r) AS newRel, \n       wallStreet.title AS title",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_acted_in"
+    },
+    {
+      "id": "clauses/merge#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MERGE (martin:Person {name: 'Martin Sheen'})-[r:FATHER_OF {since: null}]->(charlie:Person {name: 'Charlie Sheen'})\nRETURN type(r)",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_relationship_with_null"
+    },
+    {
+      "id": "clauses/merge#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (robert:Critic:Viewer {name: 'Robert Smith', occupation: 'Journalist'})\nRETURN labels(robert) AS labels,\n       properties(robert) AS properties",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_critic_and_viewer"
+    },
+    {
+      "id": "clauses/merge#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (:Person {name: 'Charlie Sheen', bornIn: \"New York\", chauffeurName: 'Michael Black'})\nMATCH (charlies:Person)\nWHERE charlies.name = 'Charlie Sheen'\nRETURN charlies.name AS name,\n       charlies.chauffeurName AS chauffeur",
+      "status": "modified",
+      "transcription": "clauses/merge#merge_with_double_quoted_born_in",
+      "expected": "MERGE (:Person {name: 'Charlie Sheen', bornIn: 'New York', chauffeurName: 'Michael Black'}) MATCH (charlies:Person) WHERE charlies.name = 'Charlie Sheen' RETURN charlies.name AS name, charlies.chauffeurName AS chauffeur",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/merge#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nMERGE (location:Location {name: person.bornIn})\nRETURN person.name AS name,\n       person.bornIn AS bornIn,\n       location.name AS locationNode\nORDER BY name",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_birthplace"
+    },
+    {
+      "id": "clauses/merge#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nMERGE (location:Location {name: person.bornIn})\nMERGE (person)-[r:BORN_IN]->(location)\nRETURN startNode(r).name AS name,\n       type(r) AS newRel,\n       endNode(r).name AS location\nORDER BY name",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_birthplace_relationships"
+    },
+    {
+      "id": "clauses/merge#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nMERGE (person)-[r:HAS_CHAUFFEUR]->(chauffeur:Chauffeur {name: person.chauffeurName})\nREMOVE person.chauffeurName\nRETURN startNode(r) AS startNode,\n       type(r) AS newRel,\n       endNode(r).name AS newChauffeurNode\nORDER BY newChauffeurNode",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_chauffeur_nodes"
+    },
+    {
+      "id": "clauses/merge#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (charlie:Person {name: 'Oliver Stone'}),\n      (oliver:Person {name: 'Michael Douglas'})\nMERGE (charlie)-[r:KNOWS]-(oliver)\nRETURN startNode(r).name AS from,\n       type(r) AS relationship,\n       endNode(r).name AS to",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_undirected_knows"
+    },
+    {
+      "id": "clauses/merge#11",
+      "block": 11,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MERGE (keanu:Person {name: 'Keanu Reeves', bornIn: 'Beirut', chauffeurName: 'Eric Brown'})\nON CREATE\n  SET keanu.created = timestamp()\nRETURN keanu.name AS name, \n       keanu.created AS creationTimestamp",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_keanu_on_create"
+    },
+    {
+      "id": "clauses/merge#12",
+      "block": 12,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MERGE (person:Person)\nON MATCH\n  SET person.updatedAt = date()\nRETURN person.name AS name,\n       person.updatedAt AS updatedAt\nORDER BY name",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_person_on_match"
+    },
+    {
+      "id": "clauses/merge#13",
+      "block": 13,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MERGE (keanu:Person {name: 'Keanu Reeves'})\nON CREATE\n  SET keanu.created = timestamp()\nON MATCH\n  SET keanu.lastSeen = timestamp()\nRETURN keanu.name AS name,\n       keanu.created AS createdAt,\n       keanu.lastSeen AS lastSeen",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_keanu_both_actions"
+    },
+    {
+      "id": "clauses/merge#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (person:Person {name: $param.name, bornIn: $param.bornIn, chauffeurName: $param.chauffeurName})\nRETURN person.name AS name,\n       person.bornIn AS bornIn,\n      person.chauffeurName AS chauffeur",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_from_parameter_map"
+    },
+    {
+      "id": "clauses/merge#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (greta:$($nodeLabels) {name: 'Greta Gerwig'})\nWITH greta\nUNWIND $movies AS movieTitle\nMERGE (greta)-[rel:$($relType)]->(m:Movie {title: movieTitle})\nRETURN greta.name AS name, labels(greta) AS labels, type(rel) AS relType, collect(m.title) AS movies",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_dynamic_labelled_film"
+    },
+    {
+      "id": "clauses/merge#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT FOR (n:Product) REQUIRE n.id IS NODE KEY",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/merge#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (n:Product {id: 12, category: 'Electronics', type: 'Laptop'})",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_product"
+    },
+    {
+      "id": "clauses/merge#18",
+      "block": 18,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MERGE (n:Product {id: 12, category: 'Computing', type: 'Laptop'})",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_product_with_other_category"
+    },
+    {
+      "id": "clauses/merge#19",
+      "block": 19,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MERGE (n:Product {category: 'Computing', type: 'Laptop'})",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_product_without_key"
+    },
+    {
+      "id": "clauses/merge#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT FOR (n:Product) REQUIRE n.id IS :: INTEGER",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/merge#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (n:Product {id: 13, category: 'Electronics', type: 'Laptop'})",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_second_product"
+    },
+    {
+      "id": "clauses/merge#22",
+      "block": 22,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MERGE (n:Product {id: \"13\", category: 'Electronics', type: 'Laptop'})",
+      "status": "modified",
+      "transcription": "clauses/merge#merge_product_with_string_key",
+      "expected": "MERGE (n:Product {id: '13', category: 'Electronics', type: 'Laptop'})",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/merge#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (n:Product {id: toInteger(\"14\"), category: 'Electronics', type: 'Laptop'})",
+      "status": "modified",
+      "transcription": "clauses/merge#merge_product_with_converted_key",
+      "expected": "MERGE (n:Product {id: toInteger('14'), category: 'Electronics', type: 'Laptop'})",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/merge#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person { name: 'Keanu Reeves' })\nMATCH (charlie:Person { name: 'Charlie Sheen' })\nMERGE (keanu)-[:KNOWS]->(charlie)",
+      "status": "unmodified",
+      "transcription": "clauses/merge#merge_knows_between_matched_people"
+    }
+  ]
+}

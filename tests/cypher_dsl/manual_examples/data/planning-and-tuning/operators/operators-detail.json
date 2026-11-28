@@ -1,0 +1,1885 @@
+{
+  "page": "planning-and-tuning/operators/operators-detail.adoc",
+  "entries": [
+    {
+      "id": "planning-and-tuning/operators/operators-detail#1.1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (me:Person {name: 'me'}),\n       (andy:Person {name: 'Andy'}),\n       (bob:Person {name: 'Bob'}),\n       (mattias:Person {name: 'Mattias'}),\n       (lovis:Person {name: 'Lovis'}),\n       (pontus:Person {name: 'Pontus'}),\n       (max:Person {name: 'Max'}),\n       (konstantin:Person {name: 'Konstantin'}),\n       (stefan:Person {name: 'Stefan'}),\n       (mats:Person {name: 'Mats'}),\n       (petra:Person {name: 'Petra'}),\n       (craig:Person {name: 'Craig'}),\n       (steven:Person {name: 'Steven'}),\n       (chris:Person {name: 'Chris'}),\n       (london:Location {name: 'London'}),\n       (malmo:Location {name: 'Malmo'}),\n       (sf:Location {name: 'San Francisco'}),\n       (berlin:Location {name: 'Berlin'}),\n       (newyork:Location {name: 'New York'}),\n       (kuala:Location {name: 'Kuala Lumpur'}),\n       (stockholm:Location {name: 'Stockholm'}),\n       (paris:Location {name: 'Paris'}),\n       (madrid:Location {name: 'Madrid'}),\n       (rome:Location {name: 'Rome'}),\n       (england:Country {name: 'England'}),\n       (field:Team {name: 'Field'}),\n       (engineering:Team {name: 'Engineering', id:42}),\n       (sales:Team {name: 'Sales'}),\n       (monads:Team {name: 'Team Monads'}),\n       (birds:Team {name: 'Team Enlightened Birdmen'}),\n       (quality:Team {name: 'Team Quality'}),\n       (rassilon:Team {name: 'Team Rassilon'}),\n       (executive:Team {name: 'Team Executive'}),\n       (remoting:Team {name: 'Team Remoting'}),\n       (other:Team {name: 'Other'}),\n       (me)-[:WORKS_IN {id: 0, duration: 190, title: 'senior sales engineer', badgeNumber: 4332}]->(london),\n       (bob)-[:WORKS_IN {id: 1, duration: 187, title: 'junior developer', badgeNumber: 3293}]->(london),\n       (andy)-[:WORKS_IN {id: 2, duration: 150, title: ''}]->(london),\n       (mattias)-[:WORKS_IN {id: 3, duration: 230, title: 'senior developer', badgeNumber: 7627}]->(london),\n       (lovis)-[:WORKS_IN {id: 4, duration: 230, title: 'junior developer'}]->(sf),\n       (pontus)-[:WORKS_IN {id: 5, duration: 230, title: 'junior developer', badgeNumber: 9596}]->(malmo),\n       (max)-[:WORKS_IN {id: 6, duration: 230, title: 'field engineer', badgeNumber: 4416}]->(newyork),\n       (konstantin)-[:WORKS_IN {id: 7, duration: 230, title: 'frontend developer'}]->(london),\n       (stefan)-[:WORKS_IN {id: 8, duration: 230, title: 'chief architect', badgeNumber: 2951}]->(london),\n       (stefan)-[:WORKS_IN {id: 9, duration: 230, title: 'language architect', badgeNumber: 7092}]->(berlin),\n       (mats)-[:WORKS_IN {id: 10, duration: 230, title: 'senior developer', badgeNumber: 1402}]->(malmo),\n       (petra)-[:WORKS_IN {id: 11, duration: 230, title: 'language architect'}]->(london),\n       (craig)-[:WORKS_IN {id: 12, duration: 230, title: 'senior developer'}]->(malmo),\n       (steven)-[:WORKS_IN {id: 13, duration: 230, title: 'junior developer', badgeNumber: 1515}]->(malmo),\n       (chris)-[:WORKS_IN {id: 14, duration: 230, title: 'field engineer', badgeNumber: 6828}]->(madrid),\n       (london)-[:IN]->(england),\n       (me)-[:FRIENDS_WITH]->(andy),\n       (andy)-[:FRIENDS_WITH]->(bob),\n       (mattias)-[:FRIENDS_WITH]->(max),\n       (pontus)-[:FRIENDS_WITH]->(mats),\n       (konstantin)-[:FRIENDS_WITH]->(steven),\n       (craig)-[:FRIENDS_WITH]->(stefan),\n       (petra)-[:FRIENDS_WITH]->(lovis),\n       (me)-[:FRIENDS_WITH]->(chris),\n       (chris)-[:FRIENDS_WITH]->(stefan),\n       (bob)-[:FRIENDS_WITH]->(andy),\n       (steven)-[:FRIENDS_WITH]->(mats),\n       (mattias)-[:FRIENDS_WITH]->(me);",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#1.2",
+      "block": 1,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\n\nCREATE CONSTRAINT constraint_WORKS_IN_id_unique IF NOT EXISTS FOR ()-[r:WORKS_IN]-() REQUIRE (r.id) IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#1.3",
+      "block": 1,
+      "statement": 3,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT constraint_WORKS_IN_badgeNumber_unique IF NOT EXISTS FOR ()-[r:WORKS_IN]-() REQUIRE (r.badgeNumber) IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nRETURN n",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (n)\nRETURN n",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (person:Person)\nRETURN person",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (person:Person)\nRETURN person",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (countryAndLocation:Country&Location)\nRETURN countryAndLocation",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (countryAndLocation:Country&Location)\nRETURN countryAndLocation",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (locationNotCountry:Location&!Country)\nRETURN locationNotCountry",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (locationNotCountry:Location&!Country)\nRETURN locationNotCountry",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (countryOrLocation:Country|Location)\nRETURN countryOrLocation",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (countryOrLocation:Country|Location)\nRETURN countryOrLocation",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#12",
+      "block": 12,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE TEXT INDEX text_location_name FOR (l:Location) ON (l.name)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)\nWHERE l.name CONTAINS 'al'\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)\nWHERE l.name ENDS WITH 'al'\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#15",
+      "block": 15,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE RANGE INDEX range_location_name FOR (l:Location) ON (l.name)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)\nWHERE l.name IS NOT NULL\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (l:Location)\nWHERE l.name IS NOT NULL\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nWHERE elementId(n) = 0\nRETURN n",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nWHERE id(n) = 0\nRETURN n",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (location:Location {name: 'Malmo'})\nRETURN location",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (location:Location {name: 'Malmo'})\nRETURN location",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#22",
+      "block": 22,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT team_name IF NOT EXISTS FOR (t:Team) REQUIRE (t.name) IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (t:Team {name: 'Malmo'})\nRETURN t",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#24",
+      "block": 24,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE RANGE INDEX range_person_name FOR (p:Person) ON (p.name)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (location:Location {name: 'Malmo'}),\n  (person:Person {name: 'Bob'})\nRETURN location, person",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#26",
+      "block": 26,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT team_id IF NOT EXISTS FOR (t:Team) REQUIRE (t.id) IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#27",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMERGE (t:Team {name: 'Engineering', id: 42})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMERGE (person)-[work:WORKS_IN {id: 0, badgeNumber: 4332}]->(location)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)\nWHERE l.name STARTS WITH 'Lon'\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (l:Location)\nWHERE l.name STARTS WITH 'Lon'\nRETURN l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (t:Team)\nWHERE t.name STARTS WITH 'Ma'\nRETURN t",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#32.1",
+      "block": 32,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "DROP INDEX moviePlots IF EXISTS;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#32.2",
+      "block": 32,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE VECTOR INDEX moviePlots IF NOT EXISTS\n FOR (m:Movie) ON m.embedding\n WITH [m.releaseDate, m.rating]\n OPTIONS {\n   indexConfig: {\n     `vector.similarity_function`: 'cosine',\n     `vector.dimensions`: 3,\n     `vector.quantization.type`: 'none'\n   }\n };",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#33",
+      "block": 33,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r]->() RETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#35",
+      "block": 35,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r]->() RETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#36",
+      "block": 36,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r]-() RETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#37",
+      "block": 37,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r]-() RETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#38",
+      "block": 38,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: FRIENDS_WITH]->()\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#39",
+      "block": 39,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r: FRIENDS_WITH]->()\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#40",
+      "block": 40,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: FRIENDS_WITH]-()\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#41",
+      "block": 41,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r: FRIENDS_WITH]-()\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#42.1",
+      "block": 42,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "DROP INDEX reviews IF EXISTS;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#42.2",
+      "block": 42,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE VECTOR INDEX reviews IF NOT EXISTS\n FOR ()-[r:REVIEWED]-() ON r.embedding\n WITH [r.rating]\n OPTIONS {\n   indexConfig: {\n     `vector.similarity_function`: 'cosine',\n     `vector.dimensions`: 3,\n     `vector.quantization.type`: 'none'\n   }\n };",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#43",
+      "block": 43,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r:REVIEWED]->()\n  SEARCH r IN (\n    VECTOR INDEX reviews\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE r.rating >= 3\n    LIMIT 4\n  )\nRETURN r.content AS content, r.rating AS rating",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#44.1",
+      "block": 44,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "DROP INDEX reviews IF EXISTS;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#44.2",
+      "block": 44,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE VECTOR INDEX reviews IF NOT EXISTS\n FOR ()-[r:REVIEWED]-() ON r.embedding\n WITH [r.rating]\n OPTIONS {\n   indexConfig: {\n     `vector.similarity_function`: 'cosine',\n     `vector.dimensions`: 3,\n     `vector.quantization.type`: 'none'\n   }\n };",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#45",
+      "block": 45,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r:REVIEWED]-()\n  SEARCH r IN (\n    VECTOR INDEX reviews\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE r.rating >= 3\n    LIMIT 4\n  )\nRETURN r.content AS content, r.rating AS rating",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#46",
+      "block": 46,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "PROFILE\nMATCH ()-[friendOrFoe: FRIENDS_WITH|FOE]->()\nRETURN friendOrFoe",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#47",
+      "block": 47,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[friendOrFoe: FRIENDS_WITH|FOE]->()\nRETURN friendOrFoe",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#48",
+      "block": 48,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "PROFILE\nMATCH ()-[friendOrFoe: FRIENDS_WITH|FOE]-()\nRETURN friendOrFoe",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#49",
+      "block": 49,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[friendOrFoe: FRIENDS_WITH|FOE]-()\nRETURN friendOrFoe",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#50",
+      "block": 50,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE RANGE INDEX range_worksin_title FOR ()-[r:WORKS_IN]->() ON (r.title)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#51",
+      "block": 51,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]->()\nWHERE r.title IS NOT NULL\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#52",
+      "block": 52,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r: WORKS_IN]->()\nWHERE r.title IS NOT NULL\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#53",
+      "block": 53,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]-()\nWHERE r.title IS NOT NULL\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#54",
+      "block": 54,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH ()-[r: WORKS_IN]-()\nWHERE r.title IS NOT NULL\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#55",
+      "block": 55,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE TEXT INDEX text_worksin_title FOR ()-[r:WORKS_IN]->() ON (r.title)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#56",
+      "block": 56,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]->()\nWHERE r.title CONTAINS 'senior'\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#57",
+      "block": 57,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]-()\nWHERE r.title CONTAINS 'senior'\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#58",
+      "block": 58,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]->()\nWHERE r.title ENDS WITH 'developer'\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#59",
+      "block": 59,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH ()-[r: WORKS_IN]-()\nWHERE r.title ENDS WITH 'developer'\nRETURN r",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#60",
+      "block": 60,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (candidate)-[r:WORKS_IN]->()\nWHERE r.title = 'chief architect'\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#61",
+      "block": 61,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (candidate)-[r:WORKS_IN]->()\nWHERE r.title = 'chief architect'\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#62",
+      "block": 62,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (candidate)-[r:WORKS_IN]-()\nWHERE r.title = 'chief architect'\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#63",
+      "block": 63,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (candidate)-[r:WORKS_IN]-()\nWHERE r.title = 'chief architect'\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#64",
+      "block": 64,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n1)-[r]->()\nWHERE elementId(r) = 0\nRETURN r, n1",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#65",
+      "block": 65,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n1)-[r]->()\nWHERE id(r) = 0\nRETURN r, n1",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#66",
+      "block": 66,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n1)-[r]-()\nWHERE elementId(r) = 1\nRETURN r, n1",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#67",
+      "block": 67,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n1)-[r]-()\nWHERE id(r) = 1\nRETURN r, n1",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#68",
+      "block": 68,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE RANGE INDEX range_worksin_duration FOR ()-[r:WORKS_IN]->() ON (r.duration)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#69",
+      "block": 69,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (candidate: Person)-[r:WORKS_IN]->(location)\nWHERE r.duration > 100\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#70",
+      "block": 70,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (candidate: Person)-[r:WORKS_IN]->(location)\nWHERE r.duration > 100\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#71",
+      "block": 71,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (candidate: Person)-[r:WORKS_IN]-(location)\nWHERE r.duration > 100\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#72",
+      "block": 72,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nMATCH (candidate: Person)-[r:WORKS_IN]-(location)\nWHERE r.duration > 100\nRETURN candidate",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#73",
+      "block": 73,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nWITH \"Person\" AS label\nMATCH (people:$(label))\nRETURN people.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#74",
+      "block": 74,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nWITH \"FRIENDS_WITH\" AS relType\nMATCH ()-[r:$(relType)]->()\nRETURN count(r) as relCount",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#75",
+      "block": 75,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nWITH \"FRIENDS_WITH\" AS relType\nMATCH ()-[r:$(relType)]-()\nRETURN count(r) as relCount",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#76",
+      "block": 76,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'me'})\nMATCH (q:Person {name: p.secondName})\nRETURN p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#77",
+      "block": 77,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (p:Person)\nWHERE (p)-[:FRIENDS_WITH]->(:Person)\nRETURN p.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#78",
+      "block": 78,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH\n  (me:Person {name: 'me'})-[:WORKS_IN]->(location),\n  (other:Person)-[:WORKS_IN]->(location)\nWHERE NOT (me)-[:FRIENDS_WITH]->(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#79",
+      "block": 79,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (other:Person)\nWHERE (other)-[:FRIENDS_WITH]->(:Person) OR (other)-[:WORKS_IN]->(:Location)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#80",
+      "block": 80,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (other:Person)\nWHERE NOT ((other)-[:FRIENDS_WITH]->(:Person)) OR (other)-[:WORKS_IN]->(:Location)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#81",
+      "block": 81,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (other:Person)\nWHERE other.age > 25 OR (other)-[:FRIENDS_WITH]->(:Person)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#82",
+      "block": 82,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (other:Person)\nWHERE other.age > 25 OR NOT (other)-[:FRIENDS_WITH]->(:Person)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#83",
+      "block": 83,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (other:Person)\nWHERE (other)-[:FRIENDS_WITH]->(:Person) OR (other)-[:WORKS_IN]->(:Location) OR other.age = 5\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#84",
+      "block": 84,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (other:Person)\nWHERE NOT (other)-[:FRIENDS_WITH]->(:Person) OR (other)-[:WORKS_IN]->(:Location) OR other.age = 5\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#85",
+      "block": 85,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (p:Person)\nRETURN p.name, [(p)-[:WORKS_IN]->(location) | location.name] AS cities",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#86",
+      "block": 86,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nLOAD CSV FROM 'https://neo4j.com/docs/cypher-refcard/3.3/csv/artists.csv' AS line\nCALL (line) {\n  CREATE (a: Artist {name: line[0]})\n  RETURN a\n} IN TRANSACTIONS OF 100 ROWS\nRETURN a;",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#87",
+      "block": 87,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Person {name: 'me'})\nMERGE (s)-[:FRIENDS_WITH]->(s)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#88",
+      "block": 88,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Person {name: 'me'})\nCALL (s) {\n   SET s.seen = coalesce(s.seen + 1,1)\n   RETURN s.seen AS result\n}\nRETURN result;",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#89",
+      "block": 89,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (p:Person),\n  (t:Team)\nRETURN p, t",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#90",
+      "block": 90,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (bob:Person {name: 'Bob'})-[:WORKS_IN]->(loc)<-[:WORKS_IN]-(matt:Person {name: 'Mattias'})\nUSING JOIN ON loc\nRETURN loc.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#91",
+      "block": 91,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (p:Person),\n  (q:Person)\nWHERE p.age = q.age\nRETURN p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#92",
+      "block": 92,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (a:Person)\nOPTIONAL MATCH (a)-->(b:Person)\nUSING JOIN ON a\nRETURN a.name, b.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#93",
+      "block": 93,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (me:Person {name: 'me'})-[:WORKS_IN]->(location),\n  (other:Person)-[:WORKS_IN]->(location)\nWHERE NOT (me)-[:FRIENDS_WITH]->(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#94",
+      "block": 94,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'me'})\nOPTIONAL MATCH (q:Person {name: 'Lulu'})\nRETURN p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#95",
+      "block": 95,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'me'})-[:FRIENDS_WITH]->(fof)\nRETURN fof",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#96",
+      "block": 96,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'me'})-[:FRIENDS_WITH]->(fof)-->(p)\nRETURN fof",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#97",
+      "block": 97,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nOPTIONAL MATCH (p)-[works_in:WORKS_IN]->(l)\n  WHERE works_in.duration > 180\nRETURN p, l",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#98",
+      "block": 98,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[works_in:WORKS_IN]->(l)\nOPTIONAL MATCH (l)-->(p)\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#99",
+      "block": 99,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:FRIENDS_WITH *1..2]-(q:Person)\nRETURN p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#100",
+      "block": 100,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:FRIENDS_WITH *1..2]-(p:Person)\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#101",
+      "block": 101,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:FRIENDS_WITH *3..4]-(q:Person)\nRETURN DISTINCT p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#102",
+      "block": 102,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:FRIENDS_WITH *..4]-(q:Person)\nRETURN DISTINCT p, q",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#103",
+      "block": 103,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (me:Person) ((a)-[:FRIENDS_WITH]-(b)-[:FRIENDS_WITH]-(c) WHERE a.name <> b.name AND a.name <> c.name AND b.name <> c.name){1,2} (friend:Person)\nRETURN me, friend",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#104",
+      "block": 104,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (me:Person) ((a)-[:FRIENDS_WITH]-(b)-[:FRIENDS_WITH]-(c) WHERE a.name <> b.name AND a.name <> c.name AND b.name <> c.name){1,2} (friend:Person)\nRETURN me, friend",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#105",
+      "block": 105,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  (andy:Person {name: 'Andy'}),\n  (mattias:Person {name: 'Mattias'}),\n  p = shortestPath((andy)-[*]-(mattias))\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#106.1",
+      "block": 106,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "DROP INDEX range_person_name IF EXISTS;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#106.2",
+      "block": 106,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE CONSTRAINT person_name_unique IF NOT EXISTS FOR (p:Person) REQUIRE (p.name) IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#107",
+      "block": 107,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  p = ALL SHORTEST (chris:Person {name: 'Chris'})(()-[]-()-[]-()){1,}(stefan:Person {name: 'Stefan'})\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#108",
+      "block": 108,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH\n  p = ALL SHORTEST (chris:Person {name:'Chris'})(()-[]-()-[]-()){1,}(location:Location)\nRETURN length(p) AS pathLength, location.name AS locationName",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#109.1",
+      "block": 109,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "DROP CONSTRAINT person_name_unique IF EXISTS;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#109.2",
+      "block": 109,
+      "statement": 2,
+      "role": "test-setup",
+      "original": "\nCREATE RANGE INDEX range_person_name FOR (p:Person) ON (p.name);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#110",
+      "block": 110,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMATCH (me:Person)-[:FRIENDS_WITH]-(:Person)-[:FRIENDS_WITH]-(other:Person)\nWHERE NOT (me)-[:FRIENDS_WITH]-(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#111",
+      "block": 111,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (me:Person)-[:FRIENDS_WITH]-(:Person)-[:FRIENDS_WITH]-(other:Person)\nWHERE NOT (me)-[:FRIENDS_WITH]-(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#112",
+      "block": 112,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (me:Person)-[:FRIENDS_WITH]-(:Person)-[:FRIENDS_WITH]-(other:Person)\nWHERE NOT (me)-[:FRIENDS_WITH]-(other)\nRETURN other.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#113",
+      "block": 113,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Location)\n  RETURN p.name\nUNION ALL\nMATCH (p:Country)\n  RETURN p.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#114",
+      "block": 114,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)<-[:WORKS_IN]-(p:Person)\nRETURN\n  l.name AS location,\n  collect(p.name) AS people",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#115",
+      "block": 115,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nWHERE p.name STARTS WITH 'P'\nRETURN p.name, count(*) AS count",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#116",
+      "block": 116,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN count(p) AS people",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#117",
+      "block": 117,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[r:WORKS_IN]->()\nRETURN count(r) AS jobs",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#118",
+      "block": 118,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE (:Person)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#119",
+      "block": 119,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nRETURN n",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#120",
+      "block": 120,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nWHERE p.name =~ '^a.*'\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#121",
+      "block": 121,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nFOREACH (value IN [1,2,3] | MERGE (:Person {age: value}))",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#122",
+      "block": 122,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)<-[:WORKS_IN]-(p:Person)\nRETURN\n  l.name AS location,\n  p.name AS name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#123",
+      "block": 123,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nRETURN 'hello' AS greeting",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#124",
+      "block": 124,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE (n)-[p:KNOWS]->(m)\nWITH p AS r\nMATCH (u)-[r]->(v)\nRETURN u, v",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#125",
+      "block": 125,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (l:Location)<-[:WORKS_IN]-(p:Person)\nRETURN DISTINCT p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#126",
+      "block": 126,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nWHERE p.name STARTS WITH 'P'\nRETURN DISTINCT p.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#127",
+      "block": 127,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCALL db.labels() YIELD label\nRETURN *\nORDER BY label",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#128",
+      "block": 128,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nUNWIND range(1, 5) AS value\nRETURN value",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#129",
+      "block": 129,
+      "statement": 1,
+      "role": null,
+      "original": "CYPHER runtime=parallel\nPROFILE\nUNWIND range(1, 5) AS value\nRETURN value",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE and the CYPHER runtime selector are developer tooling"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#130",
+      "block": 130,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN p\nORDER BY p.name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#131",
+      "block": 131,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nWHERE p.name STARTS WITH 'P'\nRETURN p\nORDER BY p.name, p.age",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#132",
+      "block": 132,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN p\nORDER BY p.name\nLIMIT 2",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#133",
+      "block": 133,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nWHERE p.name STARTS WITH 'P'\nRETURN p\nORDER BY p.name, p.age\nLIMIT 2",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#134",
+      "block": 134,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN p\nLIMIT 3",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#135",
+      "block": 135,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nSET p.seen = true\nRETURN p\nLIMIT 3",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#136",
+      "block": 136,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN p\nORDER BY p.id\nSKIP 1",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#137",
+      "block": 137,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE\n  (max:Person {name: 'Max'}),\n  (chris:Person {name: 'Chris'})\nCREATE (max)-[:FRIENDS_WITH]->(chris)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#138",
+      "block": 138,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (you:Person {name: 'you'})\nDELETE you",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#139",
+      "block": 139,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nDETACH DELETE p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#140",
+      "block": 140,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMERGE (p:Person {name: 'Andy'})\nON MATCH SET p.existed = true\nON CREATE SET p.existed = false",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#141",
+      "block": 141,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Person {name: 'me'})\nMERGE (s)-[:FRIENDS_WITH]->(s)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#142",
+      "block": 142,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT team_name IF NOT EXISTS FOR (t:Team) REQUIRE (t.name) IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#143",
+      "block": 143,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMERGE (t:Team {name: 'Engineering'})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#144",
+      "block": 144,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Person {name: 'me'})\nMERGE (s)-[:FRIENDS_WITH]->(:Person {name: 'you'})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#145",
+      "block": 145,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (s:Person {name: 'me'})\nMERGE (s)-[:FRIENDS_WITH]->(t:Person {size: size([()-->()|1])})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#146",
+      "block": 146,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nFOREACH (value IN [1,2,3] | CREATE (:Person {age: value}))",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#147",
+      "block": 147,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nLOAD CSV FROM 'https://neo4j.com/docs/cypher-refcard/3.3/csv/artists.csv' AS line\nCALL (line) {\n  CREATE (a: Artist {name: line[0]})\n}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#148",
+      "block": 148,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nLOAD CSV FROM 'https://neo4j.com/docs/cypher-refcard/3.3/csv/artists.csv' AS line\nCALL (line) {\n  CREATE (a: Artist {name: line[0]})\n} IN TRANSACTIONS OF 100 ROWS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#149",
+      "block": 149,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nSET n:Person",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#150",
+      "block": 150,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nREMOVE n:Person",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#151",
+      "block": 151,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "PROFILE\nMATCH (m:Movie) \nRETURN m.title AS title",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#152",
+      "block": 152,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "PROFILE \nMATCH (m:Movie) \nWHERE m.released > 2000\nRETURN m.title AS title",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#153",
+      "block": 153,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "PROFILE \nMATCH (acc: Account {id: \"foo\"}), (purchase:Purchase) \nWHERE acc.createdAt = purchase.transactedAt \nRETURN *",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#154",
+      "block": 154,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "PROFILE\nMATCH (purchase:Purchase)\nWHERE  purchase.transactedAt > datetime('2019-01-01T00:00:00.000Z')\nMATCH (active: Account)\nWHERE active.id = purchase.accountId\nRETURN DISTINCT active",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#155",
+      "block": 155,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nSET n = {weekday: 'Monday', meal: 'Lunch'}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#156",
+      "block": 156,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)-[r]->(m)\nSET r = {weight: 5, unit: 'kg'}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#157",
+      "block": 157,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nSET n.checked = true",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#158",
+      "block": 158,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (n)\nSET n.weekDay = 'Monday', n.meal = 'Lunch'",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#159",
+      "block": 159,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nLOAD CSV FROM 'https://neo4j.com/docs/cypher-refcard/3.3/csv/artists.csv' AS line\nRETURN line",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#160",
+      "block": 160,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (a:Person {name: 'me'}), (b:Person {name: 'Bob'})\nDETACH DELETE a, b\nMERGE (:Person {name: 'me'})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#161",
+      "block": 161,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMERGE (t:Team {name: 'Engineering', id: 42})",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#162",
+      "block": 162,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCYPHER runtime=slotted\nMERGE (person)-[work:WORKS_IN {id: 0, badgeNumber: 4332}]->(location)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#163",
+      "block": 163,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE CONSTRAINT uniqueness\nFOR (c:Country) REQUIRE c.name is UNIQUE",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#164",
+      "block": 164,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE CONSTRAINT uniqueness IF NOT EXISTS\nFOR (c:Country) REQUIRE c.name is UNIQUE",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#165",
+      "block": 165,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nDROP CONSTRAINT uniqueness IF EXISTS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#166",
+      "block": 166,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW CONSTRAINTS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#167",
+      "block": 167,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nALTER CURRENT GRAPH TYPE ADD {\n (:Label1 => :Label2 {prop :: STRING NOT NULL}),\n (:Label3)-[:REL_TYPE => {prop :: INT NOT NULL}]->()\n}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#168",
+      "block": 168,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nALTER CURRENT GRAPH TYPE ALTER {\n (:Label1 => {prop :: STRING NOT NULL}),\n (:Label3)-[:REL_TYPE => {prop :: INT}]->()\n}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#169",
+      "block": 169,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nALTER CURRENT GRAPH TYPE DROP {\n (:Label1 =>),\n ()-[:REL_TYPE =>]->()\n}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#170",
+      "block": 170,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nALTER CURRENT GRAPH TYPE SET {\n (:Label1 => :Label2 {prop :: STRING NOT NULL}),\n (:Label3)-[:REL_TYPE => {prop :: INT NOT NULL}]->()\n}",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#171",
+      "block": 171,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW CURRENT GRAPH TYPE",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#172",
+      "block": 172,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE INDEX my_index\nFOR (c:Country) ON (c.name)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#173",
+      "block": 173,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nCREATE INDEX my_index IF NOT EXISTS\nFOR ()-[k:KNOWS]-() ON (k.since)",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#174",
+      "block": 174,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nDROP INDEX my_index",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#175",
+      "block": 175,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW INDEXES",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#176",
+      "block": 176,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW FUNCTIONS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#177",
+      "block": 177,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW PROCEDURES",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#178",
+      "block": 178,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW SETTINGS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#179",
+      "block": 179,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW TRANSACTIONS",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#180",
+      "block": 180,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nTERMINATE TRANSACTIONS 'database-transaction-123'",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "planning-and-tuning/operators/operators-detail#181",
+      "block": 181,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nSHOW DATABASES",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    }
+  ]
+}

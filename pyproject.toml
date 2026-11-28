@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "cypher-dsl"
-version = "0.1.0a4"
+version = "0.1.0"
 description = "Build Cypher queries as Python syntax objects and render them to text plus parameters."
 readme = "README.md"
 keywords = ["cypher", "neo4j", "query builder", "dsl", "graph database"]
@@ -39,7 +39,11 @@ docs = [
     "sphinx-llm>=1.1.0",
     "sphinx-polyversion>=3.0.0,<4",
 ]
-audit = [{include-group = "tools"}, "neo4j>=6.1,<7"]
+audit = [
+    {include-group = "test"},
+    "neo4j>=6.1,<7",
+    "testcontainers[neo4j]>=4.15,<5",
+]
 
 [tool.uv.build-backend]
 module-name = "cypher_dsl"
@@ -47,7 +51,7 @@ source-include = ["tests/**", "docs/**", "tools/**", "noxfile.py", "Makefile", "
 source-exclude = ["docs/_build/**", "docs/_generated/**", "docs/superpowers/**", ".cache/**"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/cypher_dsl"]
+testpaths = ["tests/cypher_dsl", "tests/tools"]
 addopts = "--strict-markers"
 pythonpath = ["."]
 markers = ["integration: builds every documentation version end to end"]

@@ -1,0 +1,322 @@
+{
+  "page": "functions/aggregating.adoc",
+  "entries": [
+    {
+      "id": "functions/aggregating#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (keanu:Person {name: 'Keanu Reeves', age: 58}),\n  (liam:Person {name: 'Liam Neeson', age: 70}),\n  (carrie:Person {name: 'Carrie Anne Moss', age: 55}),\n  (guy:Person {name: 'Guy Pearce', age: 55}),\n  (kathryn:Person {name: 'Kathryn Bigelow', age: 71}),\n  (speed:Movie {title: 'Speed'}),\n  (keanu)-[:ACTED_IN]->(speed),\n  (keanu)-[:KNOWS]->(carrie),\n  (keanu)-[:KNOWS]->(liam),\n  (keanu)-[:KNOWS]->(kathryn),\n  (carrie)-[:KNOWS]->(guy),\n  (liam)-[:KNOWS]->(guy)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#setup_example_graph"
+    },
+    {
+      "id": "functions/aggregating#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN avg(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#average_age"
+    },
+    {
+      "id": "functions/aggregating#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [duration('P2DT3H'), duration('PT1H45S')] AS dur\nRETURN avg(dur)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#average_duration"
+    },
+    {
+      "id": "functions/aggregating#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN collect(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#collect_ages"
+    },
+    {
+      "id": "functions/aggregating#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN collect_list(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#collect_ages_gql"
+    },
+    {
+      "id": "functions/aggregating#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})-->(x)\nRETURN labels(p), p.age, count(*)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#count_rows_by_label_and_age"
+    },
+    {
+      "id": "functions/aggregating#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Keanu Reeves'})-[r]->()\nRETURN type(r), count(*)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#count_relationship_types"
+    },
+    {
+      "id": "functions/aggregating#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN count(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#count_ages"
+    },
+    {
+      "id": "functions/aggregating#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-->(friend:Person)-->(friendOfFriend:Person)\nWHERE p.name = 'Keanu Reeves'\nRETURN friendOfFriend.name, count(friendOfFriend), count(ALL friendOfFriend), count(DISTINCT friendOfFriend)",
+      "status": "not-yet",
+      "reason": "The library has no way to render the ALL keyword in an aggregating function call.",
+      "gap": "aggregating ALL keyword"
+    },
+    {
+      "id": "functions/aggregating#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 'a', null, 0.2, 'b', '1', '99'] AS val\nRETURN max(val)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#max_mixed_values"
+    },
+    {
+      "id": "functions/aggregating#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [[1, 'a', 89], [1, 2]] AS val\nRETURN max(val)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#max_lists"
+    },
+    {
+      "id": "functions/aggregating#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN max(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#max_age"
+    },
+    {
+      "id": "functions/aggregating#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 'a', null, 0.2, 'b', '1', '99'] AS val\nRETURN min(val)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#min_mixed_values"
+    },
+    {
+      "id": "functions/aggregating#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND ['d', [1, 2], ['a', 'c', 23]] AS val\nRETURN min(val)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#min_lists"
+    },
+    {
+      "id": "functions/aggregating#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN min(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#min_age"
+    },
+    {
+      "id": "functions/aggregating#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN percentileCont(p.age, 0.4)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#percentile_cont"
+    },
+    {
+      "id": "functions/aggregating#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN percentile_cont(p.age, 0.4)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#percentile_cont_gql"
+    },
+    {
+      "id": "functions/aggregating#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN percentileDisc(p.age, 0.5)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#percentile_disc"
+    },
+    {
+      "id": "functions/aggregating#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN percentile_disc(p.age, 0.5)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#percentile_disc_gql"
+    },
+    {
+      "id": "functions/aggregating#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE p.name IN ['Keanu Reeves', 'Liam Neeson', 'Carrie Anne Moss']\nRETURN stDev(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#stdev"
+    },
+    {
+      "id": "functions/aggregating#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE p.name IN ['Keanu Reeves', 'Liam Neeson', 'Carrie Anne Moss']\nRETURN stdev_samp(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#stdev_samp"
+    },
+    {
+      "id": "functions/aggregating#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE p.name IN ['Keanu Reeves', 'Liam Neeson', 'Carrie Anne Moss']\nRETURN stDevP(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#stdev_p"
+    },
+    {
+      "id": "functions/aggregating#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE p.name IN ['Keanu Reeves', 'Liam Neeson', 'Carrie Anne Moss']\nRETURN stdev_pop(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#stdev_pop"
+    },
+    {
+      "id": "functions/aggregating#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN sum(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#sum_ages"
+    },
+    {
+      "id": "functions/aggregating#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [duration('P2DT3H'), duration('PT1H45S')] AS dur\nRETURN sum(dur)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#sum_durations"
+    },
+    {
+      "id": "functions/aggregating#26",
+      "block": 26,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "RETURN n, count(*)",
+      "status": "not-a-statement",
+      "reason": "An illustrative fragment the page uses to explain grouping keys: no clause binds n, so it is not an executable statement."
+    },
+    {
+      "id": "functions/aggregating#27",
+      "block": 27,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "RETURN n.x + count(*)",
+      "status": "not-a-statement",
+      "reason": "An illustrative fragment the page uses to show a forbidden grouping expression: no clause binds n, so it is not an executable statement."
+    },
+    {
+      "id": "functions/aggregating#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN max(p.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#max_age_without_grouping_keys"
+    },
+    {
+      "id": "functions/aggregating#29",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN max(p.age) + 1",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#max_age_plus_one"
+    },
+    {
+      "id": "functions/aggregating#30",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person{name:'Keanu Reeves'})-[:KNOWS]-(f:Person)\nRETURN p, p.age - max(f.age)",
+      "status": "modified",
+      "transcription": "functions/aggregating#person_and_age_minus_max",
+      "expected": "MATCH (p:Person {name: 'Keanu Reeves'})-[:KNOWS]-(f:Person) RETURN p, p.age - max(f.age)",
+      "reason": "A pattern property map renders with a space after the key's colon."
+    },
+    {
+      "id": "functions/aggregating#31",
+      "block": 31,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name:'Keanu Reeves'})-[:KNOWS]-(f:Person)\nRETURN p.age, p.age - max(f.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#age_minus_max_grouping_key"
+    },
+    {
+      "id": "functions/aggregating#32",
+      "block": 32,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (p:Person {name:'Keanu Reeves'})-[:KNOWS]-(f:Person)\nRETURN p.age - max(f.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#age_minus_max_not_grouping_key",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page states that this query throws an error because p.age is not a grouping key"
+      }
+    },
+    {
+      "id": "functions/aggregating#33",
+      "block": 33,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (p:Person {name:'Keanu Reeves'})-[:KNOWS]-(f:Person)\nRETURN p.age + p.age, p.age + p.age - max(f.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#repeated_age_and_max",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page states that this query throws an error because p.age is not a grouping key"
+      }
+    },
+    {
+      "id": "functions/aggregating#34",
+      "block": 34,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name:'Keanu Reeves'})-[:KNOWS]-(f:Person)\nWITH p.age + p.age AS groupingKey, f \nRETURN groupingKey, groupingKey - max(f.age)",
+      "status": "unmodified",
+      "transcription": "functions/aggregating#grouping_key_projection"
+    }
+  ]
+}

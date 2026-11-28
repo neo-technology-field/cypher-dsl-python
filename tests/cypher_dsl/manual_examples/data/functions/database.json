@@ -1,0 +1,16 @@
+{
+  "page": "functions/database.adoc",
+  "entries": [
+    {
+      "id": "functions/database#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "WITH \"2:efc7577d-022a-107c-a736-dbcdfc189c03:0\" AS eid\nRETURN db.nameFromElementId(eid) AS name",
+      "status": "modified",
+      "transcription": "functions/database#element_id_name",
+      "expected": "WITH '2:efc7577d-022a-107c-a736-dbcdfc189c03:0' AS eid\nRETURN db.nameFromElementId(eid) AS name",
+      "reason": "String literals render single-quoted."
+    }
+  ]
+}

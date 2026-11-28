@@ -1,14 +1,17 @@
-Which errors the library raises
-===============================
+Catch the library's own exceptions
+==================================
 
 .. meta::
    :description: Identifies the error class raised for a failed construction or render and
       explains what each class means
 
-Every construction and rendering failure derives from ``DslError``, so callers can catch
-the library's own failures without catching unrelated Python exceptions. Messages name the
-construct that failed and, where the choice exists, the supported alternative. Every class
-below is importable from ``cypher_dsl`` and from ``cypher_dsl.errors``.
+``DslError`` is the base of the library's own exceptions, so callers can catch them
+without catching unrelated Python exceptions. Messages name the construct that failed and,
+where the choice exists, the supported alternative. Every class below is importable from
+``cypher_dsl`` and from ``cypher_dsl.errors``.
+
+A missing ``server_version`` or a DSL expression evaluated as a Python boolean raises
+``TypeError``, which is not a ``DslError``.
 
 The classes
 -----------
@@ -36,7 +39,7 @@ The classes
    * - ``EmptyPatternError``
      - A grammar position requires at least one pattern or item and received none.
    * - ``InvalidLiteralError``
-     - A Python value cannot be written into the query text as a literal, for example a
+     - A Python value cannot be written into the Cypher text as a literal, for example a
        non-finite float, a cyclic container or inline ``bytes``.
 
 Where each family comes from

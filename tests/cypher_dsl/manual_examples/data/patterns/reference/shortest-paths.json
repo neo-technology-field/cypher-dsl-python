@@ -1,0 +1,26 @@
+{
+  "page": "patterns/reference/shortest-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/reference/shortest-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = shortestPath((a:Z)-[:E*1..2]->(b:Z)), (a)-[r:E]->(b)\nRETURN count(*) AS c",
+      "status": "never",
+      "gap": "shortestPath functions",
+      "reason": "the legacy shortestPath() function and the legacy variable-length syntax are not built"
+    },
+    {
+      "id": "patterns/reference/shortest-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (a)-[r:E]->(b)\nMATCH p = ANY (a:Z)-[s:E WHERE s <> r]->{1,2}(b:Z)\nRETURN count(*) AS c",
+      "status": "modified",
+      "transcription": "patterns/reference/shortest-paths#one_path_avoiding_a_relationship",
+      "expected": "MATCH (a)-[r:E]->(b) MATCH p = ANY 1 (a:Z)-[s:E WHERE s <> r]->{1,2}(b:Z) RETURN count(*) AS c",
+      "reason": "The path selector renders its count, so ANY becomes ANY 1."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "page": "syntax/parsing.adoc",
+  "entries": [
+    {
+      "id": "syntax/parsing#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (r:Recipe)\nWHERE r.description CONTAINS \"\\u00B0\"\nRETURN r",
+      "status": "modified",
+      "transcription": "syntax/parsing#description_contains_degree_sign",
+      "expected": "MATCH (r:Recipe) WHERE r.description CONTAINS '°' RETURN r",
+      "reason": "A string literal renders single-quoted."
+    }
+  ]
+}

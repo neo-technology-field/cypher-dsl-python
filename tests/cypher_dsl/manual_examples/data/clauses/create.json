@@ -1,0 +1,139 @@
+{
+  "page": "clauses/create.adoc",
+  "entries": [
+    {
+      "id": "clauses/create#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (charlie:Person:Actor {name: 'Charlie Sheen'}), (oliver:Person:Director {name: 'Oliver Stone'})",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_two_people"
+    },
+    {
+      "id": "clauses/create#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (charlie:Person&Actor {name: 'Charlie Sheen'}), (oliver:Person&Director {name: 'Oliver Stone'})",
+      "status": "not-yet",
+      "gap": "label expressions in write patterns",
+      "reason": "CREATE takes label names, not a label expression"
+    },
+    {
+      "id": "clauses/create#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (charlie:Person:Actor {name: 'Charlie Sheen'})-[:ACTED_IN {role: 'Bud Fox'}]->(wallStreet:Movie {title: 'Wall Street'})<-[:DIRECTED]-(oliver:Person:Director {name: 'Oliver Stone'})",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_credited_film"
+    },
+    {
+      "id": "clauses/create#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (:Person {name: \"Alice\"})\nCREATE (:Person {name: \"Alice\"})",
+      "status": "modified",
+      "transcription": "clauses/create#create_two_identical_people",
+      "expected": "CREATE (:Person {name: 'Alice'}) CREATE (:Person {name: 'Alice'})",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/create#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MERGE (:Person {name: \"John\"})\nMERGE (:Person {name: \"John\"})",
+      "status": "modified",
+      "transcription": "clauses/create#merge_two_identical_people",
+      "expected": "MERGE (:Person {name: 'John'}) MERGE (:Person {name: 'John'})",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/create#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (charlie:Person {name: 'Charlie Sheen'}), (oliver:Person {name: 'Oliver Stone'})\nCREATE (charlie)-[:ACTED_IN {role: 'Bud Fox'}]->(wallStreet:Movie {title: 'Wall Street'})<-[:DIRECTED]-(oliver)",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_film_from_matched_people"
+    },
+    {
+      "id": "clauses/create#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE p = (charlie:Person:Actor {name: 'Charlie Sheen'})-[:ACTED_IN {role: 'Bud Fox'}]->(wallStreet:Movie {title: 'Wall Street'})<-[:DIRECTED]-(oliver:Person:Director {name: 'Oliver Stone'}), (wallStreet)<-[:ACTED_IN {role: 'Gordon Gekko'}]-(michael:Person:Actor {name: 'Michael Douglas'})\nRETURN length(p)",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_path_with_two_films"
+    },
+    {
+      "id": "clauses/create#8",
+      "block": 8,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (charlie:Person {name: 'Charlie Sheen'})\nCREATE (charlie:Actor)",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "CREATE cannot add a label to a node the earlier clause binds"
+    },
+    {
+      "id": "clauses/create#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\n  WHERE person.name IS NOT NULL\nCREATE (anotherPerson:Person {name: person.name, age: $age})",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_person_from_filtered_name"
+    },
+    {
+      "id": "clauses/create#10",
+      "block": 10,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE (charlie {score: oliver.score + 1}), (oliver {score: charlie.score + 1})",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "both property values read names the clause does not bind"
+    },
+    {
+      "id": "clauses/create#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (n:Person $props)\nRETURN n",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_person_from_parameter_map"
+    },
+    {
+      "id": "clauses/create#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND $props AS map\nCREATE (n)\nSET n = map",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_person_then_patch_properties"
+    },
+    {
+      "id": "clauses/create#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE (greta:$($nodeLabels) {name: 'Greta Gerwig'})\nWITH greta\nUNWIND $movies AS movieTitle\nCREATE (greta)-[rel:$($relType)]->(m:Movie {title: movieTitle})\nRETURN greta.name AS name, labels(greta) AS labels, type(rel) AS relType, collect(m.title) AS movies",
+      "status": "unmodified",
+      "transcription": "clauses/create#create_dynamic_labelled_film"
+    },
+    {
+      "id": "clauses/create#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "INSERT (tom:Person&Actor&Director {name: 'Tom Hanks'})",
+      "status": "never",
+      "gap": "INSERT",
+      "reason": "INSERT is a synonym of CREATE that the builders do not emit"
+    }
+  ]
+}

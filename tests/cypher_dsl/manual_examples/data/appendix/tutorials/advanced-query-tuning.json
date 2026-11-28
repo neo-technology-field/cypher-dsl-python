@@ -1,0 +1,115 @@
+{
+  "page": "appendix/tutorials/advanced-query-tuning.adoc",
+  "entries": [
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///movies.csv' AS line\nMERGE (m:Movie {title: line.title})\nON CREATE SET\n  m.released = toInteger(line.released),\n  m.tagline = line.tagline",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///actors.csv' AS line\nMATCH (m:Movie {title: line.title})\nMERGE (p:Person {name: line.name})\nON CREATE SET p.born = toInteger(line.born)\nMERGE (p)-[:ACTED_IN {roles:split(line.roles, ';')}]->(m)",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///directors.csv' AS line\nMATCH (m:Movie {title: line.title})\nMERGE (p:Person {name: line.name})\nON CREATE SET p.born = toInteger(line.born)\nMERGE (p)-[:DIRECTED]->(m)",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX FOR (p:Person)\nON (p.name)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE INDEX is schema management"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CALL db.awaitIndexes",
+      "status": "modified",
+      "transcription": "appendix/tutorials/advanced-query-tuning#await_indexes",
+      "expected": "CALL db.awaitIndexes()",
+      "reason": "A procedure call with no arguments renders empty parentheses."
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nWHERE p.name STARTS WITH 'Tom'\nRETURN\n  p.name AS name,\n  count(m) AS count",
+      "status": "unmodified",
+      "transcription": "appendix/tutorials/advanced-query-tuning#tom_films_count"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nWHERE p.name STARTS WITH 'Tom'\nRETURN\n  p.name AS name,\n  count(m) AS count",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN\n  p.name AS name,\n  count(m) AS count",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)\nRETURN count(DISTINCT p.name) AS numberOfNames",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nWHERE p.name STARTS WITH 'Tom'\nRETURN\n  p.name AS name,\n  count(m) AS count\nORDER BY name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/advanced-query-tuning#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person)-[:ACTED_IN]->(m:Movie)\nRETURN min(p.name) AS name",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    }
+  ]
+}

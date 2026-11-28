@@ -1,0 +1,43 @@
+{
+  "page": "patterns/unique-relationship-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/unique-relationship-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (kneiphof:Location {name: \"Kneiphof\"}),\n       (northBank:Location {name: \"North Bank\"}),\n       (southBank:Location {name: \"South Bank\"}),\n       (lomse:Location {name: \"Lomse\"}),\n\n       (kneiphof)-[:BRIDGE {id: 1}]->(northBank),\n       (kneiphof)-[:BRIDGE {id: 6}]->(southBank),\n       (kneiphof)-[:BRIDGE {id: 7}]->(lomse),\n       (northBank)-[:BRIDGE {id: 5}]->(kneiphof),\n       (northBank)-[:BRIDGE {id: 2}]->(lomse),\n       (southBank)-[:BRIDGE {id: 4}]->(kneiphof),\n       (southBank)-[:BRIDGE {id: 3}]->(lomse)",
+      "status": "modified",
+      "transcription": "patterns/unique-relationship-paths#setup_bridge_graph",
+      "expected": "CREATE (kneiphof:Location {name: 'Kneiphof'}), (northBank:Location {name: 'North Bank'}), (southBank:Location {name: 'South Bank'}), (lomse:Location {name: 'Lomse'}), (kneiphof)-[:BRIDGE {id: 1}]->(northBank), (kneiphof)-[:BRIDGE {id: 6}]->(southBank), (kneiphof)-[:BRIDGE {id: 7}]->(lomse), (northBank)-[:BRIDGE {id: 5}]->(kneiphof), (northBank)-[:BRIDGE {id: 2}]->(lomse), (southBank)-[:BRIDGE {id: 4}]->(kneiphof), (southBank)-[:BRIDGE {id: 3}]->(lomse)",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "patterns/unique-relationship-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (:Location {name: 'Kneiphof'})-[:BRIDGE]->{5}()\nRETURN [n IN nodes(p) | n.name] AS locations, \n       [r IN relationships(p) | r.id] AS crossedBridges // <1>",
+      "status": "unmodified",
+      "transcription": "patterns/unique-relationship-paths#five_bridge_walk"
+    },
+    {
+      "id": "patterns/unique-relationship-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (:Location {name: 'Kneiphof'})-[:BRIDGE]-{6}()\nWITH count(p) AS pathCount, collect(p)[0] AS samplePath // <1>\nORDER BY pathCount\nRETURN pathCount, \n       [n IN nodes(samplePath) | n.name] AS samplePathLocations,\n       [r IN relationships(samplePath) | r.id] AS samplePathBridges",
+      "status": "unmodified",
+      "transcription": "patterns/unique-relationship-paths#six_bridge_walks"
+    },
+    {
+      "id": "patterns/unique-relationship-paths#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (:Location {name: 'Kneiphof'})--{7}()\nRETURN count(p) AS pathCount",
+      "status": "unmodified",
+      "transcription": "patterns/unique-relationship-paths#seven_bridge_walks"
+    }
+  ]
+}

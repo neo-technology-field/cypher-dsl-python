@@ -1,0 +1,32 @@
+{
+  "page": "patterns/fixed-length-paths.adoc",
+  "entries": [
+    {
+      "id": "patterns/fixed-length-paths#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Station WHERE n.name STARTS WITH 'Preston')\nRETURN n",
+      "status": "unmodified",
+      "transcription": "patterns/fixed-length-paths#station_named_preston"
+    },
+    {
+      "id": "patterns/fixed-length-paths#2",
+      "block": 2,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (pmr:Station {name: 'Peckham Rye'}),\n  (dmk:Station {name: 'Denmark Hill'}),\n  (vic:Station {name: 'London Victoria'}),\n  (clp:Station {name: 'Clapham High Street'}),\n  (eph:Station {name: 'Elephant & Castle'}),\n  (vic)<-[:CALLS_AT]-(s1:Stop {departs: time('11:55')}),\n  (dmk)<-[:CALLS_AT]-(s2:Stop {departs: time('11:44')})-[:NEXT]->(s1),\n  (pmr)<-[:CALLS_AT]-(s3:Stop {departs: time('11:40')})-[:NEXT]->(s2),\n  (clp)<-[:CALLS_AT]-(s4:Stop {departs: time('11:41')}),\n  (dmk)<-[:CALLS_AT]-(s5:Stop {departs: time('11:37')})-[:NEXT]->(s4),\n  (pmr)<-[:CALLS_AT]-(s6:Stop {departs: time('11:33')})-[:NEXT]->(s5),\n  (eph)<-[:CALLS_AT]-(s7:Stop {departs: time('11:54')}),\n  (dmk)<-[:CALLS_AT]-(s8:Stop {departs: time('11:47')})-[:NEXT]->(s7),\n  (pmr)<-[:CALLS_AT]-(s9:Stop {departs: time('11:44')})-[:NEXT]->(s8)",
+      "status": "unmodified",
+      "transcription": "patterns/fixed-length-paths#setup_route_graph"
+    },
+    {
+      "id": "patterns/fixed-length-paths#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s:Stop)-[:CALLS_AT]->(:Station {name: 'Denmark Hill'})\nRETURN s.departs AS departureTime",
+      "status": "unmodified",
+      "transcription": "patterns/fixed-length-paths#denmark_hill_departures"
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "page": "functions/predicate.adoc",
+  "entries": [
+    {
+      "id": "functions/predicate#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n  (keanu:Person {name:'Keanu Reeves', age:58, nationality:'Canadian'}),\n  (carrie:Person {name:'Carrie Anne Moss', age:55, nationality:'American'}),\n  (liam:Person {name:'Liam Neeson', age:70, nationality:'Northern Irish'}),\n  (guy:Person {name:'Guy Pearce', age:55, nationality:'Australian'}),\n  (kathryn:Person {name:'Kathryn Bigelow', age:71, nationality:'American'}),\n  (jessica:Person {name:'Jessica Chastain', age:45, address:''}),\n  (theMatrix:Movie {title:'The Matrix'}),\n  (keanu)-[:KNOWS {since: 1999}]->(carrie),\n  (keanu)-[:KNOWS {since: 2005}]->(liam),\n  (keanu)-[:KNOWS {since: 2010}]->(kathryn),\n  (kathryn)-[:KNOWS {since: 2012}]->(jessica),\n  (carrie)-[:KNOWS {since: 2008}]->(guy),\n  (liam)-[:KNOWS {since: 2009}]->(guy),\n  (keanu)-[:ACTED_IN]->(theMatrix),\n  (carrie)-[:ACTED_IN]->(theMatrix)",
+      "status": "unmodified",
+      "transcription": "functions/predicate#setup_example_graph"
+    },
+    {
+      "id": "functions/predicate#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (a:Person {name: 'Keanu Reeves'})-[]-{2,}()\nWHERE all(x IN nodes(p) WHERE x.age < 60)\nRETURN [n IN nodes(p) | n.name] AS actorsList",
+      "status": "modified",
+      "transcription": "functions/predicate#all_on_two_hop_path",
+      "expected": "MATCH p = (a:Person {`name`: 'Keanu Reeves'})--{2,}() WHERE all(x IN nodes(p) WHERE x.age < 60) RETURN [n IN nodes(p) | n.`name`] AS actorsList",
+      "reason": "An untyped relationship renders without brackets."
+    },
+    {
+      "id": "functions/predicate#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [] as emptyList\nRETURN all(i in emptyList WHERE true) as allTrue, all(i in emptyList WHERE false) as allFalse",
+      "status": "modified",
+      "transcription": "functions/predicate#all_on_empty_list",
+      "expected": "WITH [] AS emptyList RETURN all(i IN emptyList WHERE true) AS allTrue, all(i IN emptyList WHERE false) AS allFalse",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "functions/predicate#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (s) (()-[:KNOWS]-(n)){3}\nWHERE allReduce(\n  acc = s.age,\n  node IN n | acc + node.age,\n  acc < 230\n)\nRETURN [i IN [s] + n | i.name || \" (\" + toString(i.age) || \")\"] AS ageSequence,\n      reduce(acc = 0, node IN [s] + n | acc + node.age) AS aggregatedAges\nORDER BY aggregatedAges",
+      "status": "not-yet",
+      "gap": "allReduce",
+      "reason": "allReduce has its own binding-list and predicate grammar, which the builder does not model"
+    },
+    {
+      "id": "functions/predicate#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH path = ()-[r:KNOWS]-{3,}()\nWHERE allReduce(\n  span = {},\n  rel IN r | { previous: span.current, current: rel.since },\n  (span.previous IS NULL OR span.previous < span.current) AND span.current > 2000\n)\nLET people = nodes(path)\nRETURN [actor IN people | actor.name] AS connectedActors,\n       [rel IN r | rel.since] AS sinceYears\nORDER BY sinceYears",
+      "status": "not-yet",
+      "gap": "allReduce",
+      "reason": "allReduce has its own binding-list and predicate grammar, and the LET clause is not built"
+    },
+    {
+      "id": "functions/predicate#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (n:Person {name: 'Keanu Reeves'})-[:KNOWS]-{3}()\nWHERE any(rel IN relationships(p) WHERE rel.since < 2000)\nRETURN [person IN nodes(p) | person.name] AS connectedActors,\n       [rel IN relationships(p) | rel.since] AS sinceYears",
+      "status": "unmodified",
+      "transcription": "functions/predicate#any_on_three_hop_path"
+    },
+    {
+      "id": "functions/predicate#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [] as emptyList\nRETURN any(i IN emptyList WHERE true) as anyTrue, any(i IN emptyList WHERE false) as anyFalse",
+      "status": "modified",
+      "transcription": "functions/predicate#any_on_empty_list",
+      "expected": "WITH [] AS emptyList RETURN any(i IN emptyList WHERE true) AS anyTrue, any(i IN emptyList WHERE false) AS anyFalse",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "functions/predicate#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN p.name AS name,\n       exists((p)-[:ACTED_IN]->()) AS has_acted_in_rel",
+      "status": "modified",
+      "transcription": "functions/predicate#acted_in_exists",
+      "expected": "MATCH (p:Person) RETURN p.`name` AS `name`, EXISTS { MATCH (p)-[:ACTED_IN]->() } AS has_acted_in_rel",
+      "reason": "The pattern argument of exists() renders as an EXISTS subquery."
+    },
+    {
+      "id": "functions/predicate#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE NOT isEmpty(p.nationality)\nRETURN p.name, p.nationality",
+      "status": "unmodified",
+      "transcription": "functions/predicate#nationality_is_present"
+    },
+    {
+      "id": "functions/predicate#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n)\nWHERE isEmpty(properties(n))\nRETURN n",
+      "status": "unmodified",
+      "transcription": "functions/predicate#empty_properties"
+    },
+    {
+      "id": "functions/predicate#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nWHERE isEmpty(p.address)\nRETURN p.name AS name",
+      "status": "unmodified",
+      "transcription": "functions/predicate#empty_address"
+    },
+    {
+      "id": "functions/predicate#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (n:Person {name: 'Keanu Reeves'})-[]-{2}()\nWHERE none(x IN nodes(p) WHERE x.age > 60)\nRETURN [x IN nodes(p) | x.name] AS connectedActors",
+      "status": "modified",
+      "transcription": "functions/predicate#none_on_two_hop_path",
+      "expected": "MATCH p = (n:Person {`name`: 'Keanu Reeves'})--{2}() WHERE none(x IN nodes(p) WHERE x.age > 60) RETURN [x IN nodes(p) | x.`name`] AS connectedActors",
+      "reason": "An untyped relationship renders without brackets."
+    },
+    {
+      "id": "functions/predicate#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [] as emptyList\nRETURN none(i IN emptyList WHERE true) as noneTrue, none(i IN emptyList WHERE false) as noneFalse",
+      "status": "modified",
+      "transcription": "functions/predicate#none_on_empty_list",
+      "expected": "WITH [] AS emptyList RETURN none(i IN emptyList WHERE true) AS noneTrue, none(i IN emptyList WHERE false) AS noneFalse",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "functions/predicate#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p = (n:Person {name: 'Keanu Reeves'})-[:KNOWS]-+(b)\nWHERE single(x IN [b] WHERE x.nationality = 'Northern Irish')\nRETURN [person IN nodes(p) | person.name + \" (\" + person.nationality + \")\"] AS northernIrishPaths\nORDER BY length(p)",
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "the legacy variable-length relationship replaces a quantified relationship"
+    },
+    {
+      "id": "functions/predicate#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [] as emptyList\nRETURN single(i IN emptyList WHERE true) as singleTrue, single(i IN emptyList WHERE false) as singleFalse",
+      "status": "modified",
+      "transcription": "functions/predicate#single_on_empty_list",
+      "expected": "WITH [] AS emptyList RETURN single(i IN emptyList WHERE true) AS singleTrue, single(i IN emptyList WHERE false) AS singleFalse",
+      "reason": "The alias keyword renders uppercased."
+    }
+  ]
+}

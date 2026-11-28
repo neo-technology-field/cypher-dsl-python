@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.clauses.base import Clause
+from cypher_dsl.clauses.in_transactions import InTransactions
 from cypher_dsl.clauses.walk import require_clause_sequence
 from cypher_dsl.errors import DslError
-from cypher_dsl.expressions.base import Expression, ExpressionInput, require_operand
 from cypher_dsl.expressions.values import SymbolicName, Variable, validate_name
 from cypher_dsl.fragment import CypherFragment, Group, Indented, Line, Name, Text, concat, join
 from cypher_dsl.scope import Scope
-from cypher_dsl.statements.composition import UnionSyntax, body_output_names, build_body
+from cypher_dsl.statements.composition import UnionSyntax, build_body, returns_in_every_branch
 
 if TYPE_CHECKING:
     from cypher_dsl.builder import Builder, QueryDraft
@@ -21,22 +21,24 @@ if TYPE_CHECKING:
 
 
 class SubqueryCallClause(Clause):
-    """A CALL subquery holding a nested body, its imports and its row options.
+    """
+    A CALL subquery holding a nested body, its imports and its transaction modifier.
 
     The body is a builder, a finalised statement or a union draft. It is written under a
     seed scope that binds the imports and reserves them, so it reads no enclosing name it
-    did not import. The clause finalises a statement only when the body exports no
-    explicitly known name, because a returning body needs a consumer.
+    did not import. The clause finalises a statement only when the body does not return and
+    the modifier reports no status, because a returning body and a reported status each
+    need a subsequent clause. A reported status name joins the outer scope after the call,
+    so it must be new to the enclosing scope and must not repeat a body export.
     """
 
     subquery: QueryDraft | Statement | UnionSyntax
     imports: tuple[Variable, ...]
     import_all: bool
     optional: bool
-    in_transactions: bool
-    of_rows: Expression | None
+    in_transactions: InTransactions | None
 
-    __slots__ = ("subquery", "imports", "import_all", "optional", "in_transactions", "of_rows")
+    __slots__ = ("subquery", "imports", "import_all", "optional", "in_transactions")
 
     def __init__(
         self,
@@ -44,8 +46,7 @@ class SubqueryCallClause(Clause):
         imports: tuple[Variable, ...] = (),
         import_all: bool = False,
         optional: bool = False,
-        in_transactions: bool = False,
-        of_rows: Expression | None = None,
+        in_transactions: InTransactions | None = None,
     ) -> None:
         from cypher_dsl.builder import Builder
 
@@ -54,14 +55,13 @@ class SubqueryCallClause(Clause):
         self.import_all = import_all
         self.optional = optional
         self.in_transactions = in_transactions
-        self.of_rows = of_rows
         self._validate()
 
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}(subquery={self.subquery!r}, imports={self.imports!r}, "
             f"import_all={self.import_all!r}, optional={self.optional!r}, "
-            f"in_transactions={self.in_transactions!r}, of_rows={self.of_rows!r})"
+            f"in_transactions={self.in_transactions!r})"
         )
 
     def _validate(self) -> None:
@@ -82,54 +82,60 @@ class SubqueryCallClause(Clause):
             field_value = getattr(self, field_name)
             if not isinstance(field_value, bool):
                 raise DslError(f"CALL {field_name} is a boolean choice, not {type(field_value).__name__}.")
-        if not isinstance(self.in_transactions, bool):
-            raise DslError(f"in_transactions is a boolean choice, not {type(self.in_transactions).__name__}.")
-        _require_row_count(self.in_transactions, self.of_rows)
+        if self.in_transactions is not None and not isinstance(self.in_transactions, InTransactions):
+            raise DslError(
+                f"in_transactions takes an InTransactions modifier, not {type(self.in_transactions).__name__}. "
+                "Use InTransactions() for the bare modifier, InTransactions(rows=...) for OF ... ROWS, "
+                "or InTransactions(concurrency=...) for concurrent batches."
+            )
         _require_body_ending(self.subquery)
 
     @property
     def children(self) -> tuple[AstNode, ...]:
-        """Return the imports, the body and the row operand, in render order."""
-        present = (*self.imports, self.subquery, self.of_rows)
+        """Return the imports, the body and the transaction modifier, in render order."""
+        present = (*self.imports, self.subquery, self.in_transactions)
         return tuple(child for child in present if child is not None)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         imported = self._imported_names(scope)
         seed = Scope(
             names=imported,
-            groups=scope.groups.intersection(imported),
             reserved=frozenset(imported),
             outer=frozenset(imported),
+            read_only_outer=frozenset(imported),
         )
         if self.optional:
             writer.state.require("OPTIONAL CALL", (5, 24))
-        if self.in_transactions:
+        if self.in_transactions is not None:
             writer.state.require("IN TRANSACTIONS", (4, 4))
         body = writer.child()
         body_scope = build_body(self.subquery, seed, body)
-        # The row operand renders after the body, so it is built after it as well.
-        rows = self._rows_fragment(scope, writer)
-        writer.append(_header(self, imported, body.finish(), rows))
-        exports = body_output_names(self.subquery)
-        held = set(scope.visible())
-        for name in exports:
-            if name in held:
-                raise DslError(
-                    f"The subquery returns {name!r}, which the outer query already holds. "
-                    "Rename the returned value so the outer scope keeps one binding."
-                )
-        return scope.with_bound(exports).with_groups(body_scope.groups.intersection(exports))
-
-    def _rows_fragment(self, scope: Scope, writer: CypherWriter) -> CypherFragment | None:
-        if self.of_rows is None:
-            return None
-        rows = writer.child()
-        self.of_rows.build_cypher(scope, rows)
-        return rows.finish()
+        modifier = None if self.in_transactions is None else self.in_transactions._build_fragment(scope, seed, writer)
+        writer.append(_header(self, imported, body.finish(), modifier))
+        exports = self._body_exports(body_scope)
+        status = None if self.in_transactions is None else self.in_transactions.report_status
+        bound = scope.with_bound(exports)
+        return bound if status is None else bound.with_bound((status,))
 
     def finalises_statement(self) -> bool:
-        """Return True when the body exports no explicitly known name, so the call needs no RETURN."""
-        return not body_output_names(self.subquery)
+        """Return True when the body does not return and the modifier reports no status."""
+        return not returns_in_every_branch(self.subquery) and not self._declares_status()
+
+    def _declares_status(self) -> bool:
+        return self.in_transactions is not None and self.in_transactions.report_status is not None
+
+    def _body_exports(self, body_scope: Scope) -> tuple[str, ...]:
+        """
+        Return the columns the body exports.
+
+        A body that returns leaves its projected columns in `body_scope`, including the
+        names a wildcard projects. A body that ends in a write clause or in a call that
+        returns nothing exports no column, so the names it kept to itself do not reach the
+        outer scope.
+        """
+        if not returns_in_every_branch(self.subquery):
+            return ()
+        return body_scope.names
 
     def _imported_names(self, scope: Scope) -> tuple[str, ...]:
         if self.import_all:
@@ -144,30 +150,16 @@ def _header(
     clause: SubqueryCallClause,
     imported: tuple[str, ...],
     body: CypherFragment,
-    rows: CypherFragment | None,
+    modifier: CypherFragment | None,
 ) -> CypherFragment:
     keyword = "OPTIONAL CALL" if clause.optional else "CALL"
     header = Text(f"{keyword} (")
     names = Text("*") if clause.import_all else join((Name(name) for name in imported), Text(", "))
     content = concat(Text(" {"), Indented(concat(Line(), body)), Line(), Text("}"))
-    fragment: CypherFragment = Group(concat(header, names, Text(")"), content))
-    if not clause.in_transactions:
-        return fragment
-    fragment = concat(fragment, Text(" IN TRANSACTIONS"))
-    if rows is not None:
-        fragment = concat(fragment, Text(" OF "), rows, Text(" ROWS"))
-    return fragment
-
-
-def _require_row_count(in_transactions: bool, of_rows: Expression | None) -> None:
-    """Reject a row count outside a transaction modifier or one that is not an operand."""
-    if of_rows is None:
-        return
-    if not in_transactions:
-        raise DslError("OF ... ROWS belongs to IN TRANSACTIONS. Pass in_transactions=True with of_rows.")
-    if not isinstance(of_rows, Expression):
-        raise DslError(f"OF ... ROWS needs an expression, not {type(of_rows).__name__}.")
-    require_operand(of_rows)
+    parts = [header, names, Text(")"), content]
+    if modifier is not None:
+        parts.extend((Text(" "), modifier))
+    return Group(concat(*parts))
 
 
 def _require_body_ending(source: QueryDraft | Statement | UnionSyntax) -> None:
@@ -200,7 +192,7 @@ def call(
     subquery: Builder | Statement | UnionSyntax,
     imports: tuple[str | Variable, ...] = (),
     import_all: bool = False,
-    in_transactions: bool | ExpressionInput = False,
+    in_transactions: InTransactions | None = None,
 ) -> Builder:
     """Start a statement whose only clause calls a nested query.
 
@@ -225,7 +217,7 @@ def optional_call(
     subquery: Builder | Statement | UnionSyntax,
     imports: tuple[str | Variable, ...] = (),
     import_all: bool = False,
-    in_transactions: bool | ExpressionInput = False,
+    in_transactions: InTransactions | None = None,
 ) -> Builder:
     """
     Start a builder with an OPTIONAL CALL clause that runs a nested query in its own scope.

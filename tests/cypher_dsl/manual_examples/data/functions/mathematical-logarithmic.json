@@ -1,0 +1,59 @@
+{
+  "page": "functions/mathematical-logarithmic.adoc",
+  "entries": [
+    {
+      "id": "functions/mathematical-logarithmic#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN e()",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#euler_number"
+    },
+    {
+      "id": "functions/mathematical-logarithmic#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN exp(2)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#exponential"
+    },
+    {
+      "id": "functions/mathematical-logarithmic#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN log(27)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#logarithm_base_10"
+    },
+    {
+      "id": "functions/mathematical-logarithmic#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN ln(27)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#natural_logarithm"
+    },
+    {
+      "id": "functions/mathematical-logarithmic#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN log10(27)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#logarithm_base_10_alias"
+    },
+    {
+      "id": "functions/mathematical-logarithmic#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN sqrt(256)",
+      "status": "unmodified",
+      "transcription": "functions/mathematical-logarithmic#square_root"
+    }
+  ]
+}

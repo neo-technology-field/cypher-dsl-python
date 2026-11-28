@@ -62,18 +62,6 @@ class PathPhrase(PatternElement):
                     "A path phrase segment must be a node pattern, a relationship chain or a "
                     f"quantified path pattern, not {type(segment).__name__}."
                 )
-        for left, right in zip(self.segments, self.segments[1:], strict=False):
-            if not isinstance(left, QuantifiedPathPattern) and not isinstance(right, QuantifiedPathPattern):
-                raise DslError(
-                    "Two simple path patterns cannot sit next to each other in a path phrase. "
-                    "Put them in one chain, or place a quantified path pattern between them."
-                )
-        if self.minimum_elements() < 1:
-            raise DslError(
-                "A path phrase must match at least one element. "
-                "At least one segment needs a positive minimum element count; "
-                "a quantified path pattern with a lower bound of zero needs another segment that always matches."
-            )
         if self.variable is not None:
             if not isinstance(self.variable, Variable):
                 raise DslError(
@@ -82,11 +70,6 @@ class PathPhrase(PatternElement):
                 )
             path_name = self.variable.symbol.value
             validate_name(path_name)
-            if path_name in self.single_bindings() or path_name in self.group_bindings():
-                raise DslError(
-                    f"The path name {path_name!r} is already bound by the phrase's own segments "
-                    "as a node, relationship or group variable. A path name is a path; use a fresh name."
-                )
         if self.selector is not None and not isinstance(self.selector, PathSelector):
             raise DslError(
                 f"A path phrase needs a PathSelector as its selector, not {type(self.selector).__name__}. "
@@ -104,7 +87,13 @@ class PathPhrase(PatternElement):
 
     def group_bindings(self) -> tuple[str, ...]:
         """Return every name bound to a list of nodes or relationships."""
-        return tuple(name for segment in self.segments for name in segment.group_names())
+        names: list[str] = []
+        for segment in self.segments:
+            if isinstance(segment, QuantifiedPathPattern):
+                names.extend(segment.declared_names())
+            elif isinstance(segment, RelationshipPattern):
+                names.extend(segment.group_bindings())
+        return tuple(names)
 
     def path_bindings(self) -> tuple[str, ...]:
         """Return the path's name when the phrase binds one."""
@@ -123,16 +112,13 @@ class PathPhrase(PatternElement):
         present = (self.variable, self.selector, *self.segments)
         return tuple(child for child in present if child is not None)
 
-    def group_names(self) -> tuple[str, ...]:
-        return self.group_bindings()
-
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         inner = writer.child()
         if self.variable is not None:
             inner.append(Name(self.variable.symbol.value))
             inner.text(" = ")
         if self.selector is not None:
-            inner.text(self.selector.source_text())
+            self.selector.build_cypher(scope, inner)
             inner.text(" ")
         inner.append(_segments(self.segments, scope, inner))
         writer.append(Group(inner.finish()))

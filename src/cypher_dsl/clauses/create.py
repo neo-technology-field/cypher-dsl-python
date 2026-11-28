@@ -9,7 +9,7 @@ from cypher_dsl.clauses.base import Clause
 from cypher_dsl.errors import DslError, EmptyPatternError
 from cypher_dsl.fragment import WriteContext, listed
 from cypher_dsl.patterns.nodes import PatternElement
-from cypher_dsl.patterns.writes import require_write_pattern, write_pattern
+from cypher_dsl.patterns.writes import write_pattern
 
 if TYPE_CHECKING:
     from cypher_dsl.builder import Builder
@@ -21,8 +21,8 @@ class CreateClause(Clause):
     """A CREATE clause holding one or more patterns.
 
     Every pattern is a single node or an unquantified chain. A relationship needs exactly
-    one type and a direction, because the clause creates it rather than matching it. The
-    clause finalises a statement.
+    one type and a direction, because the clause creates it rather than matching it. A
+    pattern with an inline element predicate is refused. The clause finalises a statement.
     """
 
     patterns: tuple[PatternElement, ...]
@@ -46,8 +46,6 @@ class CreateClause(Clause):
             raise DslError(f"CREATE patterns must be a tuple, not {type(self.patterns).__name__}.")
         if not self.patterns:
             raise EmptyPatternError("CREATE requires at least one pattern.")
-        for pattern in self.patterns:
-            require_write_pattern(pattern, "CREATE", allow_undirected=False)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         context = WriteContext(scope.visible())
@@ -70,8 +68,8 @@ def create(*patterns: PatternElement) -> Builder:
     Start a statement with a CREATE clause that writes each pattern.
 
     A written relationship needs exactly one type and a direction, because the clause
-    creates it rather than matching it. ``CREATE`` finalises a statement, so no ``RETURN``
-    is required.
+    creates it rather than matching it. A pattern with an inline element predicate is
+    refused. ``CREATE`` finalises a statement, so no ``RETURN`` is required.
 
     Example:
         >>> from cypher_dsl import Configuration, create, node, param

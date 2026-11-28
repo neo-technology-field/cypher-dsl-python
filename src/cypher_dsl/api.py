@@ -5,6 +5,7 @@ from cypher_dsl.clauses.assignments import assign, set_labels, update_properties
 from cypher_dsl.clauses.call_procedure import call_procedure, optional_call_procedure
 from cypher_dsl.clauses.call_subquery import call, optional_call
 from cypher_dsl.clauses.create import create
+from cypher_dsl.clauses.in_transactions import DisjointBy, InTransactions, OnError, RetryOnError
 from cypher_dsl.clauses.match import match, optional_match
 from cypher_dsl.clauses.merge import merge
 from cypher_dsl.clauses.unwind import unwind
@@ -37,10 +38,14 @@ from cypher_dsl.statements.composition import union
 
 __all__ = [
     "ANY_LABEL",
+    "DisjointBy",
+    "InTransactions",
+    "OnError",
     "PathPhrase",
     "PathSelector",
     "QuantifiedPathPattern",
     "Quantifier",
+    "RetryOnError",
     "all_",
     "all_paths",
     "all_shortest",

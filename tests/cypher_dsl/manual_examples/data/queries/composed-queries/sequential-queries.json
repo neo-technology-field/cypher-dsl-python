@@ -1,0 +1,105 @@
+{
+  "page": "queries/composed-queries/sequential-queries.adoc",
+  "entries": [
+    {
+      "id": "queries/composed-queries/sequential-queries#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (techCorp:Supplier {name: 'TechCorp', email: 'contact@techcorp.com'}),\n       (foodies:Supplier {name: 'Foodies Inc.', email: 'info@foodies.com'}),\n             \n       (laptop:Product {name: 'Laptop', price: 1000}),\n       (phone:Product {name: 'Phone', price: 500}),\n       (headphones:Product {name: 'Headphones', price: 250}),\n       (chocolate:Product {name: 'Chocolate', price: 5}),\n       (coffee:Product {name: 'Coffee', price: 10}),\n             \n       (amir:Customer {firstName: 'Amir', lastName: 'Rahman', email: 'amir.rahman@example.com', discount: 0.1}),\n       (keisha:Customer {firstName: 'Keisha', lastName: 'Nguyen', email: 'keisha.nguyen@example.com', discount: 0.2}),\n       (mateo:Customer {firstName: 'Mateo', lastName: 'Ortega', email: 'mateo.ortega@example.com', discount: 0.05}),\n       (hannah:Customer {firstName: 'Hannah', lastName: 'Connor', email: 'hannah.connor@example.com', discount: 0.15}),\n       (leila:Customer {firstName: 'Leila', lastName: 'Haddad', email: 'leila.haddad@example.com', discount: 0.1}),\n       (niko:Customer {firstName: 'Niko', lastName: 'Petrov', email: 'niko.petrov@example.com', discount: 0.25}),\n       (yusuf:Customer {firstName: 'Yusuf', lastName: 'Abdi', email: 'yusuf.abdi@example.com', discount: 0.1}),\n\n       (amir)-[:BUYS {date: date('2024-10-09')}]->(laptop),\n       (amir)-[:BUYS {date: date('2025-01-10')}]->(chocolate),\n       (keisha)-[:BUYS {date: date('2023-07-09')}]->(headphones),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(chocolate),\n       (mateo)-[:BUYS {date: date('2025-03-05')}]->(coffee),\n       (mateo)-[:BUYS {date: date('2024-04-11')}]->(laptop),\n       (hannah)-[:BUYS {date: date('2023-12-11')}]->(coffee),\n       (hannah)-[:BUYS {date: date('2024-06-02')}]->(headphones),\n       (leila)-[:BUYS {date: date('2023-05-17')}]->(laptop),\n       (niko)-[:BUYS {date: date('2025-02-27')}]->(phone),\n       (niko)-[:BUYS {date: date('2024-08-23')}]->(headphones),\n       (niko)-[:BUYS {date: date('2024-12-24')}]->(coffee),\n       (yusuf)-[:BUYS {date: date('2024-12-24')}]->(chocolate),\n       (yusuf)-[:BUYS {date: date('2025-01-02')}]->(laptop),\n        \n       (techCorp)-[:SUPPLIES]->(laptop),\n       (techCorp)-[:SUPPLIES]->(phone),\n       (techCorp)-[:SUPPLIES]->(headphones),\n       (foodies)-[:SUPPLIES]->(chocolate),\n       (foodies)-[:SUPPLIES]->(coffee)",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "sets up the graph for this page's output"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)  \nRETURN c AS customer  \n\nNEXT  \n\nMATCH (customer)-[:BUYS]->(:Product {name: 'Chocolate'})  \nRETURN customer.firstName AS chocolateCustomer ",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product {name: 'Chocolate'})\nRETURN c AS customer, p AS product\n             \nNEXT\n             \nRETURN customer.firstName AS chocolateCustomer,\n       product.price * (1 - customer.discount) AS chocolatePrice",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nRETURN c AS customer, p AS product\n\nNEXT\n\nRETURN product.name AS product,\n       COUNT(customer) AS numberOfCustomers",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nRETURN c, p\n\nNEXT\n\nRETURN c.firstName AS name, COLLECT(p.price * (1 - c.discount)) AS purchases, \"discounted price\" AS type\nUNION\nRETURN c.firstName AS name, COLLECT(p.price) AS purchases, \"real price\" AS type\n\nNEXT\n\nRETURN * ORDER BY name, type",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(:Product{name: \"Laptop\"})\nRETURN c.firstName AS customer\nUNION ALL\nMATCH (c:Customer)-[:BUYS]-> (:Product{name: \"Coffee\"})\nRETURN c.firstName AS customer\n\nNEXT\n\nRETURN customer AS customer, count(customer) as numberOfProducts",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT is a sequential clause the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "{\nMATCH (c:Customer)-[:BUYS]->(:Product {name: 'Chocolate'})\nRETURN c AS customer\n\nNEXT\n\nRETURN customer.firstName AS plantCustomer\n}\n\nUNION ALL\n\n{\nMATCH (c:Customer)-[:BUYS]->(:Product {name: 'Coffee'})\nRETURN c AS customer\n\nNEXT\n\nRETURN customer.firstName AS plantCustomer\n}",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "a brace-grouped union of NEXT statements is a form the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Product) WHERE p.name <> \"Coffee\"\nCALL (p) {\n    MATCH (p)<-[:BUYS]-(c:Customer)-[:BUYS]->(otherProduct)\n    RETURN c, otherProduct\n\n    NEXT\n\n    RETURN count(DISTINCT c) AS customers, 0 AS customersAlsoBuyingCoffee\n    UNION\n    FILTER otherProduct.name = \"Coffee\"\n    RETURN 0 as customers, count(DISTINCT c) AS customersAlsoBuyingCoffee\n\n    NEXT\n\n    RETURN max(customers) AS customers, max(customersAlsoBuyingCoffee) AS customersAlsoBuyingCoffee\n}\nRETURN p.name AS product,\n       round(toFloat(customersAlsoBuyingCoffee) * 100 / customers, 1) AS percentageOfCustomersAlsoBuyingCoffee\n  ORDER BY product",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT and FILTER inside a CALL subquery are clauses the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(:Product)<-[:SUPPLIES]-(s:Supplier)\nRETURN c.firstName AS customer, s.name AS supplier\n\nNEXT\n\nWHEN supplier = \"TechCorp\" THEN\n  RETURN customer, \"Tech enjoyer\" AS personality\nWHEN supplier = \"Foodies Inc.\" THEN\n  RETURN customer, \"Tropical plant enjoyer\" AS personality\n  \nNEXT\n\nRETURN customer, collect(DISTINCT personality) AS personalities\n\nNEXT\n\nWHEN size(personalities) > 1 THEN\n  RETURN customer, \"Enjoyer of tech and plants\" AS personality\nELSE\n  RETURN customer, personalities[0] AS personality",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT and standalone WHEN branches are forms the builders do not emit"
+    },
+    {
+      "id": "queries/composed-queries/sequential-queries#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (c:Customer)-[:BUYS]->(p:Product)\nRETURN c AS customer, sum(p.price) AS sum\n\nNEXT\n\nWHEN sum >= 1000 THEN {\n  RETURN customer.firstName AS customer, \"club 1000 plus\" AS customerType, sum AS sum\n}\nELSE {\n  RETURN sum * (1 - customer.discount) AS finalSum\n\n  NEXT\n\n  RETURN customer.firstName AS customer, \"club below 1000\" AS customerType, finalSum AS sum\n}",
+      "status": "never",
+      "gap": "NEXT",
+      "reason": "NEXT and standalone WHEN branches are forms the builders do not emit"
+    }
+  ]
+}

@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING
 
 from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError, EmptyPatternError
-from cypher_dsl.expressions.base import Expression, ExpressionInput, NamedExpression
+from cypher_dsl.expressions.base import (
+    ConditionInput,
+    Expression,
+    ExpressionInput,
+    NamedExpression,
+    coerce_condition,
+)
 from cypher_dsl.expressions.labels import ColonConjunction, LabelExpression, LabelName
 from cypher_dsl.expressions.values import SymbolicName, Variable, validate_name
 from cypher_dsl.fragment import Break, Group
@@ -38,16 +44,13 @@ _DIRECTION_MARKS = {
 }
 
 
-def require_plain_chain(chain: RelationshipPattern, message: str) -> None:
-    """Reject a chain that holds a quantified relationship."""
-    if any(relationship.quantifier is not None for relationship in chain.relationships):
-        raise DslError(message)
-
-
 class Relationship(AstNode):
     """One relationship between two node patterns.
 
-    Renders the arrow and the right node; the left node is written by the chain that owns this relationship.
+    Renders the arrow and the right node; the left node is written by the chain that owns
+    this relationship. The type, variable, property map and inline predicate render between
+    the brackets, with the predicate after the property map. A quantifier renders after the
+    arrow, outside the brackets, so a predicate repeats with its relationship.
     """
 
     left: NodePattern
@@ -56,9 +59,10 @@ class Relationship(AstNode):
     type_expression: LabelExpression | None
     variable: SymbolicName | None
     properties: PatternPropertySlot | None
+    predicate: Condition | None
     quantifier: Quantifier | None
 
-    __slots__ = ("left", "right", "direction", "type_expression", "variable", "properties", "quantifier")
+    __slots__ = ("left", "right", "direction", "type_expression", "variable", "properties", "predicate", "quantifier")
 
     def __init__(
         self,
@@ -69,6 +73,7 @@ class Relationship(AstNode):
         variable: SymbolicName | None = None,
         properties: PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> None:
         self.left = left
         self.right = right
@@ -77,13 +82,14 @@ class Relationship(AstNode):
         self.variable = variable
         self.properties = properties
         self.quantifier = quantifier
+        self.predicate = None if predicate is None else coerce_condition(predicate)
         self._validate()
 
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}(left={self.left!r}, right={self.right!r}, direction={self.direction!r}, "
             f"type_expression={self.type_expression!r}, variable={self.variable!r}, "
-            f"properties={self.properties!r}, quantifier={self.quantifier!r})"
+            f"properties={self.properties!r}, quantifier={self.quantifier!r}, predicate={self.predicate!r})"
         )
 
     def _validate(self) -> None:
@@ -110,15 +116,15 @@ class Relationship(AstNode):
 
     @property
     def children(self) -> tuple[AstNode, ...]:
-        """Return the type expression, the properties, the quantifier and the reached node, in render order."""
-        present = (self.type_expression, self.properties, self.quantifier, self.right)
+        """Return the type expression, properties, predicate, quantifier and reached node, in render order."""
+        present = (self.type_expression, self.properties, self.predicate, self.quantifier, self.right)
         return tuple(child for child in present if child is not None)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
         left_mark, right_mark = _DIRECTION_MARKS[self.direction]
         inner = writer.child()
         inner.text(left_mark)
-        details = PatternDetail(self.variable, self.type_expression, self.properties)
+        details = PatternDetail(self.variable, self.type_expression, self.properties, self.predicate)
         if not details.empty:
             brackets = inner.child()
             brackets.text("[")
@@ -138,8 +144,8 @@ class RelationshipPattern(PatternElement, NamedExpression):
 
     Adjacent relationships must meet at the same node object, so build a chain by extending
     its endpoint. `as_expression` returns the last relationship's variable and rejects an
-    anonymous chain. A quantified relationship in the chain binds a list, not a single
-    relationship.
+    anonymous chain. `with_predicate` adds an inline predicate to the last relationship. A
+    quantified relationship in the chain binds a list, not a single relationship.
     """
 
     relationships: tuple[Relationship, ...]
@@ -217,9 +223,6 @@ class RelationshipPattern(PatternElement, NamedExpression):
     def declared_names(self) -> tuple[str, ...]:
         return (*self.single_bindings(), *self.group_bindings())
 
-    def group_names(self) -> tuple[str, ...]:
-        return self.group_bindings()
-
     def as_expression(self) -> Expression:
         """Return the variable that represents the chain's last relationship."""
         variable = self.relationships[-1].variable
@@ -240,9 +243,12 @@ class RelationshipPattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
         """Extend the chain with an outgoing relationship from its current endpoint."""
-        return self._extend(target, RelationshipDirection.OUTGOING, relationship_type, name, properties, quantifier)
+        return self._extend(
+            target, RelationshipDirection.OUTGOING, relationship_type, name, properties, quantifier, predicate
+        )
 
     def relationship_from(
         self,
@@ -251,9 +257,12 @@ class RelationshipPattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
         """Extend the chain with an incoming relationship from ``target``."""
-        return self._extend(target, RelationshipDirection.INCOMING, relationship_type, name, properties, quantifier)
+        return self._extend(
+            target, RelationshipDirection.INCOMING, relationship_type, name, properties, quantifier, predicate
+        )
 
     def relationship_with(
         self,
@@ -262,9 +271,33 @@ class RelationshipPattern(PatternElement, NamedExpression):
         name: str | None = None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
         quantifier: Quantifier | None = None,
+        predicate: ConditionInput | None = None,
     ) -> RelationshipPattern:
         """Extend the chain with an undirected relationship to ``target``."""
-        return self._extend(target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties, quantifier)
+        return self._extend(
+            target, RelationshipDirection.UNDIRECTED, relationship_type, name, properties, quantifier, predicate
+        )
+
+    def with_predicate(self, condition: ConditionInput) -> RelationshipPattern:
+        """Return a copy whose last relationship also requires the given inline predicate.
+
+        The predicate renders inside that relationship's brackets, after its type and
+        property map. A second call joins the two predicates with ``AND``.
+        """
+        last = self.relationships[-1]
+        predicate = coerce_condition(condition)
+        combined = predicate if last.predicate is None else last.predicate & predicate
+        updated = Relationship(
+            last.left,
+            last.right,
+            last.direction,
+            last.type_expression,
+            last.variable,
+            last.properties,
+            last.quantifier,
+            combined,
+        )
+        return RelationshipPattern((*self.relationships[:-1], updated))
 
     def quantified(self, quantifier: Quantifier, where: Condition | None = None) -> QuantifiedPathPattern:
         """Wrap the chain in a quantified path pattern."""
@@ -273,12 +306,11 @@ class RelationshipPattern(PatternElement, NamedExpression):
         return QuantifiedPathPattern(self, quantifier, where)
 
     def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
-        chain_scope = scope.with_singletons(self.group_bindings())
         inner = writer.child()
-        self.start.build_cypher(chain_scope, inner)
+        self.start.build_cypher(scope, inner)
         for relationship in self.relationships:
             inner.append(Break())
-            relationship.build_cypher(chain_scope, inner)
+            relationship.build_cypher(scope, inner)
         writer.append(Group(inner.finish()))
         return scope
 
@@ -290,8 +322,11 @@ class RelationshipPattern(PatternElement, NamedExpression):
         name: str | None,
         properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None,
         quantifier: Quantifier | None,
+        predicate: ConditionInput | None,
     ) -> RelationshipPattern:
-        relationship = _relationship(self.endpoint, target, direction, relationship_type, name, properties, quantifier)
+        relationship = _relationship(
+            self.endpoint, target, direction, relationship_type, name, properties, quantifier, predicate
+        )
         return RelationshipPattern((*self.relationships, relationship))
 
 
@@ -303,6 +338,7 @@ def relationship_pattern(
     name: str | None = None,
     properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None = None,
     quantifier: Quantifier | None = None,
+    predicate: ConditionInput | None = None,
 ) -> RelationshipPattern:
     """
     Build a single-relationship pattern between two node patterns.
@@ -310,7 +346,8 @@ def relationship_pattern(
     The function form of the ``relationship_to``, ``relationship_from`` and
     ``relationship_with`` methods. ``direction`` decides the arrow, which those methods fix
     for you, so this factory suits a direction that is data. ``relationship_type``,
-    ``name``, ``properties`` and ``quantifier`` mean the same as on those methods.
+    ``name``, ``properties``, ``quantifier`` and ``predicate`` mean the same as on those
+    methods.
 
     Example:
         >>> from cypher_dsl import Configuration, RelationshipDirection, match, name, node, relationship_pattern
@@ -328,7 +365,7 @@ def relationship_pattern(
         raise DslError(f"A relationship endpoint must be a node pattern, not {type(source).__name__}.")
     if not isinstance(target, NodePattern):
         raise DslError(f"A relationship endpoint must be a node pattern, not {type(target).__name__}.")
-    relationship = _relationship(source, target, direction, relationship_type, name, properties, quantifier)
+    relationship = _relationship(source, target, direction, relationship_type, name, properties, quantifier, predicate)
     return RelationshipPattern((relationship,))
 
 
@@ -356,6 +393,7 @@ def _relationship(
     name: str | None,
     properties: Mapping[str, ExpressionInput] | PatternPropertySlot | None,
     quantifier: Quantifier | None,
+    predicate: ConditionInput | None,
 ) -> Relationship:
     return Relationship(
         left=source,
@@ -365,6 +403,7 @@ def _relationship(
         variable=None if name is None else SymbolicName(name),
         properties=coerce_pattern_properties(properties),
         quantifier=quantifier,
+        predicate=predicate,
     )
 
 
@@ -373,5 +412,4 @@ __all__ = [
     "RelationshipDirection",
     "RelationshipPattern",
     "relationship_pattern",
-    "require_plain_chain",
 ]

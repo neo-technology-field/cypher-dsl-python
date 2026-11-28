@@ -1,0 +1,168 @@
+{
+  "page": "clauses/order-by.adoc",
+  "entries": [
+    {
+      "id": "clauses/order-by#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (o1:Order {id: 'ORD-001', orderDate: datetime('2024-05-01T10:00:00'), total: 550, status: 'shipped'}),\n       (o2:Order {id: 'ORD-002', orderDate: datetime('2024-05-02T14:30:00'), total: 1000, status: 'pending'}),\n       (o3:Order {id: 'ORD-003', orderDate: datetime('2024-05-03T09:15:00'), total: 550, status: 'pending'}),\n       (o4:Order {id: 'ORD-004', orderDate: datetime('2024-05-04T12:45:00'), total: 200}),\n       (o5:Order {id: 'ORD-005', orderDate: datetime('2024-05-05T15:00:00'), total: 800, status: 'shipped'}),\n\n       (i1:Item {name: 'Phone', price: 500}),\n       (i2:Item {name: 'Laptop', price: 1000}),\n       (i3:Item {name: 'Headphones', price: 250}),\n       (i4:Item {name: 'Charger', price: 50}),\n       (i5:Item {name: 'Keyboard', price: 200}),\n\n       (o1)-[:CONTAINS]->(i1),\n       (o1)-[:CONTAINS]->(i4),\n       (o2)-[:CONTAINS]->(i2),\n       (o3)-[:CONTAINS]->(i1),\n       (o3)-[:CONTAINS]->(i4),\n       (o4)-[:CONTAINS]->(i5),\n       (o5)-[:CONTAINS]->(i1),\n       (o5)-[:CONTAINS]->(i3),\n       (o5)-[:CONTAINS]->(i4)",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#setup_example_graph"
+    },
+    {
+      "id": "clauses/order-by#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total AS total\n  ORDER BY total",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_total"
+    },
+    {
+      "id": "clauses/order-by#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total AS total,\n       o.orderDate AS orderDate\n  ORDER BY total,\n           orderDate",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_total_then_date"
+    },
+    {
+      "id": "clauses/order-by#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       elementId(o) AS elementId\n  ORDER BY elementId",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_element_id"
+    },
+    {
+      "id": "clauses/order-by#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total * 0.9 AS discountedTotal\n  ORDER BY discountedTotal",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_discounted_total"
+    },
+    {
+      "id": "clauses/order-by#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n      COUNT { (o)-[:CONTAINS]->(:Item) } AS itemCount\n  ORDER BY itemCount",
+      "status": "modified",
+      "transcription": "clauses/order-by#by_counted_items",
+      "expected": "MATCH (o:Order) RETURN o.id AS order, COUNT { MATCH (o)-[:CONTAINS]->(:Item) } AS itemCount ORDER BY itemCount",
+      "reason": "The COUNT subquery body renders with its MATCH clause."
+    },
+    {
+      "id": "clauses/order-by#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order\n  ORDER BY COUNT { (o)-[:CONTAINS]->(:Item) }",
+      "status": "modified",
+      "transcription": "clauses/order-by#by_count_subquery",
+      "expected": "MATCH (o:Order) RETURN o.id AS order ORDER BY COUNT { MATCH (o)-[:CONTAINS]->(:Item) }",
+      "reason": "The COUNT subquery body renders with its MATCH clause."
+    },
+    {
+      "id": "clauses/order-by#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total AS total\n  ORDER BY total ASC",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_total_ascending"
+    },
+    {
+      "id": "clauses/order-by#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total AS total\n  ORDER BY total DESC",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_total_descending"
+    },
+    {
+      "id": "clauses/order-by#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.total AS total,\n       o.orderDate AS orderDate\n  ORDER BY total DESC,\n           orderDate ASC",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_two_directions"
+    },
+    {
+      "id": "clauses/order-by#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nORDER BY o.orderDate DESC\nLIMIT 1\nMATCH (o)-[:CONTAINS]->(i:Item)\nRETURN o.id AS order,\n       o.total,\n       collect(i.name) AS items",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "ORDER BY, SKIP and LIMIT attach to a WITH or RETURN projection, not to MATCH"
+    },
+    {
+      "id": "clauses/order-by#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)\nRETURN o.id AS order,\n       o.status AS status\n  ORDER BY status DESC",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#by_status_descending"
+    },
+    {
+      "id": "clauses/order-by#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)-[:CONTAINS]->(i:Item)\nWITH o, i\n  ORDER BY i.price DESC\nRETURN o.id AS order,\n       collect(i.name || \" ($\" || toString(i.price) || \")\") AS orderedListOfItems",
+      "status": "modified",
+      "transcription": "clauses/order-by#items_in_price_order",
+      "expected": "MATCH (o:Order)-[:CONTAINS]->(i:Item) WITH o, i ORDER BY i.price DESC RETURN o.id AS order, collect(i.name || ' ($' || toString(i.price) || ')') AS orderedListOfItems",
+      "reason": "String literals render single-quoted."
+    },
+    {
+      "id": "clauses/order-by#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (o:Order)-[:CONTAINS]->(i:Item)\nWITH o.id AS order,\n     i.name AS item\n  ORDER BY o.orderDate\nRETURN order, item",
+      "status": "unmodified",
+      "transcription": "clauses/order-by#order_by_date_after_projection"
+    },
+    {
+      "id": "clauses/order-by#15",
+      "block": 15,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (o:Order)-[:CONTAINS]->(i:Item)\nWITH collect(o.id) AS orders,\n     i.name AS items\n  ORDER BY o.orderDate\nRETURN orders, items",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "ORDER BY reads a name the projection does not export"
+    },
+    {
+      "id": "clauses/order-by#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (i:Item)\nORDER BY i.price\nRETURN collect(i.name || \" ($\" || toString(i.price) || \")\") AS orderedPriceList",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "ORDER BY attaches to a WITH or RETURN projection, not to MATCH"
+    },
+    {
+      "id": "clauses/order-by#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (i:Item)\nORDER BY i.price DESC\nSKIP 1\nLIMIT 1\nRETURN i.name AS secondMostExpensiveItem,\n       i.price AS price",
+      "status": "not-yet",
+      "gap": "standalone sort and pagination clauses",
+      "reason": "ORDER BY, SKIP and LIMIT attach to a WITH or RETURN projection, not to MATCH"
+    }
+  ]
+}

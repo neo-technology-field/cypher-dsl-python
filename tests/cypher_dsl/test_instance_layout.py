@@ -41,11 +41,12 @@ def _checkable(cls: type) -> bool:
     Return whether an instance of the class takes part in the layout check.
 
     Exceptions and enums are outside this layout policy: exceptions always carry a
-    dictionary, and enum members are class attributes. Abstract classes are covered
-    through their concrete subclasses, which inherit any dictionary a base fails to
-    prevent.
+    dictionary, and enum members are class attributes. Metaclasses are outside it too:
+    their instances are classes, whose dictionary is the class namespace, and
+    ``object.__new__`` is not an allocator for them. Abstract classes are covered through
+    their concrete subclasses, which inherit any dictionary a base fails to prevent.
     """
-    if inspect.isabstract(cls):
+    if inspect.isabstract(cls) or issubclass(cls, type):
         return False
     return not issubclass(cls, (BaseException, Enum))
 
@@ -106,3 +107,19 @@ def test_package_classes_include_root_definitions(monkeypatch: pytest.MonkeyPatc
     RootOnly.__module__ = cypher_dsl.__name__
     monkeypatch.setattr(cypher_dsl, "_LayoutRootOnly", RootOnly, raising=False)
     assert RootOnly in _package_classes()
+
+
+def test_metaclasses_are_excluded_but_ordinary_model_classes_are_not() -> None:
+    """A metaclass instance is a class, not a pattern instance; model classes still count."""
+    from cypher_dsl.model import NodeType, RelationshipType
+
+    class Ordinary:
+        __slots__ = ()
+
+    class ModelMeta(type):
+        __slots__ = ()
+
+    assert not _checkable(ModelMeta)
+    assert _checkable(Ordinary)
+    assert _checkable(NodeType)
+    assert _checkable(RelationshipType)

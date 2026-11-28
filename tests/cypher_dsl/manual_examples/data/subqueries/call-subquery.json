@@ -1,0 +1,258 @@
+{
+  "page": "subqueries/call-subquery.adoc",
+  "entries": [
+    {
+      "id": "subqueries/call-subquery#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE (teamA:Team {name: 'Team A'}),\n       (teamB:Team {name: 'Team B'}),\n       (teamC:Team {name: 'Team C'}),\n       (playerA:Player {name: 'Player A', age: 21}),\n       (playerB:Player {name: 'Player B', age: 23}),\n       (playerC:Player {name: 'Player C', age: 19}),\n       (playerD:Player {name: 'Player D', age: 30}),\n       (playerE:Player {name: 'Player E', age: 25}),\n       (playerF:Player {name: 'Player F', age: 35}),\n       (playerA)-[:PLAYS_FOR]->(teamA),\n       (playerB)-[:PLAYS_FOR]->(teamA),\n       (playerD)-[:PLAYS_FOR]->(teamB),\n       (playerE)-[:PLAYS_FOR]->(teamC),\n       (playerF)-[:PLAYS_FOR]->(teamC),\n       (teamA)-[:OWES {dollars: 1500}]->(teamB),\n       (teamA)-[:OWES {dollars: 3000}]->(teamB),\n       (teamB)-[:OWES {dollars: 1700}]->(teamC),\n       (teamC)-[:OWES {dollars: 5000}]->(teamB)",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#setup_example_graph"
+    },
+    {
+      "id": "subqueries/call-subquery#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [0, 1, 2] AS x\nCALL () {\n  RETURN 'hello' AS innerReturn\n}\nRETURN innerReturn",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_returns_constant"
+    },
+    {
+      "id": "subqueries/call-subquery#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [1, 2, 3] AS x\nCALL () {\n    MATCH (p:Player {name: 'Player A'})\n    SET p.age = p.age + 1\n    RETURN p.age AS newAge\n}\nMATCH (p:Player {name: 'Player A'})\nRETURN x AS iteration, newAge, p.age AS totalAge",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_increments_player_age"
+    },
+    {
+      "id": "subqueries/call-subquery#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL (t) {\n  MATCH (p:Player)-[:PLAYS_FOR]->(t)\n  RETURN collect(p) as players\n}\nRETURN t AS team, players",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_collects_players_per_team",
+      "expected": "MATCH (t:Team) CALL (t) { MATCH (p:Player)-[:PLAYS_FOR]->(t) RETURN collect(p) AS players } RETURN t AS team, players",
+      "reason": "the projection keyword renders in upper case"
+    },
+    {
+      "id": "subqueries/call-subquery#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MATCH (p:Player), (t:Team)\nCALL (p) {\n  WITH rand() AS random\n  SET p.rating = random\n  RETURN p.name AS playerName, p.rating AS rating\n}\nRETURN playerName, rating, t AS team\nORDER BY rating\nLIMIT 1",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_rates_players_per_row"
+    },
+    {
+      "id": "subqueries/call-subquery#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "MATCH (p:Player), (t:Team)\nCALL (*) {\n  SET p.lastUpdated = timestamp()\n  SET t.lastUpdated = timestamp()\n}\nRETURN p.name AS playerName,\n       p.lastUpdated AS playerUpdated,\n       t.name AS teamName,\n       t.lastUpdated AS teamUpdated\nLIMIT 1",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_updates_all_timestamps"
+    },
+    {
+      "id": "subqueries/call-subquery#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL () {\n  MATCH (p:Player)\n  RETURN count(p) AS totalPlayers\n}\nRETURN count(t) AS totalTeams, totalPlayers",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_counts_players"
+    },
+    {
+      "id": "subqueries/call-subquery#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL {\n  MATCH (p:Player)\n  RETURN count(p) AS totalPlayers\n}\nRETURN count(t) AS totalTeams, totalPlayers",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_without_scope_clause",
+      "expected": "MATCH (t:Team) CALL () { MATCH (p:Player) RETURN count(p) AS totalPlayers } RETURN count(t) AS totalTeams, totalPlayers",
+      "reason": "the variable scope clause always renders, so an omitted scope clause is written as CALL ()"
+    },
+    {
+      "id": "subqueries/call-subquery#9",
+      "block": 9,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (t:Team)\nCALL (t AS teams) {\n  MATCH (p:Player)-[:PLAYS_FOR]->(teams)\n  RETURN collect(p) as players\n}\nRETURN t AS teams, players",
+      "status": "not-yet",
+      "reason": "the variable scope clause takes plain names, so an aliased import such as (t AS teams) has no builder",
+      "gap": "import aliasing"
+    },
+    {
+      "id": "subqueries/call-subquery#10",
+      "block": 10,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (t:Team)\nCALL (t) {\n  WITH 'New team' AS t\n  MATCH (p:Player)-[:PLAYS_FOR]->(t)\n  RETURN collect(p) as players\n}\nRETURN t AS team, players",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_rebinds_import",
+      "expected": "MATCH (t:Team) CALL (t) { WITH 'New team' AS t MATCH (p:Player)-[:PLAYS_FOR]->(t) RETURN collect(p) AS players } RETURN t AS team, players",
+      "reason": "the projection keyword renders in upper case",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page marks this Not allowed: a scope-clause variable cannot be re-declared in the subquery"
+      }
+    },
+    {
+      "id": "subqueries/call-subquery#11",
+      "block": 11,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "MATCH (t:Team)\nCALL () {\n  RETURN 1 AS t\n}\nRETURN t",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_redeclares_outer_name",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page marks this Not allowed: the subquery cannot return a name that already exists in the outer scope"
+      }
+    },
+    {
+      "id": "subqueries/call-subquery#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL { \n  WITH t\n  MATCH (p:Player)-[:PLAYS_FOR]->(t)\n  RETURN collect(p) as players\n}\nRETURN t AS teams, players",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_implicit_import",
+      "expected": "MATCH (t:Team) CALL (t) { WITH t MATCH (p:Player)-[:PLAYS_FOR]->(t) RETURN collect(p) AS players } RETURN t AS teams, players",
+      "reason": "the variable scope clause always renders and the projection keyword renders in upper case"
+    },
+    {
+      "id": "subqueries/call-subquery#13",
+      "block": 13,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "UNWIND [[1,2],[1,2,3,4],[1,2,3,4,5]] AS l\nCALL {\n  WITH l\n  WHERE size(l) > 2\n  RETURN l AS largeLists\n}\nRETURN largeLists",
+      "status": "never",
+      "gap": "deliberate error examples",
+      "reason": "the page states that a WHERE after an importing WITH throws 42I28; the builders always emit the variable scope clause and do not model the invalid form"
+    },
+    {
+      "id": "subqueries/call-subquery#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "UNWIND [[1,2],[1,2,3,4],[1,2,3,4,5]] AS l\nCALL {\n  WITH l\n\tWITH l\n\tWHERE size(l) > 2\n  RETURN l AS largeLists\n}\nRETURN largeLists",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_repeats_the_import",
+      "expected": "UNWIND [[1, 2], [1, 2, 3, 4], [1, 2, 3, 4, 5]] AS l CALL (l) { WITH l WITH l WHERE size(l) > 2 RETURN l AS largeLists } RETURN largeLists",
+      "reason": "list items render with a space after each comma and the variable scope clause always renders"
+    },
+    {
+      "id": "subqueries/call-subquery#15",
+      "block": 15,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WITH \"Team A\" AS teamName\nCALL {\n  WITH teamName\n  MATCH (p:Player)-[:PLAYS_FOR]->(t {name: teamName})\n  RETURN p.name AS associatedName, \"Player\" AS relationshipType\n  UNION\n  MATCH (t {name: teamName})-[:OWES]->(other:Team)\n  RETURN other.name AS associatedName, \"Owed Team\" AS relationshipType\n}\nRETURN teamName, associatedName, relationshipType ",
+      "status": "not-yet",
+      "reason": "a union body imports once through the variable scope clause, so a call whose branches import differently has no builder",
+      "gap": "per-branch imports"
+    },
+    {
+      "id": "subqueries/call-subquery#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "WITH \"Team A\" AS teamName\nCALL {\n  WITH teamName // Import teamName here\n  MATCH (p:Player)-[:PLAYS_FOR]->(t {name: teamName})\n  RETURN p.name AS associatedName, \"Player\" AS relationshipType\n  UNION\n  WITH teamName // Import teamName here as well\n  MATCH (t {name: teamName})-[:OWES]->(other:Team)\n  RETURN other.name AS associatedName, \"Owed Team\" AS relationshipType\n}\nRETURN teamName, associatedName, relationshipType ",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_imports_in_both_union_branches",
+      "expected": "WITH 'Team A' AS teamName CALL (teamName) { WITH teamName MATCH (p:Player)-[:PLAYS_FOR]->(t {`name`: teamName}) RETURN p.`name` AS associatedName, 'Player' AS relationshipType UNION WITH teamName MATCH (t {`name`: teamName})-[:OWES]->(other:Team) RETURN other.`name` AS associatedName, 'Owed Team' AS relationshipType } RETURN teamName, associatedName, relationshipType",
+      "reason": "the variable scope clause always renders and a string literal renders single-quoted"
+    },
+    {
+      "id": "subqueries/call-subquery#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Player)\nCALL (p) {\n    MATCH (p)-[:PLAYS_FOR]->(team:Team)\n    RETURN team\n}\nRETURN p.name AS playerName, team.name AS team",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_returns_team_per_player"
+    },
+    {
+      "id": "subqueries/call-subquery#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Player)\nOPTIONAL CALL (p) {\n    MATCH (p)-[:PLAYS_FOR]->(team:Team)\n    RETURN team\n}\nRETURN p.name AS playerName, team.name AS team",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#optional_subquery_returns_team_per_player"
+    },
+    {
+      "id": "subqueries/call-subquery#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nOPTIONAL MATCH (p:Player)-[:PLAYS_FOR]->(t)\nCALL (*) {\n  WHEN p.age > 25 THEN {\n    SET p.ageGroup = \"Senior\"\n    RETURN p.name AS player, p.ageGroup AS ageGroup\n  } \n  ELSE {\n     SET p.ageGroup = \"Junior\"\n     RETURN p.name AS player, p.ageGroup AS ageGroup\n  }\n}\nRETURN player, ageGroup",
+      "status": "never",
+      "reason": "conditional CALL bodies with WHEN ... THEN are not planned; the support page covers the case with a filtered CALL subquery instead",
+      "gap": "conditional queries"
+    },
+    {
+      "id": "subqueries/call-subquery#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (player:Player)\nWITH player \nORDER BY player.age ASC LIMIT 1\n  SET player:ListHead\nWITH *\nMATCH (nextPlayer: Player&!ListHead)\nWITH nextPlayer\nORDER BY nextPlayer.age\nCALL (nextPlayer) {\n  MATCH (current:ListHead)\n    REMOVE current:ListHead\n    SET nextPlayer:ListHead\n    CREATE(current)-[:IS_YOUNGER_THAN]->(nextPlayer)\n  RETURN current AS from, nextPlayer AS to\n}\nRETURN\n  from.name AS name,\n  from.age AS age,\n  to.name AS closestOlderName,\n  to.age AS closestOlderAge",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_marks_older_player",
+      "expected": "MATCH (player:Player) WITH player ORDER BY player.age ASC LIMIT 1 SET player:ListHead WITH * MATCH (nextPlayer:Player&!ListHead) WITH nextPlayer ORDER BY nextPlayer.age ASC CALL (nextPlayer) { MATCH (`current`:ListHead) REMOVE `current`:ListHead SET nextPlayer:ListHead CREATE (`current`)-[:IS_YOUNGER_THAN]->(nextPlayer) RETURN `current` AS `from`, nextPlayer AS `to` } RETURN `from`.`name` AS `name`, `from`.age AS age, `to`.`name` AS closestOlderName, `to`.age AS closestOlderAge",
+      "reason": "an ORDER BY item states ASC, and the manual's extra space inside CREATE and before a label is not rendered"
+    },
+    {
+      "id": "subqueries/call-subquery#21",
+      "block": 21,
+      "statement": 1,
+      "role": null,
+      "original": "CALL () {\n  MATCH (p:Player)\n  RETURN p\n  ORDER BY p.age ASC\n  LIMIT 1\nUNION\n  MATCH (p:Player)\n  RETURN p\n  ORDER BY p.age DESC\n  LIMIT 1\n}\nRETURN p.name AS playerName, p.age AS age",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_unions_two_extremes"
+    },
+    {
+      "id": "subqueries/call-subquery#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL (t) {\n  OPTIONAL MATCH (t)-[o:OWES]->(other:Team)\n  RETURN o.dollars * -1 AS moneyOwed\n  UNION ALL\n  OPTIONAL MATCH (other)-[o:OWES]->(t)\n  RETURN o.dollars AS moneyOwed\n}\nRETURN t.name AS team, sum(moneyOwed) AS amountOwed\nORDER BY amountOwed DESC",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_nets_debts_between_teams"
+    },
+    {
+      "id": "subqueries/call-subquery#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Player)\nCALL (p) {\n  MATCH (p)-[:PLAYS_FOR]->(team:Team)\n  RETURN team.name AS team\n}\nRETURN p.name AS playerName, team",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_returns_team_name_per_player"
+    },
+    {
+      "id": "subqueries/call-subquery#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (t:Team)\nCALL (t) {\n  MATCH (t)-[o:OWES]->(t2:Team)\n  RETURN sum(o.dollars) AS owedAmount, t2.name AS owedTeam\n}\nRETURN t.name AS owingTeam, owedAmount, owedTeam",
+      "status": "unmodified",
+      "transcription": "subqueries/call-subquery#subquery_sums_debts_per_team"
+    },
+    {
+      "id": "subqueries/call-subquery#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Player)\nCALL (p) {\n  UNWIND range (1, 3) AS i\n  CREATE (:Person {name: p.name})\n}\nRETURN count(*)",
+      "status": "modified",
+      "transcription": "subqueries/call-subquery#subquery_creates_people",
+      "expected": "MATCH (p:Player) CALL (p) { UNWIND range(1, 3) AS i CREATE (:Person {`name`: p.`name`}) } RETURN count(*)",
+      "reason": "a function call renders without a space before its argument list"
+    }
+  ]
+}

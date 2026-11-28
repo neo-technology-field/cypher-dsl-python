@@ -1,0 +1,265 @@
+{
+  "page": "indexes/performance-indexes/create-indexes.adoc",
+  "entries": [
+    {
+      "id": "indexes/performance-indexes/create-indexes#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX node_range_index_name FOR (n:Person) ON (n.surname)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX rel_range_index_name FOR ()-[r:KNOWS]-() ON (r.since)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX composite_range_node_index_name FOR (n:Person) ON (n.age, n.country)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX composite_range_rel_index_name FOR ()-[r:PURCHASED]-() ON (r.date, r.amount)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX $name FOR (n:Person) ON (n.firstname)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX node_range_index_name IF NOT EXISTS\nFOR (n:Person) ON (n.surname)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE TEXT INDEX node_text_index_nickname FOR (n:Person) ON (n.nickname)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE TEXT INDEX rel_text_index_name FOR ()-[r:KNOWS]-() ON (r.interest)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE TEXT INDEX $name FOR (n:Person) ON (n.favoriteColor)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE TEXT INDEX node_index_name IF NOT EXISTS FOR (n:Person) ON (n.nickname)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE POINT INDEX node_point_index_name FOR (n:Person) ON (n.sublocation)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE POINT INDEX rel_point_index_name FOR ()-[r:STREET]-() ON (r.intersection)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE POINT INDEX $name FOR ()-[r:STREET]-() ON (r.coordinate)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE POINT INDEX node_point_index IF NOT EXISTS\nFOR (n:Person) ON (n.sublocation)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE POINT INDEX point_index_with_config\nFOR (n:Label) ON (n.prop2)\nOPTIONS {\n  indexConfig: {\n    `spatial.cartesian.min`: [-100.0, -100.0],\n    `spatial.cartesian.max`: [100.0, 100.0]\n  }\n}",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#16",
+      "block": 16,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE LOOKUP INDEX node_label_lookup_index FOR (n) ON EACH labels(n)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#17",
+      "block": 17,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "CREATE LOOKUP INDEX rel_type_lookup_index FOR ()-[r]-() ON EACH type(r)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE LOOKUP INDEX node_label_lookup IF NOT EXISTS FOR (n) ON EACH labels(n)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#19",
+      "block": 19,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE INDEX example_index FOR (n:Book) ON (n.title)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#20",
+      "block": 20,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE INDEX bookTitleIndex FOR (book:Book) ON (book.title)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#21",
+      "block": 21,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE TEXT INDEX indexOnBooks FOR (b:Label1) ON (b.prop1)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#22",
+      "block": 22,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE INDEX indexOnBooks FOR (book:Book) ON (book.numberOfPages)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#23",
+      "block": 23,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT uniqueBookIsbn FOR (book:Book) REQUIRE (book.isbn) IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#24",
+      "block": 24,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE INDEX bookIsbnIndex FOR (book:Book) ON (book.isbn)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#25",
+      "block": 25,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE CONSTRAINT bookRecommendations FOR (book:Book) REQUIRE (book.recommend) IS NOT NULL",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    },
+    {
+      "id": "indexes/performance-indexes/create-indexes#26",
+      "block": 26,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "CREATE INDEX bookRecommendations FOR (book:Book) ON (book.recommendations)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "index and constraint management is not query construction"
+    }
+  ]
+}

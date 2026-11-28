@@ -1,0 +1,422 @@
+{
+  "page": "clauses/load-csv.adoc",
+  "entries": [
+    {
+      "id": "clauses/load-csv#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'https://data.neo4j.com/bands/artists.csv' // <1>\nAS row  // <2>\nMERGE (:Artist {name: row[1], year: toInteger(row[2])})  // <3>",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'https://data.neo4j.com/bands/artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#4",
+      "block": 4,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "LOAD CSV FROM 'ftp://<username>:<password>@<domain>/bands/artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#5",
+      "block": 5,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "LOAD CSV FROM 'azb://azb-account/azb-container/artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "LOAD CSV FROM 'gs://gs-bucket/artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#7",
+      "block": 7,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "LOAD CSV FROM 's3://aws-bucket/artists.csv' AS row\nMERGE (a:Artist {name: row[1], year: toInteger(row[2])})\nRETURN a.name, a.year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///bands-with-headers.csv' AS line\nMERGE (n:$(line.Label) {name: line.Name})\nRETURN n AS bandNodes",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#9",
+      "block": 9,
+      "statement": 1,
+      "role": "test-skip",
+      "original": "LOAD CSV FROM 'file:///artists.zip' AS row\nMERGE (:Artist {name: row[1], year: toInteger(row[2])})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#10.1",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "// Create `Book` nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMERGE (b:Book {id: row.id, title: row.title})\nMERGE (a:Author {name: row.author});",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#10.2",
+      "block": 10,
+      "statement": 2,
+      "role": null,
+      "original": "\n\n// Create `WROTE` relationships\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMATCH (a:Author{name: row.author})\nMATCH (b:Book{id: row.id})\nMERGE (a)-[:WROTE]->(b);",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#11.1",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "// Create person nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS row\nMERGE (p:Person {name: row.name, tmdbId: row.person_tmdbId});",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#11.2",
+      "block": 11,
+      "statement": 2,
+      "role": null,
+      "original": "\n\n// Create movie nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nMERGE (m:Movie {movieId: row.movieId, title: row.title});",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#11.3",
+      "block": 11,
+      "statement": 3,
+      "role": null,
+      "original": "\n\n// Create relationships\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/acted_in.csv' AS row\nMATCH (p:Person {tmdbId: row.person_tmdbId})\nMATCH (m:Movie {movieId: row.movieId})\nMERGE (p)-[r:ACTED_IN {role: row.role}]->(m);",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)-[:ACTED_IN]->()\nWITH DISTINCT p\nSET p:Actor",
+      "status": "unmodified",
+      "transcription": "clauses/load-csv#add_actor_label"
+    },
+    {
+      "id": "clauses/load-csv#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS row\nMERGE (p:Person {tmdbId: toInteger(row.person_tmdbId)})\nSET p.name = row.name, p.born = date(row.born)\nRETURN\n  p.name AS name,\n  p.tmdbId AS tmdbId,\n  p.born AS born\nLIMIT 5",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nFILTER row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#15",
+      "block": 15,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nFILTER row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id, hqLocation: coalesce(row.Location, \"Unknown\")})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#16",
+      "block": 16,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///companies.csv' AS row\nFILTER row.Id IS NOT NULL\nMERGE (c:Company {id: row.Id})\nSET c.email = nullIf(trim(row.Email), \"\")",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#17",
+      "block": 17,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nMERGE (m:Movie {id: toInteger(row.movieId)})\nSET \n    m.title = row.title,\n    m.imdbId = toInteger(row.movie_imdbId),\n    m.languages = split(row.languages, '|'), \n    m.genres = split(row.genres, '|')\nRETURN\n  m.title AS title,\n  m.imdbId AS imdbId,\n  m.languages AS languages,\n  m.genres AS genres\nLIMIT 5",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#18",
+      "block": 18,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE CONSTRAINT Person_tmdbId IF NOT EXISTS\nFOR (p:Person) REQUIRE p.tmdbId IS UNIQUE",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/load-csv#19",
+      "block": 19,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS row\nCALL (row) {\n  MERGE (p:Person {tmdbId: row.person_tmdbId})\n  SET p.name = row.name, p.born = row.born\n} IN TRANSACTIONS OF 200 ROWS",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#20",
+      "block": 20,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///artists.csv' AS row\nRETURN linenumber() AS number, row",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#21",
+      "block": 21,
+      "statement": 1,
+      "role": "test-result-skip",
+      "original": "LOAD CSV FROM 'file:///artists.csv' AS row\nRETURN DISTINCT file() AS path",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#22",
+      "block": 22,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///artists-with-headers.csv' AS row\nMERGE (a:Artist {name: row.Name, year: toInteger(row.Year)})\nRETURN\n  a.name AS name,\n  a.year AS year",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#23",
+      "block": 23,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///artists-fieldterminator.csv' AS row FIELDTERMINATOR ';'\nMERGE (:Artist {name: row[1], year: toInteger(row[2])})",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#24",
+      "block": 24,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV FROM 'file:///artists-with-escaped-quotes.csv' AS row\nMERGE (a:Artist {id: toInteger(row[0]), name: row[1], year: toInteger(row[2])})\nRETURN\n  a.id AS id,\n  a.name AS name,\n  a.year AS year,\n  size(a.name) AS size",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#25",
+      "block": 25,
+      "statement": 1,
+      "role": null,
+      "original": "// Assert correct line count\nLOAD CSV FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS line\nRETURN count(*);",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#26",
+      "block": 26,
+      "statement": 1,
+      "role": null,
+      "original": "// Check first 5 line-sample with header-mapping\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS line\nRETURN line.person_tmdbId, line.name\nLIMIT 5;",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#27.1",
+      "block": 27,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX movie_imdbId IF NOT EXISTS\nFOR (m:Movie) ON (m.movie_imdbId);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE INDEX is schema management"
+    },
+    {
+      "id": "clauses/load-csv#27.2",
+      "block": 27,
+      "statement": 2,
+      "role": null,
+      "original": "\n\nCREATE INDEX movie_title IF NOT EXISTS\nFOR (m:Movie) ON (m.title);",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE INDEX is schema management"
+    },
+    {
+      "id": "clauses/load-csv#28",
+      "block": 28,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMERGE (b:Book {id: row.id})\nSET b.title = row.title\nMERGE (a:Author {name: row.author})\nMERGE (a)-[:WROTE]->(b)",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#29.1",
+      "block": 29,
+      "statement": 1,
+      "role": null,
+      "original": "// Create `Book` nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMERGE (b:Book {id: row.id})\nSET b.title = row.title;",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#29.2",
+      "block": 29,
+      "statement": 2,
+      "role": null,
+      "original": "\n\n// Create `Author` nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMERGE (a:Author {name: row.author});",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#29.3",
+      "block": 29,
+      "statement": 3,
+      "role": null,
+      "original": "\n\n// Create `WROTE` relationships\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/books.csv' AS row\nMATCH (a:Author{name: row.author})\nMATCH (b:Book{id: row.id})\nMERGE (a)-[:WROTE]->(b);",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#30.1",
+      "block": 30,
+      "statement": 1,
+      "role": null,
+      "original": "// Clear data\nMATCH (n) DETACH DELETE n;",
+      "status": "unmodified",
+      "transcription": "clauses/load-csv#clear_data"
+    },
+    {
+      "id": "clauses/load-csv#30.2",
+      "block": 30,
+      "statement": 2,
+      "role": null,
+      "original": "\n\n// Create constraints\nCREATE CONSTRAINT Person_tmdbId IF NOT EXISTS\nFOR (p:Person) REQUIRE p.tmdbId IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/load-csv#30.3",
+      "block": 30,
+      "statement": 3,
+      "role": null,
+      "original": "\n\nCREATE CONSTRAINT Movie_movieId IF NOT EXISTS\nFOR (m:Movie) REQUIRE m.movieId IS UNIQUE;",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE CONSTRAINT is schema management"
+    },
+    {
+      "id": "clauses/load-csv#30.4",
+      "block": 30,
+      "statement": 4,
+      "role": null,
+      "original": "\n\n// Create person nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/persons.csv' AS row\nMERGE (p:Person {tmdbId: toInteger(row.person_tmdbId)})\nSET p.name = row.name, p.born = date(row.born);",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#30.5",
+      "block": 30,
+      "statement": 5,
+      "role": null,
+      "original": "\n\n// Create movie nodes\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/movies.csv' AS row\nMERGE (m:Movie {id: toInteger(row.movieId)})\nSET \n    m.title = row.title, \n    m.imdbId = toInteger(row.movie_imdbId),\n    m.languages = split(row.languages, '|'), \n    m.genres = split(row.genres, '|');",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#30.6",
+      "block": 30,
+      "statement": 6,
+      "role": null,
+      "original": "\n\n// Create relationships\nLOAD CSV WITH HEADERS FROM 'https://data.neo4j.com/importing-cypher/acted_in.csv' AS row\nMATCH (p:Person {tmdbId: toInteger(row.person_tmdbId)})\nMATCH (m:Movie {id: toInteger(row.movieId)})\nMERGE (p)-[r:ACTED_IN]->(m)\nSET r.role = row.role;",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "clauses/load-csv#30.7",
+      "block": 30,
+      "statement": 7,
+      "role": null,
+      "original": "\n\n// Set additional node label\nMATCH (p:Person)-[:ACTED_IN]->()\nWITH DISTINCT p\nSET p:Actor;",
+      "status": "unmodified",
+      "transcription": "clauses/load-csv#add_actor_label_again"
+    }
+  ]
+}

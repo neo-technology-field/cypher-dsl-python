@@ -1,0 +1,16 @@
+{
+  "page": "values-and-types/ordering-equality-comparison.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/ordering-equality-comparison#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "WITH [42, \"hello\", null, true, {name: \"Alice\"}, [1, 2, 3], date(\"2024-02-10\")] AS v\nUNWIND v AS values\nRETURN values\nORDER BY values",
+      "status": "modified",
+      "expected": "WITH [42, 'hello', null, true, {name: 'Alice'}, [1, 2, 3], date('2024-02-10')] AS v\nUNWIND v AS values\nRETURN values\nORDER BY values",
+      "reason": "the library renders string literals in single quotes",
+      "transcription": "values-and-types/ordering-equality-comparison#ordering_a_list_of_mixed_values"
+    }
+  ]
+}

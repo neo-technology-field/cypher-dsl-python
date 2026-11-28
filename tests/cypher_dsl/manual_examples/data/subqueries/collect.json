@@ -1,0 +1,150 @@
+{
+  "page": "subqueries/collect.adoc",
+  "entries": [
+    {
+      "id": "subqueries/collect#1",
+      "block": 1,
+      "statement": 1,
+      "role": "test-setup",
+      "original": "CREATE\n(andy:Swedish:Person {name: 'Andy', age: 36}),\n(timothy:Person {name: 'Timothy', nickname: 'Tim', age: 25}),\n(peter:Person {name: 'Peter', nickname: 'Pete', age: 35}),\n(andy)-[:HAS_DOG {since: 2016}]->(:Dog {name:'Andy'}),\n(timothy)-[:HAS_CAT {since: 2019}]->(:Cat {name:'Mittens'}),\n(fido:Dog {name:'Fido'})<-[:HAS_DOG {since: 2010}]-(peter)-[:HAS_DOG {since: 2018}]->(:Dog {name:'Ozzy'}),\n(fido)-[:HAS_TOY]->(:Toy{name:'Banana'})",
+      "status": "modified",
+      "transcription": "subqueries/collect#setup_example_graph",
+      "expected": "CREATE (andy:Swedish:Person {`name`: 'Andy', age: 36}), (timothy:Person {`name`: 'Timothy', nickname: 'Tim', age: 25}), (peter:Person {`name`: 'Peter', nickname: 'Pete', age: 35}), (andy)-[:HAS_DOG {since: 2016}]->(:Dog {`name`: 'Andy'}), (timothy)-[:HAS_CAT {since: 2019}]->(:Cat {`name`: 'Mittens'}), (fido:Dog {`name`: 'Fido'})<-[:HAS_DOG {since: 2010}]-(peter)-[:HAS_DOG {since: 2018}]->(:Dog {`name`: 'Ozzy'}), (fido)-[:HAS_TOY]->(:Toy {`name`: 'Banana'})",
+      "reason": "A property map in a pattern holds a space after each colon and before its brace."
+    },
+    {
+      "id": "subqueries/collect#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nWHERE 'Ozzy' IN COLLECT { MATCH (person)-[:HAS_DOG]->(dog:Dog) RETURN dog.name }\nRETURN person.name AS name",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#dogs_named_ozzy_owner"
+    },
+    {
+      "id": "subqueries/collect#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN person.name as name, COLLECT {\n  MATCH (person)-[r:HAS_DOG]->(dog:Dog)\n  WHERE r.since > 2017\n  RETURN dog.name\n} as youngDogs",
+      "status": "modified",
+      "transcription": "subqueries/collect#dogs_owned_since_2018",
+      "expected": "MATCH (person:Person) RETURN person.`name` AS `name`, COLLECT { MATCH (person)-[r:HAS_DOG]->(dog:Dog) WHERE r.since > 2017 RETURN dog.`name` } AS youngDogs",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "subqueries/collect#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (n:Person)\nRETURN n.name AS name, \n       COLLECT {\n         WHEN exists((n)-[:HAS_DOG]->(:Dog)) THEN {\n          RETURN 'Dog owner' AS petStatus\n         }\n         ELSE {\n          RETURN 'Cat owner' AS petStatus\n         }\n       } AS petStatus",
+      "status": "never",
+      "gap": "conditional queries",
+      "reason": "a WHEN branch in a COLLECT subquery is a form the builders do not emit"
+    },
+    {
+      "id": "subqueries/collect#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN\n    person.name AS name,\n    COLLECT {\n        MATCH (person)-[:HAS_DOG]->(dog:Dog)\n        RETURN dog.name AS petName\n        UNION\n        MATCH (person)-[:HAS_CAT]->(cat:Cat)\n        RETURN cat.name AS petName\n    } AS petNames",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#pet_names_per_person"
+    },
+    {
+      "id": "subqueries/collect#6",
+      "block": 6,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WITH 'Peter' as name\nMATCH (person:Person {name: name})\nRETURN COLLECT {\n    WITH 'Ozzy' AS name\n    MATCH (person)-[r:HAS_DOG]->(d:Dog {name: name})\n    RETURN d.name\n} as dogsOfTheYear",
+      "status": "modified",
+      "transcription": "subqueries/collect#dog_names_with_shadowed_name",
+      "expected": "WITH 'Peter' AS `name` MATCH (person:Person {`name`: `name`}) RETURN COLLECT { WITH 'Ozzy' AS `name` MATCH (person)-[r:HAS_DOG]->(d:Dog {`name`: `name`}) RETURN d.`name` } AS dogsOfTheYear",
+      "reason": "The alias keyword renders uppercased.",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page states that the outer variable name is shadowed and the query therefore throws (42N07)"
+      }
+    },
+    {
+      "id": "subqueries/collect#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN person.name AS name, COLLECT {\n    WITH 2018 AS yearOfTheDog\n    MATCH (person)-[r:HAS_DOG]->(d:Dog)\n    WHERE r.since = yearOfTheDog\n    RETURN d.name\n} as dogsOfTheYear",
+      "status": "modified",
+      "transcription": "subqueries/collect#dogs_acquired_in_2018",
+      "expected": "MATCH (person:Person) RETURN person.`name` AS `name`, COLLECT { WITH 2018 AS yearOfTheDog MATCH (person)-[r:HAS_DOG]->(d:Dog) WHERE r.since = yearOfTheDog RETURN d.`name` } AS dogsOfTheYear",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "subqueries/collect#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN person.name,\n       COLLECT {\n            MATCH (person)-[:HAS_DOG]->(d:Dog)\n            MATCH (d)-[:HAS_TOY]->(t:Toy)\n            RETURN t.name\n       } as toyNames",
+      "status": "modified",
+      "transcription": "subqueries/collect#toy_names_per_person",
+      "expected": "MATCH (person:Person) RETURN person.`name`, COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) MATCH (d)-[:HAS_TOY]->(t:Toy) RETURN t.`name` } AS toyNames",
+      "reason": "The alias keyword renders uppercased."
+    },
+    {
+      "id": "subqueries/collect#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person) WHERE person.name = \"Peter\"\nSET person.dogNames = COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) RETURN d.name }\nRETURN person.dogNames as dogNames",
+      "status": "modified",
+      "transcription": "subqueries/collect#store_dog_names",
+      "expected": "MATCH (person:Person) WHERE person.`name` = 'Peter' SET person.dogNames = COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) RETURN d.`name` } RETURN person.dogNames AS dogNames",
+      "reason": "A string literal renders single-quoted, and the alias keyword renders uppercased."
+    },
+    {
+      "id": "subqueries/collect#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN\n   CASE\n     WHEN COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) RETURN d.name } = []  THEN \"No Dogs \" + person.name\n     ELSE person.name\n   END AS result",
+      "status": "modified",
+      "transcription": "subqueries/collect#dogs_missing_case",
+      "expected": "MATCH (person:Person) RETURN CASE WHEN COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) RETURN d.`name` } = [] THEN 'No Dogs ' + person.`name` ELSE person.`name` END AS result",
+      "reason": "A string literal renders single-quoted."
+    },
+    {
+      "id": "subqueries/collect#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (person:Person)\nRETURN COLLECT { MATCH (person)-[:HAS_DOG]->(d:Dog) RETURN d.name } AS dogNames,\n       avg(person.age) AS averageAge\n ORDER BY dogNames",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#dog_names_and_average_age"
+    },
+    {
+      "id": "subqueries/collect#12",
+      "block": 12,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person)\nRETURN collect(p.nickname) AS names",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#collect_nicknames"
+    },
+    {
+      "id": "subqueries/collect#13",
+      "block": 13,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN COLLECT {\n        MATCH (p:Person)\n        RETURN p.nickname ORDER BY p.nickname\n      } AS names",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#ordered_nicknames"
+    },
+    {
+      "id": "subqueries/collect#14",
+      "block": 14,
+      "statement": 1,
+      "role": null,
+      "original": "RETURN COLLECT {\n        MATCH (p:Person)\n        WHERE p.nickname IS NOT NULL\n        RETURN p.nickname ORDER BY p.nickname\n      } AS names",
+      "status": "unmodified",
+      "transcription": "subqueries/collect#ordered_non_null_nicknames"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "page": "values-and-types/casting-data.adoc",
+  "entries": [
+    {
+      "id": "values-and-types/casting-data#1",
+      "block": 1,
+      "statement": 1,
+      "role": "noheader",
+      "original": "CREATE (keanu:Person {name:'Keanu Reeves', age: 58, active:true}),\n       (carrieAnne:Person  {name:'Carrie-Anne Moss', age: 55, active:true}),\n       (keanu)-[r:KNOWS {since:1999}]->(carrieAnne)",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#setup_people_graph"
+    },
+    {
+      "id": "values-and-types/casting-data#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name:'Keanu Reeves'})\nRETURN toFloat(keanu.age), toInteger(keanu.name)",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#to_float_and_to_integer"
+    },
+    {
+      "id": "values-and-types/casting-data#3",
+      "block": 3,
+      "statement": 1,
+      "role": "test-fail",
+      "original": "WITH date({\n  year: 2023, month: 5, day: 2\n}) AS d\nRETURN toFloat(d)",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#to_float_of_a_date",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "the page states that toFloat of a DATE value throws (22N27)"
+      }
+    },
+    {
+      "id": "values-and-types/casting-data#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "WITH date({\n  year: 2023, month: 5, day: 2\n}) AS d\nRETURN toFloatOrNull(d)",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#to_float_or_null_of_a_date"
+    },
+    {
+      "id": "values-and-types/casting-data#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name:'Keanu Reeves'})\nRETURN toStringList([keanu.name, keanu.age]) AS keanuList",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#to_string_list"
+    },
+    {
+      "id": "values-and-types/casting-data#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (keanu:Person {name:'Keanu Reeves'})-[r:KNOWS]-()\nSET keanu.age = toString(keanu.age),\n    keanu.active = toString(keanu.active),\n    r.since = toString(r.since)\nRETURN keanu.age, keanu.active, r.since",
+      "status": "unmodified",
+      "transcription": "values-and-types/casting-data#to_string_on_property_types"
+    }
+  ]
+}

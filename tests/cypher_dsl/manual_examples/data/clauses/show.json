@@ -1,0 +1,75 @@
+{
+  "page": "clauses/show.adoc",
+  "entries": [
+    {
+      "id": "clauses/show#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW INDEXES",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW INDEXES\nYIELD name, type, indexProvider",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW INDEXES\nYIELD *",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW INDEXES\nYIELD name, type, indexProvider AS provider, options, createStatement\nRETURN name, type, provider, options.indexConfig AS config, createStatement",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW SETTINGS YIELD name, value, description\nWHERE name STARTS WITH 'server'\nRETURN name, value, description",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW PROCEDURES\nYIELD name, signature\nRETURN name, signature, 'procedure' AS type\nUNION\nSHOW FUNCTIONS\nYIELD name, signature\nRETURN name, signature, 'function' AS type",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    },
+    {
+      "id": "clauses/show#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "SHOW FUNCTIONS\nYIELD name, signature\nWITH name, collect(signature) AS signatures\nFILTER size(signatures) > 1\nRETURN name, signatures",
+      "status": "never",
+      "gap": "administrative commands",
+      "reason": "SHOW is an administrative command"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "page": "appendix/tutorials/basic-query-tuning.adoc",
+  "entries": [
+    {
+      "id": "appendix/tutorials/basic-query-tuning#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///movies.csv' AS line\nMERGE (m:Movie {title: line.title})\nON CREATE SET\n  m.released = toInteger(line.released),\n  m.tagline = line.tagline",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///actors.csv' AS line\nMATCH (m:Movie {title: line.title})\nMERGE (p:Person {name: line.name})\nON CREATE SET p.born = toInteger(line.born)\nMERGE (p)-[:ACTED_IN {roles:split(line.roles, ';')}]->(m)",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "LOAD CSV WITH HEADERS FROM 'file:///directors.csv' AS line\nMATCH (m:Movie {title: line.title})\nMERGE (p:Person {name: line.name})\nON CREATE SET p.born = toInteger(line.born)\nMERGE (p)-[:DIRECTED]->(m)",
+      "status": "never",
+      "gap": "load-csv",
+      "reason": "LOAD CSV is a loading tool, not query construction"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#4",
+      "block": 4,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p {name: 'Tom Hanks'})\nRETURN p",
+      "status": "unmodified",
+      "transcription": "appendix/tutorials/basic-query-tuning#tom_hanks_by_name"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#5",
+      "block": 5,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p {name: 'Tom Hanks'})\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#6",
+      "block": 6,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Tom Hanks'})\nRETURN p",
+      "status": "unmodified",
+      "transcription": "appendix/tutorials/basic-query-tuning#tom_hanks_by_label"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#7",
+      "block": 7,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'Tom Hanks'})\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#8",
+      "block": 8,
+      "statement": 1,
+      "role": null,
+      "original": "CREATE INDEX FOR (p:Person)\nON (p.name)",
+      "status": "never",
+      "gap": "schema-management",
+      "reason": "CREATE INDEX is schema management"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#9",
+      "block": 9,
+      "statement": 1,
+      "role": null,
+      "original": "CALL db.awaitIndexes",
+      "status": "modified",
+      "transcription": "appendix/tutorials/basic-query-tuning#await_indexes",
+      "expected": "CALL db.awaitIndexes()",
+      "reason": "A procedure call with no arguments renders empty parentheses."
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#10",
+      "block": 10,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH (p:Person {name: 'Tom Hanks'})\nRETURN p",
+      "status": "unmodified",
+      "transcription": "appendix/tutorials/basic-query-tuning#tom_hanks_by_label_again"
+    },
+    {
+      "id": "appendix/tutorials/basic-query-tuning#11",
+      "block": 11,
+      "statement": 1,
+      "role": null,
+      "original": "PROFILE\nMATCH (p:Person {name: 'Tom Hanks'})\nRETURN p",
+      "status": "never",
+      "gap": "developer tooling",
+      "reason": "PROFILE reads an execution plan"
+    }
+  ]
+}

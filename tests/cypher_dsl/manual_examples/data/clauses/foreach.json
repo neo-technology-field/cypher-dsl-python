@@ -1,0 +1,35 @@
+{
+  "page": "clauses/foreach.adoc",
+  "entries": [
+    {
+      "id": "clauses/foreach#1",
+      "block": 1,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p=(start)-[*]->(finish)\nWHERE start.name = 'A' AND finish.name = 'D'\nFOREACH (n IN nodes(p) | SET n.marked = true)",
+      "status": "never",
+      "gap": "FOREACH",
+      "reason": "FOREACH is an updating loop the builders do not emit"
+    },
+    {
+      "id": "clauses/foreach#2",
+      "block": 2,
+      "statement": 1,
+      "role": null,
+      "original": "MATCH p=(start)-[*]->(finish)\nWHERE start.name = 'A' AND finish.name = 'D'\nFOREACH ( r IN relationships(p) | SET r.marked = true )",
+      "status": "never",
+      "gap": "FOREACH",
+      "reason": "FOREACH is an updating loop the builders do not emit"
+    },
+    {
+      "id": "clauses/foreach#3",
+      "block": 3,
+      "statement": 1,
+      "role": null,
+      "original": "WITH ['E', 'F', 'G'] AS names\nFOREACH ( value IN names | CREATE (:Person {name: value}) )",
+      "status": "never",
+      "gap": "FOREACH",
+      "reason": "FOREACH is an updating loop the builders do not emit"
+    }
+  ]
+}
