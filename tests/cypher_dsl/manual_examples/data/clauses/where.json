@@ -93,9 +93,8 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (a:Person {name: 'Andy'})\nRETURN [(a)-->(b WHERE b:Person) | b.name] AS friends",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "unmodified",
+      "transcription": "clauses/where#pattern_comprehension_with_inline_predicate"
     },
     {
       "id": "clauses/where#11",
@@ -112,9 +111,8 @@
       "statement": 1,
       "role": null,
       "original": "WITH 2000 AS minYear\nMATCH (a:Person {name: 'Andy'})\nRETURN [(a)-[r:KNOWS WHERE r.since < minYear]->(b:Person) | r.since] AS years",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "unmodified",
+      "transcription": "clauses/where#pattern_comprehension_with_relationship_predicate"
     },
     {
       "id": "clauses/where#13",

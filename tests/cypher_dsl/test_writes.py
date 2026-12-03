@@ -126,6 +126,27 @@ def test_merge_actions_render_as_owned_set_lists() -> None:
     )
 
 
+def test_merge_actions_render_ordered_property_and_label_updates() -> None:
+    person = node("Person", name="p")
+
+    statement = (
+        merge(person)
+        .on_create(assign(person["created_at"], param("now")), set_labels(person, "Employee"))
+        .on_match(set_labels(person, "Staff"), assign(person["seen"], 1))
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MERGE (p:Person) ON CREATE SET p.created_at = $now, p:Employee ON MATCH SET p:Staff, p.seen = 1"
+    )
+
+
+def test_a_merge_action_rejects_an_update_the_set_clause_cannot_write() -> None:
+    person = node("Person", name="p")
+
+    with pytest.raises(DslError, match="accepts assignments and label updates"):
+        merge(person).on_create(lit("Ada"))
+
+
 def test_merge_actions_reject_a_second_action_of_the_same_kind() -> None:
     person = node("Person", name="p")
 

@@ -79,9 +79,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (m:Movie {title: 'Man of Tai Chi'})\nRETURN m.released < 2012, \"I'm a literal\",[p=(m)--() | p] AS `(m)--()`",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/return#return_a_pattern_comprehension",
+      "expected": "MATCH (m:Movie {title: 'Man of Tai Chi'}) RETURN m.released < 2012, 'I\\'m a literal', [p = (m)--() | p] AS `(m)--()`",
+      "reason": "The DSL writes the string literal single-quoted with an escaped apostrophe, and one space around the path name's equals sign."
     },
     {
       "id": "clauses/return#10",

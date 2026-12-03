@@ -2,13 +2,14 @@
 
 Each transcription returns a finalised statement. The expected text lives beside the upstream
 source in ``data/expressions/list-expressions.json``; these transcriptions do not restate it. The
-page builds list indexing, concatenation and list comprehensions. Slicing and pattern
-comprehensions have no transcription.
+page builds list indexing, concatenation, list comprehensions and pattern comprehensions.
+Slicing has no transcription.
 """
 
 from collections.abc import Callable
 
 from cypher_dsl import (
+    Quantifier,
     Statement,
     assign,
     concat,
@@ -21,6 +22,7 @@ from cypher_dsl import (
     name,
     node,
     param,
+    pattern_comprehension,
     returning,
     with_,
 )
@@ -285,6 +287,49 @@ def drop_null_elements() -> Statement:
     ).build()
 
 
+def pattern_comprehension_projection() -> Statement:
+    """Project the name of every employee of Alice."""
+    alice = node(name="alice")
+    employee = node("Person", name="employee")
+    return (
+        match(node("Person", name="alice", properties={"name": "Alice"}))
+        .returning(
+            pattern_comprehension(employee.relationship_to(alice, "WORKS_FOR"), employee["name"]).alias("employees")
+        )
+        .build()
+    )
+
+
+def pattern_comprehension_with_filter() -> Statement:
+    """Project a formatted name for every employee of Alice above thirty."""
+    alice = node(name="alice")
+    employee = node("Person", name="employee")
+    result = concat(concat(employee["name"], ", "), fn("toString", employee["age"]))
+    return (
+        match(node("Person", name="alice", properties={"name": "Alice"}))
+        .returning(
+            pattern_comprehension(
+                employee.relationship_to(alice, "WORKS_FOR"),
+                result,
+                where=employee["age"] > 30,
+            ).alias("employeesAbove30")
+        )
+        .build()
+    )
+
+
+def pattern_comprehension_quantified() -> Statement:
+    """Project the skills of every superior reachable from Cecil."""
+    cecil = node(name="cecil")
+    superior = node("Person", name="superior")
+    chain = cecil.relationship_to(superior, "WORKS_FOR", quantifier=Quantifier.one_or_more())
+    return (
+        match(node("Person", name="cecil", properties={"name": "Cecil"}))
+        .returning(pattern_comprehension(chain, superior["skills"]).alias("superiorsSkills"))
+        .build()
+    )
+
+
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "expressions/list-expressions#setup_example_graph": setup_example_graph,
     "expressions/list-expressions#first_third_and_final": first_third_and_final,
@@ -307,4 +352,7 @@ TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "expressions/list-expressions#suffix_each_skill": suffix_each_skill,
     "expressions/list-expressions#python_experts": python_experts,
     "expressions/list-expressions#drop_null_elements": drop_null_elements,
+    "expressions/list-expressions#pattern_comprehension_projection": pattern_comprehension_projection,
+    "expressions/list-expressions#pattern_comprehension_with_filter": pattern_comprehension_with_filter,
+    "expressions/list-expressions#pattern_comprehension_quantified": pattern_comprehension_quantified,
 }

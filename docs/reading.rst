@@ -1179,6 +1179,53 @@ visible only in the filter and the mapping. In ``reduce``, the initial value and
 list are read in the enclosing scope, and the accumulator and element are visible only
 in the combining expression.
 
+.. _pattern-comprehensions:
+
+Project a result for each pattern match
+---------------------------------------
+
+``pattern_comprehension`` builds ``[pattern WHERE predicate | result]``. ``pattern`` is a
+pattern element from the AST, such as a relationship chain or a named path phrase. The
+builder renders the pattern as supplied; it does not decide which patterns the server
+accepts. For which patterns Cypher accepts, see the `Pattern comprehension section of the
+Cypher Manual
+<https://neo4j.com/docs/cypher-manual/current/expressions/list-expressions/#pattern-comprehension>`_.
+``result`` is required and may be any expression, including a map projection. ``where`` is
+an optional condition:
+
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        map_projection,
+        match,
+        node,
+        pattern_comprehension,
+    )
+
+    member = node(name="c")
+    team = node("Team", name="team")
+    statement = match(member).returning(
+        pattern_comprehension(
+            member.relationship_to(team, "MAINTAINED_BY"),
+            map_projection(team, properties=("id", "name")),
+        )
+    )
+
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (c)
+    RETURN [(c)-[:MAINTAINED_BY]->(team:Team) | team{.`id`, .`name`}]
+
+The names the pattern declares are visible in ``where`` and ``result``, and names already
+bound outside the expression remain readable there. A declared name that the enclosing
+scope does not bind is local to the expression, and the expression contributes no reads to
+the clause that holds it.
+
 .. _quantified-list-predicates:
 
 Test the elements of a list

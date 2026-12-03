@@ -347,8 +347,7 @@ literal or a whole-map parameter. A map expression or a variable in that slot ne
 ``MERGE``
 ~~~~~~~~~
 
-``MERGE`` takes one identity pattern with explicit properties and at most one ``ON
-CREATE`` and one ``ON MATCH`` action.
+``MERGE`` takes one pattern and at most one ``ON CREATE`` and one ``ON MATCH`` action.
 
 .. code-block:: python
 
@@ -921,6 +920,37 @@ bindings and the combining expression:
 .. code-block:: cypher
 
     MATCH (p:Person) SET p.`score` = reduce(total = 0, n IN p.ratings | total + n)
+
+``pattern_comprehension`` builds ``[pattern WHERE predicate | result]``. The result is
+required and the predicate is optional. See :ref:`pattern comprehensions
+<pattern-comprehensions>` for the scope rules:
+
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        map_projection,
+        match,
+        node,
+        pattern_comprehension,
+    )
+
+    member = node(name="c")
+    team = node("Team", name="team")
+    statement = match(member).returning(
+        pattern_comprehension(
+            member.relationship_to(team, "MAINTAINED_BY"),
+            map_projection(team, properties=("id", "name")),
+        )
+    )
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (c)
+    RETURN [(c)-[:MAINTAINED_BY]->(team:Team) | team{.`id`, .`name`}]
 
 ``all_``, ``any_``, ``none`` and ``single`` build quantified list predicates, which test
 the elements of a list against a condition. See

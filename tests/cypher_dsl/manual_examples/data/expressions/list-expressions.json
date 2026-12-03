@@ -254,9 +254,8 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (alice:Person {name: 'Alice'})\nRETURN [(employee:Person)-[:WORKS_FOR]->(alice) | employee.name] AS employees",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "unmodified",
+      "transcription": "expressions/list-expressions#pattern_comprehension_projection"
     },
     {
       "id": "expressions/list-expressions#28",
@@ -264,9 +263,8 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (alice:Person {name: 'Alice'})\nRETURN [(employee:Person)-[:WORKS_FOR]->(alice) WHERE employee.age > 30 | employee.name || ', ' || toString(employee.age)] AS employeesAbove30",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "unmodified",
+      "transcription": "expressions/list-expressions#pattern_comprehension_with_filter"
     },
     {
       "id": "expressions/list-expressions#29",
@@ -274,9 +272,12 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (cecil:Person {name: 'Cecil'})\nRETURN [(cecil)-[:WORKS_FOR]->+(superior:Person) | superior.skills] AS superiorsSkills",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "unmodified",
+      "transcription": "expressions/list-expressions#pattern_comprehension_quantified",
+      "audit_rejection": {
+        "code": "Neo.ClientError.Statement.SyntaxError",
+        "reason": "The upstream test-fail example uses a quantified relationship inside a pattern comprehension."
+      }
     },
     {
       "id": "expressions/list-expressions#30",
@@ -284,9 +285,9 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (cecil:Person {name: 'Cecil'})\nWITH [(cecil)-[:WORKS_FOR*]->(superior:Person) | superior.skills] AS allSuperiorsSkills\nWITH reduce(accumulatedSkills = [], superiorSkills IN allSuperiorsSkills | accumulatedSkills || superiorSkills) AS allSkills\nUNWIND allSkills AS superiorsSkills\nRETURN collect(DISTINCT superiorsSkills) AS distinctSuperiorsSkills",
-      "status": "not-yet",
-      "gap": "pattern comprehensions",
-      "reason": "a pattern comprehension is an expression the builders do not emit"
+      "status": "never",
+      "gap": "legacy variable-length syntax",
+      "reason": "The DSL does not render legacy variable-length relationships, and Neo4j does not accept the one-or-more quantified relationship in a pattern comprehension."
     }
   ]
 }

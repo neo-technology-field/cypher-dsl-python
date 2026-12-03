@@ -17,6 +17,7 @@ from cypher_dsl.expressions.base import (
 from cypher_dsl.expressions.operators import Condition
 from cypher_dsl.expressions.values import Variable
 from cypher_dsl.fragment import Name, Text, concat
+from cypher_dsl.patterns.nodes import PatternElement
 
 if TYPE_CHECKING:
     from cypher_dsl.fragment import CypherFragment, CypherWriter
@@ -96,6 +97,56 @@ class ListComprehension(Expression):
             parts.extend((Text(" | "), result.finish()))
         parts.append(Text("]"))
         writer.append(concat(*parts))
+        return scope
+
+
+class PatternComprehension(Expression):
+    """Build a list by projecting a result for each match of a pattern."""
+
+    pattern: PatternElement
+    result: Expression
+    where: Condition | None
+
+    __slots__ = ("pattern", "result", "where")
+
+    def __init__(self, pattern: PatternElement, result: Expression, where: Condition | None = None) -> None:
+        self.pattern = pattern
+        self.result = result
+        self.where = where
+        self._validate()
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(pattern={self.pattern!r}, result={self.result!r}, where={self.where!r})"
+
+    @property
+    def children(self) -> tuple[AstNode, ...]:
+        """Return the pattern, optional predicate and result in render order."""
+        return (self.pattern, self.result) if self.where is None else (self.pattern, self.where, self.result)
+
+    def _validate(self) -> None:
+        if not isinstance(self.pattern, PatternElement):
+            raise DslError(f"A pattern comprehension needs a pattern element, not {type(self.pattern).__name__}.")
+        if not isinstance(self.result, Expression):
+            raise DslError(
+                f"A pattern comprehension needs an expression as the result, not {type(self.result).__name__}."
+            )
+        require_operand(self.result)
+        _reject_invalid_filter(self.where, "A pattern comprehension predicate")
+
+    def build_cypher(self, scope: Scope, writer: CypherWriter) -> Scope:
+        readable = frozenset(scope.visible()).union(scope.carried.difference(scope.masked))
+        names = tuple(name for name in self.pattern.declared_names() if name not in readable)
+        local = scope.with_locals(names)
+        inner = writer.isolated()
+        inner.text("[")
+        self.pattern.build_cypher(local, inner)
+        if self.where is not None:
+            inner.text(" WHERE ")
+            self.where.build_cypher(local, inner)
+        inner.text(" | ")
+        self.result.build_cypher(local, inner)
+        inner.text("]")
+        writer.append(inner.finish())
         return scope
 
 
@@ -273,6 +324,33 @@ def list_comprehension(
     )
 
 
+def pattern_comprehension(
+    pattern: PatternElement, result: ExpressionInput, where: ConditionInput | None = None
+) -> PatternComprehension:
+    """Build ``[pattern WHERE predicate | result]`` with an optional predicate.
+
+    The pattern, the predicate and the result are read in the enclosing scope. Each name
+    the pattern declares that the enclosing scope does not already bind is visible only
+    inside the expression, and the expression contributes no reads to the clause that
+    holds it.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, pattern_comprehension
+        >>> person = node("Person", name="p")
+        >>> team = node("Team", name="t")
+        >>> statement = match(person).returning(
+        ...     pattern_comprehension(person.relationship_to(team, "MEMBER_OF"), team["name"])
+        ... )
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN [(p:Person)-[:MEMBER_OF]->(t:Team) | t.`name`]'
+    """
+    return PatternComprehension(
+        pattern=pattern,
+        result=coerce_expression(result),
+        where=None if where is None else coerce_condition(where),
+    )
+
+
 def reduce(
     accumulator: Variable,
     initial: ExpressionInput,
@@ -362,12 +440,14 @@ def single(variable: Variable, list: ExpressionInput, where: ConditionInput) -> 
 
 __all__ = [
     "ListComprehension",
+    "PatternComprehension",
     "QuantifiedListPredicate",
     "ReduceExpression",
     "all_",
     "any_",
     "list_comprehension",
     "none",
+    "pattern_comprehension",
     "reduce",
     "single",
 ]

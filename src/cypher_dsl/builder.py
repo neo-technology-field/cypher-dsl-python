@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import cast
 
 from cypher_dsl.ast import AstNode, Immutable
-from cypher_dsl.clauses.assignments import Assignment, Update
+from cypher_dsl.clauses.assignments import Update
 from cypher_dsl.clauses.base import Clause
 from cypher_dsl.clauses.call_procedure import ProcedureCallClause, YieldItem, coerce_yield
 from cypher_dsl.clauses.call_subquery import SubqueryCallClause, _coerce_imports
@@ -258,11 +258,11 @@ class Builder(Immutable):
         self._require_no_return("MERGE")
         return Builder((*self.clauses, MergeClause(pattern)))
 
-    def on_create(self, *updates: Assignment) -> Builder:
+    def on_create(self, *updates: Update) -> Builder:
         """Attach an ON CREATE action to the merge that immediately precedes it."""
         return self._with_merge_action("ON CREATE", updates)
 
-    def on_match(self, *updates: Assignment) -> Builder:
+    def on_match(self, *updates: Update) -> Builder:
         """Attach an ON MATCH action to the merge that immediately precedes it."""
         return self._with_merge_action("ON MATCH", updates)
 
@@ -463,9 +463,9 @@ class Builder(Immutable):
         )
         return Builder((*self.clauses, clause))
 
-    def _with_merge_action(self, keyword: str, updates: tuple[Assignment, ...]) -> Builder:
+    def _with_merge_action(self, keyword: str, updates: tuple[Update, ...]) -> Builder:
         if not updates:
-            raise DslError(f"{keyword} requires at least one assignment.")
+            raise DslError(f"{keyword} requires at least one update.")
         owner = self.clauses[-1] if self.clauses else None
         if not isinstance(owner, MergeClause):
             raise InvalidClauseOrderError(f"{keyword} must immediately follow the MERGE clause it belongs to.")

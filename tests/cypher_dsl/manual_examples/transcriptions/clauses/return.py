@@ -1,7 +1,7 @@
 """Public-DSL transcriptions for the RETURN page statements in the Cypher Manual.
 
-Each transcription returns a finalised statement. The page's pattern comprehension and its
-``RETURN ALL`` filler form carry no transcription.
+Each transcription returns a finalised statement. The page's ``RETURN ALL`` filler form carries
+no transcription.
 """
 
 from collections.abc import Callable
@@ -11,10 +11,12 @@ from cypher_dsl import (
     asterisk,
     create,
     fn,
+    lit,
     match,
     name,
     node,
     path_phrase,
+    pattern_comprehension,
 )
 
 
@@ -89,6 +91,18 @@ def return_distinct_nodes() -> Statement:
     return match(person.relationship_to(node(name="m"))).returning(name("m")).distinct().build()
 
 
+def return_a_pattern_comprehension() -> Statement:
+    """Return a comparison, a string literal and a named pattern comprehension."""
+    movie = node(name="m")
+    path = name("p")
+    comprehension = pattern_comprehension(path_phrase(movie.relationship_with(node()), variable=path), path)
+    return (
+        match(node("Movie", name="m", properties={"title": "Man of Tai Chi"}))
+        .returning(movie["released"] < 2012, lit("I'm a literal"), comprehension.alias("(m)--()"))
+        .build()
+    )
+
+
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "clauses/return#setup_example_graph": setup_example_graph,
     "clauses/return#return_a_node": return_a_node,
@@ -99,4 +113,5 @@ TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "clauses/return#return_an_aliased_property": return_an_aliased_property,
     "clauses/return#return_a_missing_property": return_a_missing_property,
     "clauses/return#return_distinct_nodes": return_distinct_nodes,
+    "clauses/return#return_a_pattern_comprehension": return_a_pattern_comprehension,
 }

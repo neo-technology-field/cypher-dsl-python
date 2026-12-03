@@ -9,6 +9,7 @@ from cypher_dsl import (
     Configuration,
     CypherWriter,
     DslError,
+    PatternComprehension,
     Renderer,
     ReturnClause,
     Scope,
@@ -20,11 +21,13 @@ from cypher_dsl import (
     case,
     case_when,
     collect_subquery,
+    concat,
     condition,
     count,
     count_subquery,
     element_id,
     fn,
+    has_label,
     is_not_type,
     is_type,
     length,
@@ -39,6 +42,8 @@ from cypher_dsl import (
     nodes,
     none,
     param,
+    path_phrase,
+    pattern_comprehension,
     raw,
     reduce,
     relationships,
@@ -198,6 +203,125 @@ def test_a_list_comprehension_without_filter_or_mapping_renders_both_omissions()
     statement = with_(lit([1, 2]).alias("xs")).returning(list_comprehension(name("x"), name("xs")))
 
     assert RENDERER.render(statement).cypher == "WITH [1, 2] AS xs RETURN [x IN xs]"
+
+
+def test_a_pattern_comprehension_projects_a_result_for_each_match() -> None:
+    c = node(name="c")
+    team = node("Team", name="team")
+    statement = match(c).returning(
+        pattern_comprehension(
+            c.relationship_to(team, "MAINTAINED_BY"),
+            map_projection(team, properties=("id", "name")),
+        ).alias("teams")
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (c) RETURN [(c)-[:MAINTAINED_BY]->(team:Team) | team{.`id`, .`name`}] AS teams"
+    )
+
+
+def test_a_pattern_comprehension_filters_and_reads_the_enclosing_scope() -> None:
+    person = node("Person", name="p")
+    friend = node("Person", name="f")
+    statement = match(person).returning(
+        pattern_comprehension(
+            person.relationship_to(friend, "KNOWS"),
+            friend["name"],
+            where=friend["age"] > person["age"] - 10,
+        ).alias("names")
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (p:Person) RETURN [(p:Person)-[:KNOWS]->(f:Person) WHERE f.age > p.age - 10 | f.`name`] AS `names`"
+    )
+
+
+def test_a_pattern_comprehension_accepts_a_named_path_with_an_inline_predicate() -> None:
+    c = node(name="c")
+    superior = node("Person", name="s", predicate=has_label(name("s"), "Manager"))
+    path = name("p")
+    statement = match(c).returning(
+        pattern_comprehension(path_phrase(c.relationship_to(superior, "WORKS_FOR"), variable=path), path).alias("paths")
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (c) RETURN [p = (c)-[:WORKS_FOR]->(s:Person WHERE s:Manager) | p] AS `paths`"
+    )
+
+
+def test_a_pattern_comprehension_binds_its_pattern_names_only_inside_itself() -> None:
+    person = node("Person", name="p")
+    friend = node("Person", name="f")
+    expression = pattern_comprehension(person.relationship_to(friend, "KNOWS"), friend["name"])
+    statement = with_(expression.alias("names")).returning(name("f"))
+
+    with pytest.raises(DslError, match="Name 'f' is not bound"):
+        statement.build()
+
+
+def test_a_pattern_comprehension_renders_an_explicit_none_result_as_null() -> None:
+    c = node(name="c")
+    statement = match(c).returning(
+        pattern_comprehension(c.relationship_to(node("Team", name="team"), "MAINTAINED_BY"), None)
+    )
+
+    assert RENDERER.render(statement).cypher == ("MATCH (c) RETURN [(c)-[:MAINTAINED_BY]->(team:Team) | null]")
+
+
+def test_a_pattern_comprehension_rejects_an_undefined_name_in_its_result() -> None:
+    c = node(name="c")
+    statement = returning(
+        pattern_comprehension(c.relationship_to(node("Team", name="team"), "MAINTAINED_BY"), name("missing"))
+    )
+
+    with pytest.raises(DslError, match="Name 'missing' is not bound"):
+        statement.build()
+
+
+def test_a_pattern_comprehension_shares_parameter_state_with_the_enclosing_statement() -> None:
+    person = node("Person", name="p")
+    friend = node("Person", name="f")
+    expression = pattern_comprehension(
+        person.relationship_to(friend, "KNOWS", properties={"since": param("since")}),
+        concat(friend["name"], param("suffix")),
+        where=friend["age"] > param("min_age", 30),
+    )
+
+    rendered = RENDERER.render(match(person).returning(expression.alias("names")))
+
+    assert rendered.cypher == (
+        "MATCH (p:Person) RETURN [(p:Person)-[:KNOWS {since: $since}]->(f:Person) "
+        "WHERE f.age > $min_age | f.`name` || $suffix] AS `names`"
+    )
+    assert rendered.parameters == {"min_age": 30}
+    assert rendered.unbound_parameters == frozenset({"since", "suffix"})
+
+
+def test_a_pattern_comprehension_contributes_no_reads_to_its_enclosing_frame() -> None:
+    c = node(name="c")
+    team = node("Team", name="team")
+    expression = pattern_comprehension(
+        c.relationship_to(team, "MAINTAINED_BY"),
+        map_projection(team, properties=("id",)),
+    )
+    scope = Scope.root().with_bound(("c", "team"))
+    writer = CypherWriter()
+
+    assert expression.build_cypher(scope, writer) is scope
+    assert writer.reads == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"pattern": name("c"), "result": name("c")}, "pattern element"),
+        ({"pattern": node(name="c"), "result": node(name="team")}, "expression as the result"),
+        ({"pattern": node(name="c"), "result": name("c"), "where": lit(1)}, "must be a condition"),
+    ],
+)
+def test_a_pattern_comprehension_rejects_an_ast_input_it_cannot_render(kwargs, message) -> None:
+    with pytest.raises(DslError, match=message):
+        PatternComprehension(**kwargs)
 
 
 def test_reduce_binds_both_names_only_in_the_combining_expression() -> None:

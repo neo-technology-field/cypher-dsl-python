@@ -41,3 +41,7 @@
 - added parameter counts to `shortest()` and `any_paths()`, rendering `SHORTEST $k`, `SHORTEST $k GROUPS` and `ANY $k`
 - testing with all Cypher examples from the Neo4j docs pages
 - optional `model` package to bind data model names (labels, relationship types, property names)
+
+## [0.2.0]
+- added pattern comprehensions through `pattern_comprehension()`
+- added label updates to `MERGE` actions through `on_create()` and `on_match()`

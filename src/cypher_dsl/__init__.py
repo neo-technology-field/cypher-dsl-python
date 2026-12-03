@@ -14,7 +14,8 @@ Common tasks and the builders that serve them:
   ``has_label``, ``is_labeled``, ``is_not_labeled``, ``is_type``, ``is_not_type``,
   ``all_``, ``any_``, ``none``, ``single``.
 - Project columns: ``returning``, ``with_``, ``count``, ``collect_subquery``, ``case``,
-  ``case_when``, ``list_comprehension``, ``map_projection``, ``asc``, ``desc``.
+  ``case_when``, ``list_comprehension``, ``pattern_comprehension``, ``map_projection``,
+  ``asc``, ``desc``.
 - Bind a value: ``param`` binds a parameter, ``lit`` renders a Python value as a Cypher
   literal, ``name`` references a variable.
 - Choose a target: ``Configuration``, ``Language``.
@@ -77,12 +78,14 @@ from cypher_dsl.expressions.base import (
 from cypher_dsl.expressions.collections import ListExpression, MapExpression, list_, map_
 from cypher_dsl.expressions.comprehensions import (
     ListComprehension,
+    PatternComprehension,
     QuantifiedListPredicate,
     ReduceExpression,
     all_,
     any_,
     list_comprehension,
     none,
+    pattern_comprehension,
     reduce,
     single,
 )
@@ -251,6 +254,7 @@ __all__ = [
     "PathPhrase",
     "PathSegment",
     "PathSelector",
+    "PatternComprehension",
     "PatternElement",
     "PatternProperties",
     "Precedence",
@@ -354,6 +358,7 @@ __all__ = [
     "param",
     "path_pattern",
     "path_phrase",
+    "pattern_comprehension",
     "raw",
     "reduce",
     "relationship_pattern",

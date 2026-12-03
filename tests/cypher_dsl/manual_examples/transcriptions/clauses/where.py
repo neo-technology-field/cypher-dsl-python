@@ -1,8 +1,7 @@
 """Public-DSL transcriptions for the WHERE page statements in the Cypher Manual.
 
 Each transcription returns a finalised statement. The page compares WHERE with inline pattern
-predicates, so the built examples use both. The pattern comprehension and the two deliberate
-failures carry no transcription.
+predicates, so the built examples use both. The two deliberate failures carry no transcription.
 """
 
 from collections.abc import Callable
@@ -21,6 +20,7 @@ from cypher_dsl import (
     node,
     param,
     path_phrase,
+    pattern_comprehension,
     with_,
 )
 
@@ -142,6 +142,30 @@ def quantified_relationship_predicate() -> Statement:
     )
 
 
+def pattern_comprehension_with_inline_predicate() -> Statement:
+    """Project the names of Andy's friends that carry the Person label."""
+    andy = node(name="a")
+    friend = node(name="b", predicate=has_label(name("b"), "Person"))
+    return (
+        match(node("Person", name="a", properties={"name": "Andy"}))
+        .returning(pattern_comprehension(andy.relationship_to(friend), friend["name"]).alias("friends"))
+        .build()
+    )
+
+
+def pattern_comprehension_with_relationship_predicate() -> Statement:
+    """Project the start year of Andy's friendships that began before a bound year."""
+    andy = node(name="a")
+    friend = node("Person", name="b")
+    knows = andy.relationship_to(friend, "KNOWS", name="r", predicate=name("r")["since"] < name("minYear"))
+    return (
+        with_(lit(2000).alias("minYear"))
+        .match(node("Person", name="a", properties={"name": "Andy"}))
+        .returning(pattern_comprehension(knows, name("r")["since"]).alias("years"))
+        .build()
+    )
+
+
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "clauses/where#setup_example_graph": setup_example_graph,
     "clauses/where#has_label_predicate": has_label_predicate,
@@ -153,4 +177,8 @@ TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "clauses/where#inline_pattern_predicates": inline_pattern_predicates,
     "clauses/where#relationship_inline_predicate": relationship_inline_predicate,
     "clauses/where#quantified_relationship_predicate": quantified_relationship_predicate,
+    "clauses/where#pattern_comprehension_with_inline_predicate": pattern_comprehension_with_inline_predicate,
+    "clauses/where#pattern_comprehension_with_relationship_predicate": (
+        pattern_comprehension_with_relationship_predicate
+    ),
 }

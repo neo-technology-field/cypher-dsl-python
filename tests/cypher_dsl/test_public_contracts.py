@@ -416,9 +416,9 @@ def test_merge_action_order_is_preserved() -> None:
 
 # Ported from test_merge_actions.py: an action without an assignment is refused.
 def test_a_merge_action_requires_at_least_one_update() -> None:
-    with pytest.raises(DslError, match="ON CREATE"):
+    with pytest.raises(DslError, match="ON CREATE requires at least one update"):
         merge(PERSON).on_create()
-    with pytest.raises(DslError, match="ON MATCH"):
+    with pytest.raises(DslError, match="ON MATCH requires at least one update"):
         merge(PERSON).on_match()
 
 

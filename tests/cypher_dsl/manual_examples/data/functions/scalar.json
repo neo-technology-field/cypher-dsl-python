@@ -200,9 +200,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (a)\nWHERE a.name = 'Alice'\nRETURN size([p=(a)-->()-->() | p]) AS fof",
-      "status": "not-yet",
-      "reason": "the library builds no pattern comprehension",
-      "gap": "pattern comprehensions"
+      "status": "modified",
+      "transcription": "functions/scalar#size_of_pattern_comprehension",
+      "expected": "MATCH (a) WHERE a.`name` = 'Alice' RETURN size([p = (a)-->()-->() | p]) AS fof",
+      "reason": "The DSL writes one space around the path name's equals sign."
     },
     {
       "id": "functions/scalar#23",

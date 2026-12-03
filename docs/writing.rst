@@ -94,28 +94,41 @@ as well. Whether Neo4j accepts either form is its check, stated in the
 A write pattern decides reference or declaration from the name. A node whose name the
 preceding clauses bound, or that an earlier part of the same graph pattern already wrote,
 renders as the bare reference. Any other node declares its labels and property map. The
-reference sends neither labels nor a property map, because the occurrence is an existing
-value, so there is nothing for the server to compare with the earlier declaration.
-Endpoint legality is Neo4j's check on the text it receives.
+reference sends neither labels nor a property map. Endpoint legality is Neo4j's check on
+the text it receives.
 :ref:`Reusing a bound pattern <reuse-in-write>` shows the rendered forms.
 
-Merge on an explicit identity
------------------------------
+Merge a pattern and attach actions
+----------------------------------
 
-``MERGE`` searches for the pattern and creates it when it is missing. The identity is the
-pattern itself, never the update properties that follow, so the identity entries are
-written explicitly. An inline element predicate on a write renders as written, and Neo4j
-decides whether the write accepts it. Put the filter in a ``MATCH`` clause when it belongs
-to the match. A whole-map parameter in the identity renders as written:
+``merge`` takes one pattern element and writes it as given, including its labels, property
+map and inline predicate. ``on_create()`` and ``on_match()`` attach at most one action
+each. Each action takes one or more updates in call order: ``assign``,
+``update_properties`` and ``set_labels``.
+
+A whole-map parameter in the pattern renders ``MERGE (p:Person $props)``. Neo4j rejects
+that form in a ``MERGE`` pattern, so write the entries explicitly. The following action
+uses an assignment and a label update:
 
 .. code-block:: python
 
-    from cypher_dsl import Configuration, Renderer, assign, merge, node, param
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        assign,
+        merge,
+        node,
+        param,
+        set_labels,
+    )
 
     person = node("Person", name="p", properties={"email": param("email")})
     statement = (
         merge(person)
-        .on_create(assign(person["created_at"], param("now")))
+        .on_create(
+            assign(person["created_at"], param("now")),
+            set_labels(person, "Employee"),
+        )
         .returning(person)
     )
 
@@ -124,10 +137,11 @@ to the match. A whole-map parameter in the identity renders as written:
 
 .. code-block:: cypher
 
-    MERGE (p:Person {email: $email}) ON CREATE SET p.created_at = $now RETURN p
+    MERGE (p:Person {email: $email})
+      ON CREATE SET p.created_at = $now, p:Employee
+    RETURN p
 
-Each merge owns at most one ``ON CREATE`` and one ``ON MATCH`` action, and each action
-holds any number of assignments in one call. A merged relationship may be undirected:
+A merged relationship may be undirected:
 
 .. code-block:: python
 
@@ -194,11 +208,10 @@ labels:
     RETURN p.display_name
     MATCH (p:Person) SET p += $changes RETURN p
 
-An assignment to an element variable writes the whole property map, not a replacement of
-the node or relationship. ``SET p = $props`` and ``SET p += $changes`` differ in how that
-map is applied, while a property assignment such as ``SET p.rating = $rating`` targets one
-entry. See the `SET manual
-<https://neo4j.com/docs/cypher-manual/5/clauses/set/>`_ for the map rules.
+``assign`` on a property reference renders ``SET p.rating = $rating``. ``assign`` on the
+element variable renders ``SET p = $props``, and ``update_properties`` renders
+``SET p += $changes``. See the `SET manual
+<https://neo4j.com/docs/cypher-manual/5/clauses/set/>`_ for how each form applies the map.
 
 Remove properties and labels
 ----------------------------
@@ -230,7 +243,8 @@ Delete nodes and relationships
 .. _element:
 
 ``delete`` and ``detach_delete`` take named elements: the node and relationship
-variables of the statement. A node with relationships requires the detached form:
+variables of the statement. ``delete`` renders ``DELETE`` and ``detach_delete`` renders
+``DETACH DELETE``:
 
 .. code-block:: python
 
@@ -250,8 +264,9 @@ variables of the statement. A node with relationships requires the detached form
     MATCH (p:Person) DELETE p
     MATCH (p:Person) DETACH DELETE p
 
-The targets must name elements. An anonymous pattern or a property reference is rejected,
-because the clause deletes elements, not values.
+The targets must name elements. An anonymous pattern or a property reference is rejected.
+See the `DELETE manual
+<https://neo4j.com/docs/cypher-manual/5/clauses/delete/>`_ for when each form is legal.
 
 Write a dynamic property name
 -----------------------------

@@ -20,6 +20,7 @@ from cypher_dsl import (
     name,
     node,
     path_phrase,
+    pattern_comprehension,
     raw,
     returning,
     unwind,
@@ -289,6 +290,15 @@ def value_type() -> Statement:
     return unwind(values, name("value")).returning(fn("valueType", name("value")).alias("result")).build()
 
 
+def size_of_pattern_comprehension() -> Statement:
+    """Count the two-step paths from Alice with a pattern comprehension."""
+    alice = node(name="a")
+    path = name("p")
+    chain = alice.relationship_to(node()).relationship_to(node())
+    comprehension = pattern_comprehension(path_phrase(chain, variable=path), path)
+    return match(alice).where(alice["name"] == "Alice").returning(fn("size", comprehension).alias("fof")).build()
+
+
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "functions/scalar#setup_example_graph": setup_example_graph,
     "functions/scalar#cardinality_of_list": cardinality_of_list,
@@ -323,4 +333,5 @@ TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "functions/scalar#to_integer_or_null": to_integer_or_null,
     "functions/scalar#type_of_relationship": type_of_relationship,
     "functions/scalar#value_type": value_type,
+    "functions/scalar#size_of_pattern_comprehension": size_of_pattern_comprehension,
 }

@@ -11,7 +11,15 @@ from cypher_dsl.clauses.merge import merge
 from cypher_dsl.clauses.unwind import unwind
 from cypher_dsl.expressions.base import condition
 from cypher_dsl.expressions.collections import list_, map_
-from cypher_dsl.expressions.comprehensions import all_, any_, list_comprehension, none, reduce, single
+from cypher_dsl.expressions.comprehensions import (
+    all_,
+    any_,
+    list_comprehension,
+    none,
+    pattern_comprehension,
+    reduce,
+    single,
+)
 from cypher_dsl.expressions.conditionals import case, case_when
 from cypher_dsl.expressions.functions import asterisk, count, element_id, fn, length, nodes, raw, relationships
 from cypher_dsl.expressions.label_predicates import has_label, is_labeled, is_not_labeled
@@ -100,6 +108,7 @@ __all__ = [
     "param",
     "path_pattern",
     "path_phrase",
+    "pattern_comprehension",
     "raw",
     "reduce",
     "relationships",
