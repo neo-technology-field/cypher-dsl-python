@@ -3,7 +3,7 @@ Model a graph
 
 .. meta::
    :description: Declares labels, relationship types and property names once in an opt-in
-      model and builds the same Cypher through the core patterns and renderer
+      model, uses them in core patterns, and builds the same Cypher through the renderer
 
 An application with many queries repeats the same label, relationship type and property
 name in each query it builds. The opt-in ``cypher_dsl.model`` subpackage declares each
@@ -44,9 +44,47 @@ is not checked against a value or an expression and does not change the rendered
 ``RelationshipType`` itself or ``NodeType`` itself, and a link member on a relationship
 model raises ``DslError`` when the class is created.
 
-This version declares outgoing links only. For an incoming or undirected relationship, or
-a typed pattern map, use ``relationship_from``, ``relationship_with`` and the property
-argument of ``node()`` instead.
+.. _model-type-expression:
+
+Use a declared relationship type in a core pattern
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``type=`` exposes the expression it declared as ``type``, a ``LabelExpression`` like
+``NodeType.label``. Pass it to ``relationship_to``, ``relationship_from``,
+``relationship_with`` or ``relationship_pattern`` without repeating the type name. A
+declared link uses the same expression.
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, match, node, param
+    from cypher_dsl.model import NodeType, RelationshipType
+
+
+    class ContainsRfp(RelationshipType, type="CONTAINS_RFP"):
+        pass
+
+
+    class Opportunity(NodeType, label="Opportunity"):
+        pass
+
+
+    class Rfp(NodeType, label="RFP"):
+        pass
+
+
+    o = node(Opportunity.label, name="o")
+    r = node(Rfp.label, name="r", properties={"id": param("rfp_id")})
+    configuration = Configuration(server_version="5.26")
+    query = match(o.relationship_to(r, ContainsRfp.type)).returning(r)
+    print(query.build().render(configuration).cypher)
+
+.. code-block:: text
+
+    MATCH (o:Opportunity)-[:CONTAINS_RFP]->(r:RFP {`id`: $rfp_id}) RETURN r
+
+The declarations add outgoing links only. For an incoming or undirected relationship,
+pass ``Relationship.type`` to ``relationship_from`` or ``relationship_with``. For a node
+property map, pass it to the ``properties`` argument of ``node()``.
 
 .. _model-queries:
 
@@ -189,7 +227,9 @@ A declaration refuses the following, each with ``DslError`` when the class is cr
   property.
 - a field or link named after an inherited pattern member such as ``properties``. Declare
   it under a different Python name and pass the property name, as in
-  ``properties_ = field(str, property_name="properties")``.
+  ``properties_ = field(str, property_name="properties")``. A relationship declaration's
+  ``type`` accessor is inherited too, so a property named ``type`` is declared as
+  ``type_ = field(str, property_name="type")``.
 
 The model describes query vocabulary. It does not inspect string-based queries, map rows,
 validate graph data or install schema. A declaration change alters the text the builders

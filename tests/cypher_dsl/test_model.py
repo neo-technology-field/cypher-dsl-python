@@ -12,10 +12,12 @@ from cypher_dsl import (
     Configuration,
     DslError,
     InvalidIdentifierError,
+    LabelExpression,
     NodePattern,
     RelationshipPattern,
     create,
     has_label,
+    label,
     match,
     merge,
     node,
@@ -129,6 +131,65 @@ def test_declared_label_expression_composes_declared_labels() -> None:
     assert match(featured).returning(featured.title).build().render(CONFIG).cypher == (
         "MATCH (m:Movie&Featured) RETURN m.title"
     )
+
+
+def test_declared_relationship_type_renders_like_a_string_type() -> None:
+    class HasRole(RelationshipType, type="HAS ROLE"):
+        pass
+
+    source = node(Person.label, name="p")
+    target = node(Movie.label, name="m", properties={"title": param("title", "The Matrix")})
+    declared = source.relationship_to(target, HasRole.type)
+    plain = source.relationship_to(target, "HAS ROLE")
+    actual = match(declared).returning(target).build().render(CONFIG)
+    expected = match(plain).returning(target).build().render(CONFIG)
+    assert actual.cypher == expected.cypher == ("MATCH (p:Person)-[:`HAS ROLE`]->(m:Movie {title: $title}) RETURN m")
+    assert actual.parameters == expected.parameters == {"title": "The Matrix"}
+    assert actual.unbound_parameters == expected.unbound_parameters == frozenset()
+
+
+def test_declared_link_uses_the_same_type_as_an_explicit_pattern() -> None:
+    explicit = match(p.relationship_to(m, ActedIn.type)).returning(m.title).build().render(CONFIG)
+    link = p.acted_in.to(m)
+    linked = match(link).returning(m.title).build().render(CONFIG)
+    assert explicit.cypher == linked.cypher
+    assert link.relationships[0].type_expression is ActedIn.type
+
+
+def test_declared_link_ignores_a_class_member_shadowing_type() -> None:
+    class Credit(RelationshipType, type="ACTED_IN"):
+        type = "application_metadata"
+
+    class Contributor(NodeType, label="Person"):
+        credit = rel(Credit, Movie)
+
+    credit = Contributor.named("p").credit.to(m)
+    rendered = match(credit).returning(m.title).build().render(CONFIG)
+    assert rendered.cypher == "MATCH (p:Person)-[:ACTED_IN]->(m:Movie) RETURN m.title"
+
+
+def test_declared_relationship_type_composes_with_label_expressions() -> None:
+    assert isinstance(ActedIn.type, LabelExpression)
+    credit = p.relationship_to(m, ActedIn.type | label("RELATED"))
+    rendered = match(credit).returning(m.title).build().render(CONFIG)
+    assert rendered.cypher == "MATCH (p:Person)-[:ACTED_IN|RELATED]->(m:Movie) RETURN m.title"
+
+
+def test_relationship_field_named_type_requires_a_python_alias() -> None:
+    with pytest.raises(DslError, match="conflicts with an inherited member"):
+
+        class ConflictingCredit(RelationshipType, type="ACTED_IN"):
+            type = field(str)
+
+    class CategorisedCredit(RelationshipType, type="ACTED_IN"):
+        type_ = field(str, property_name="type")
+
+    class Contributor(NodeType, label="Person"):
+        credit = rel(CategorisedCredit, Movie)
+
+    credit = Contributor.named("p").credit.to(m, name="r")
+    rendered = match(credit).returning(credit.type_).build().render(CONFIG)
+    assert rendered.cypher == "MATCH (p:Person)-[r:ACTED_IN]->(m:Movie) RETURN r.`type`"
 
 
 def test_optional_label_is_a_filter_over_the_declared_label() -> None:

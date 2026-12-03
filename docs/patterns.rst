@@ -3,7 +3,8 @@ Build graph patterns
 
 .. meta::
    :description: Explains how to describe nodes and relationships with labels, properties,
-      variables, inline element predicates, chains, quantified path patterns and path selectors
+      variables, inline element predicates, chains, quantified path patterns, path
+      selectors and relationship types declared in the model package
 
 .. _variable:
 
@@ -470,6 +471,10 @@ union is the useful form, and ``ANY_LABEL`` matches any typed relationship:
 .. code-block:: cypher
 
     MATCH (p:Person)-[r:ACTED_IN|DIRECTED]->(:Movie) RETURN r.character
+
+A relationship type declared in the :doc:`model guide <model>` is a label expression too,
+so it composes in the same position. See :ref:`declared relationship types
+<model-type-expression>`.
 
 .. _dynamic-label:
 

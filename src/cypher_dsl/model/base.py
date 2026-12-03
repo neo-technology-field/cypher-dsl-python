@@ -105,7 +105,8 @@ class _BoundLink(Generic[TargetT, RelT]):
         """
         if not isinstance(target, self._target):
             raise DslError(f"Expected a {self._target.__name__} target, not {type(target).__name__}.")
-        pattern = self._source.relationship_to(target, self._relationship._type_name, name)
+        # A class member can shadow the public accessor without changing the declared type.
+        pattern = self._source.relationship_to(target, self._relationship._type_expression, name)
         if len(pattern.relationships) != 1:
             raise DslError("A model link must produce one relationship, not a chain.")
         return self._relationship(pattern.relationships)
@@ -229,6 +230,15 @@ class _DeclaredLabel:
         return owner._label_expression
 
 
+class _DeclaredType:
+    """Read access to the type expression a relationship model declared."""
+
+    __slots__ = ()
+
+    def __get__(self, instance: RelationshipPattern | None, owner: type[RelationshipType]) -> LabelExpression:
+        return owner._type_expression
+
+
 class NodeType(NodePattern, metaclass=_ModelMeta):
     """
     A node pattern that declares its labels on the class.
@@ -262,17 +272,19 @@ class RelationshipType(RelationshipPattern, metaclass=_ModelMeta):
     """
     A relationship pattern that names its type on the class.
 
-    Declare a subclass with ``type=``. A link's ``to`` call constructs an instance, which
-    holds the same ``Relationship`` tuple as a core relationship pattern.
+    Declare a subclass with ``type=``. The declaration exposes the type expression it built as
+    ``type``, which ``relationship_to``, ``relationship_from``, ``relationship_with`` and
+    ``relationship_pattern`` accept. A link's ``to`` call constructs an instance, which holds the
+    same ``Relationship`` tuple as a core relationship pattern.
     """
 
     __slots__ = ()
 
-    _type_name: ClassVar[str]
+    _type_expression: ClassVar[LabelName]
+    type = _DeclaredType()
 
     def __init_subclass__(cls, type: str, **kwargs: Any) -> None:
-        validate_name(type)
-        cls._type_name = type
+        cls._type_expression = LabelName(SymbolicName(type))
         super().__init_subclass__(**kwargs)
 
 

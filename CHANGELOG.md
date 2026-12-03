@@ -45,3 +45,6 @@
 ## [0.2.0]
 - added pattern comprehensions through `pattern_comprehension()`
 - added label updates to `MERGE` actions through `on_create()` and `on_match()`
+
+## [0.2.1]
+- added `RelationshipType.type` for using declared relationship types in core patterns
