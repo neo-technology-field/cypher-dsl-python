@@ -57,34 +57,36 @@ declared link uses the same expression.
 .. code-block:: python
 
     from cypher_dsl import Configuration, match, node, param
-    from cypher_dsl.model import NodeType, RelationshipType
+    from cypher_dsl.model import NodeType, RelationshipType, field
 
 
-    class ContainsRfp(RelationshipType, type="CONTAINS_RFP"):
+    class Directed(RelationshipType, type="DIRECTED"):
         pass
 
 
-    class Opportunity(NodeType, label="Opportunity"):
-        pass
+    class Person(NodeType, label="Person"):
+        name = field(str)
 
 
-    class Rfp(NodeType, label="RFP"):
-        pass
+    class Movie(NodeType, label="Movie"):
+        title = field(str)
 
 
-    o = node(Opportunity.label, name="o")
-    r = node(Rfp.label, name="r", properties={"id": param("rfp_id")})
+    m = Movie.named("m")
+    p = node(Person.label, name="p", properties={"name": param("name")})
+    query = match(p.relationship_to(m, Directed.type)).returning(m.title)
     configuration = Configuration(server_version="5.26")
-    query = match(o.relationship_to(r, ContainsRfp.type)).returning(r)
     print(query.build().render(configuration).cypher)
 
 .. code-block:: text
 
-    MATCH (o:Opportunity)-[:CONTAINS_RFP]->(r:RFP {`id`: $rfp_id}) RETURN r
+    MATCH (p:Person {`name`: $name})-[:DIRECTED]->(m:Movie) RETURN m.title
 
 The declarations add outgoing links only. For an incoming or undirected relationship,
-pass ``Relationship.type`` to ``relationship_from`` or ``relationship_with``. For a node
-property map, pass it to the ``properties`` argument of ``node()``.
+pass ``Relationship.type`` to ``relationship_from`` or ``relationship_with``. A node
+property map goes to the ``properties`` argument of ``node()``, and its keys are plain
+strings there; a field read such as ``m.title`` names the property through the
+declaration instead.
 
 .. _model-queries:
 

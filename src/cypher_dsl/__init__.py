@@ -50,6 +50,7 @@ from cypher_dsl.clauses.match import MatchClause, match, optional_match
 from cypher_dsl.clauses.merge import MergeAction, MergeClause, merge
 from cypher_dsl.clauses.remove import RemoveClause, RemoveTarget
 from cypher_dsl.clauses.return_ import ReturnClause
+from cypher_dsl.clauses.search import FulltextSearch, Search, VectorSearch
 from cypher_dsl.clauses.set_ import SetClause
 from cypher_dsl.clauses.unwind import UnwindClause, unwind
 from cypher_dsl.clauses.where import Where
@@ -224,6 +225,7 @@ __all__ = [
     "Expression",
     "ExpressionInput",
     "FrozenValue",
+    "FulltextSearch",
     "FunctionInvocation",
     "GraphPattern",
     "HasLabel",
@@ -278,6 +280,7 @@ __all__ = [
     "RetryOnError",
     "ReturnClause",
     "Scope",
+    "Search",
     "SetClause",
     "SortItem",
     "SortOrder",
@@ -297,6 +300,7 @@ __all__ = [
     "Update",
     "UpdateKind",
     "Variable",
+    "VectorSearch",
     "WalkState",
     "Where",
     "WithClause",

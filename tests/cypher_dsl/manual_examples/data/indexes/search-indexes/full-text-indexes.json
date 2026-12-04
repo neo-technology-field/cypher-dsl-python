@@ -46,9 +46,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR \"nils\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/full-text-indexes#search_names_and_teams_with_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'nils' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. Double-quoted strings render single-quoted, and the alias named score renders as escaped."
     },
     {
       "id": "indexes/search-indexes/full-text-indexes#6",
@@ -67,9 +68,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH ()-[relationship]->()\n  SEARCH relationship IN (\n    FULLTEXT INDEX communications\n    FOR \"meeting\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN type(relationship), relationship.message, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/full-text-indexes#search_communications_with_score",
+      "expected": "CYPHER 25 MATCH ()-[`relationship`]->() SEARCH `relationship` IN (FULLTEXT INDEX communications FOR 'meeting' LIMIT 5) SCORE AS `score` RETURN type(`relationship`), `relationship`.message, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable relationship and the alias named score render as escaped identifiers."
     },
     {
       "id": "indexes/search-indexes/full-text-indexes#8",
@@ -77,9 +79,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR '\"Nils-Erik\"'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/full-text-indexes#search_phrase_with_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR '\\\"Nils-Erik\\\"' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "indexes/search-indexes/full-text-indexes#9",
@@ -87,9 +90,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR 'nils AND kernel'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, node.team, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/full-text-indexes#search_boolean_with_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'nils AND kernel' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `node`.team, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "indexes/search-indexes/full-text-indexes#10",
@@ -97,9 +101,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR 'team:\"Operations\"'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, node.team, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/full-text-indexes#search_property_scope_with_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'team:\\\"Operations\\\"' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `node`.team, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "indexes/search-indexes/full-text-indexes#11",

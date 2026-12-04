@@ -91,6 +91,30 @@ clause's only pattern.
 ``optional_match`` writes ``OPTIONAL MATCH`` for the same patterns and keeps the incoming
 rows when nothing matches. See :ref:`optional match <optional-match>`.
 
+``SEARCH``
+~~~~~~~~~~
+
+``vector_search()`` and ``fulltext_search()`` attach a ``SEARCH`` subclause to the
+preceding ``MATCH`` or ``OPTIONAL MATCH``, with an index, a query, a required limit and an
+optional score. See :ref:`search a vector or full-text index <search-clause>`.
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, Renderer, match, node
+
+    movie = node("Movie", name="movie")
+    statement = match(movie).vector_search(
+        "movie", "moviePlots", [1, 2, 3], 4
+    ).returning(movie["title"])
+
+    renderer = Renderer.get(Configuration(server_version="2026.10", pretty_print=True))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    CYPHER 25
+    MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR [1, 2, 3] LIMIT 4) RETURN movie.title
+
 ``UNWIND``
 ~~~~~~~~~~
 
@@ -1157,6 +1181,14 @@ to the server:
   write endpoint is legal at all.
 - Whether a pattern makes sense for the graph: label existence, node versus path, and
   property types.
+- ``SEARCH`` index resolution: whether the named index exists, is a vector or full-text
+  index of the kind the binding needs, and carries the properties a vector filter uses.
+  The `SEARCH manual <https://neo4j.com/docs/cypher-manual/25/clauses/search/>`_ states
+  those rules and the pattern shapes a search accepts.
+- Whether a search query, limit, analyzer or skip expression has the type the server
+  requires, and whether a vector filter predicate is one the server allows.
+- Whether a parameter may stand in for an index name. Neo4j 2026.10.2 rejects one in a
+  ``FULLTEXT INDEX`` clause, and a ``VECTOR INDEX`` clause does not accept one.
 
 Running the rendered text through ``EXPLAIN`` on a server you own answers the parse and plan
 questions.
@@ -1168,9 +1200,6 @@ Not yet
 The entries below are the known missing constructs. There might be more. The order is not the priority.
 Use the linked github issues to vote.
 
-- ``SEARCH n IN (VECTOR INDEX idx FOR $v) SCORE AS s``, and the ``FULLTEXT`` variation:
-  vector and full-text search. Tracked in
-  `#1 <https://github.com/neo-technology-field/cypher-dsl-python/issues/1>`_.
 - ``FOREACH (x IN list | SET ...)``: an updating loop. Tracked in
   `#2 <https://github.com/neo-technology-field/cypher-dsl-python/issues/2>`_.
 - ``CASE <expr> WHEN ... THEN ... ELSE ... END``: the simple ``CASE`` form. The

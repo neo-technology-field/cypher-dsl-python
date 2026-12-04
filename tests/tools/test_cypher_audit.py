@@ -234,6 +234,23 @@ def test_the_audit_closes_on_every_path(monkeypatch, kwargs, exception, match) -
     assert driver.closed and container.closed
 
 
+def test_the_audit_prepares_the_search_indexes_before_explaining(monkeypatch) -> None:
+    driver = _FakeDriver()
+    container = _FakeContainer(driver)
+    monkeypatch.setattr(check_cypher, "new_container", lambda: container)
+    monkeypatch.setattr(check_cypher, "explain", lambda driver, command, parameters: driver.calls.append(command))
+
+    check_cypher.audit_in_container([record("RETURN 1")])
+
+    commands = driver.calls
+    for index_name in ("moviePlots", "reviewEmbeddings", "namesAndTeams", "communications"):
+        assert any(index_name in command and command.startswith("CREATE ") for command in commands)
+    awaited = commands.index("CALL db.awaitIndexes()")
+    explained = next(position for position, command in enumerate(commands) if command.startswith("EXPLAIN "))
+    assert commands[1].startswith("CALL dbms.components")
+    assert awaited < explained
+
+
 @pytest.fixture
 def neo4j(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
     """Install the Neo4j exception hierarchy the live adapter imports lazily."""

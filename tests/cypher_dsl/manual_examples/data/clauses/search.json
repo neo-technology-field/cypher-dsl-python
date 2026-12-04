@@ -27,9 +27,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_vector_function",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#4",
@@ -37,9 +38,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR [1, 2, 3]\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_list_value",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR [1, 2, 3] LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#5",
@@ -47,9 +49,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR $snowWhiteEmbedding\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_parameter",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR $snowWhiteEmbedding LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#6",
@@ -57,9 +60,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (snowWhite:Movie {title: 'Snow White'})\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR snowWhite.embedding\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_property",
+      "expected": "CYPHER 25 MATCH (snowWhite:Movie {title: 'Snow White'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR snowWhite.embedding LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#7",
@@ -67,9 +71,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (snowWhite:Movie {title: 'Snow White'})\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR snowWhite.embedding\n    LIMIT 4\n  ) SCORE AS similarityScore\nRETURN movie.title AS title, similarityScore",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_score",
+      "expected": "CYPHER 25 MATCH (snowWhite:Movie {title: 'Snow White'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR snowWhite.embedding LIMIT 4) SCORE AS similarityScore RETURN movie.title AS title, similarityScore",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#8",
@@ -77,9 +82,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie&Favorite)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_label_expression",
+      "expected": "CYPHER 25 MATCH (movie:Movie&Favorite) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#9",
@@ -87,9 +93,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie {releaseDate: date('2013-11-10')})\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_property_predicate",
+      "expected": "CYPHER 25 MATCH (movie:Movie {releaseDate: date('2013-11-10')}) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#10",
@@ -97,9 +104,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  WHERE movie.releaseDate > date('1990')\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.releaseDate.year AS year",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_where_before_search",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) LIMIT 4) WHERE movie.releaseDate > date('1990') RETURN movie.title AS title, movie.releaseDate.year AS year",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. SEARCH renders before the outer WHERE whatever order the builder attaches them in."
     },
     {
       "id": "clauses/search#11",
@@ -107,9 +115,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\n  WHERE movie.releaseDate > date('1990')\nRETURN movie.title AS title, movie.releaseDate.year AS year",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_where_after_search",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) LIMIT 4) WHERE movie.releaseDate > date('1990') RETURN movie.title AS title, movie.releaseDate.year AS year",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#12",
@@ -117,9 +126,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE movie.releaseDate > date('1990')\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.releaseDate.year AS year",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE movie.releaseDate > date('1990') LIMIT 4) RETURN movie.title AS title, movie.releaseDate.year AS year",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#13",
@@ -127,9 +137,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE movie.releaseDate > date('1990')\n    LIMIT 4\n  )\n  WHERE movie.rating > 7.5\nRETURN movie.title AS title, movie.releaseDate.year AS year, movie.rating AS rating",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_and_post_filter",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE movie.releaseDate > date('1990') LIMIT 4) WHERE movie.rating > 7.5 RETURN movie.title AS title, movie.releaseDate.year AS year, movie.rating AS rating",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#14",
@@ -137,9 +148,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE movie.releaseDate > date('1948') AND date('2010') > movie.releaseDate\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.releaseDate.year AS year",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_conjunction",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE movie.releaseDate > date('1948') AND date('2010') > movie.releaseDate LIMIT 4) RETURN movie.title AS title, movie.releaseDate.year AS year",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#15",
@@ -147,9 +159,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (snowWhite:Movie {title:\"Snow White\"})\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR snowWhite.embedding\n    WHERE movie.releaseDate < date('2000') AND movie.rating >= snowWhite.rating\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.releaseDate.year AS year, movie.rating AS rating",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_property_source",
+      "expected": "CYPHER 25 MATCH (snowWhite:Movie {title: 'Snow White'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR snowWhite.embedding WHERE movie.releaseDate < date('2000') AND movie.rating >= snowWhite.rating LIMIT 4) RETURN movie.title AS title, movie.releaseDate.year AS year, movie.rating AS rating",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. String literals render single-quoted."
     },
     {
       "id": "clauses/search#16",
@@ -157,9 +170,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE movie.rating IN [7.4, 7.7, 8.5]\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.rating AS rating",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_in",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE movie.rating IN [7.4, 7.7, 8.5] LIMIT 4) RETURN movie.title AS title, movie.rating AS rating",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#17",
@@ -167,9 +181,10 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (m: Movie {name: \"Snow White\"})\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE m.rating > 8\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_other_variable",
+      "expected": "CYPHER 25 MATCH (m:Movie {`name`: 'Snow White'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE m.rating > 8 LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. String literals render single-quoted."
     },
     {
       "id": "clauses/search#18",
@@ -177,9 +192,10 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    WHERE movie.rating > 8 AND movie.title > \"L\"\n    LIMIT 4\n  )\nRETURN movie.title AS title, movie.rating AS rating",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_in_index_filter_property_not_indexed",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2, 3], 3, INTEGER) WHERE movie.rating > 8 AND movie.title > 'L' LIMIT 4) RETURN movie.title AS title, movie.rating AS rating",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. String literals render single-quoted."
     },
     {
       "id": "clauses/search#19",
@@ -187,9 +203,10 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2], 2, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_dimension_mismatch",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR vector([1, 2], 2, INTEGER) LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#20",
@@ -197,9 +214,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (snowWhite:Movie {title: 'Snow White'})\nMATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR snowWhite.prop\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_null_property",
+      "expected": "CYPHER 25 MATCH (snowWhite:Movie {title: 'Snow White'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR snowWhite.prop LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#21",
@@ -207,9 +225,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (snowWhite:Movie {title: 'Snow White'})\nOPTIONAL MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR snowWhite.prop\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_optional_match_null_query",
+      "expected": "CYPHER 25 MATCH (snowWhite:Movie {title: 'Snow White'}) OPTIONAL MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR snowWhite.prop LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#22",
@@ -217,9 +236,10 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (movie:Movie)\nMATCH (m: Movie {name: 'Snow White'})\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR m.embedding\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_binding_from_earlier_match",
+      "expected": "CYPHER 25 MATCH (movie:Movie) MATCH (m:Movie {`name`: 'Snow White'}) SEARCH movie IN (VECTOR INDEX moviePlots FOR m.embedding LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "clauses/search#23",
@@ -227,9 +247,8 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (movie:Movie)\n  SEARCH node IN (\n    VECTOR INDEX moviePlots\n    FOR vector([1, 2, 3], 3, INTEGER)\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "untranscribed",
+      "reason": "The builder refuses a binding variable the MATCH pattern does not declare, because the name cannot be resolved in the build scope."
     },
     {
       "id": "clauses/search#24",
@@ -277,9 +296,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR \"nils\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'nils' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. Double-quoted strings render single-quoted, and the alias named score renders as escaped."
     },
     {
       "id": "clauses/search#27",
@@ -287,9 +307,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR 'Nils'\n    SKIP 1\n    LIMIT 1\n  )\nRETURN node.name AS name,\n       node.team AS team",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_skip",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'Nils' SKIP 1 LIMIT 1) RETURN `node`.`name` AS `name`, `node`.team AS team",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named name render as escaped identifiers."
     },
     {
       "id": "clauses/search#28",
@@ -297,9 +318,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH ()-[relationship]->()\n  SEARCH relationship IN (\n    FULLTEXT INDEX communications\n    FOR \"meeting\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN type(relationship), relationship.message, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_relationship",
+      "expected": "CYPHER 25 MATCH ()-[`relationship`]->() SEARCH `relationship` IN (FULLTEXT INDEX communications FOR 'meeting' LIMIT 5) SCORE AS `score` RETURN type(`relationship`), `relationship`.message, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable relationship and the alias named score render as escaped identifiers."
     },
     {
       "id": "clauses/search#29",
@@ -307,9 +329,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR '\"Nils-Erik\"'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_phrase",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR '\\\"Nils-Erik\\\"' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "clauses/search#30",
@@ -317,9 +340,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR 'nils AND kernel'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, node.team, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_boolean",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'nils AND kernel' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `node`.team, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "clauses/search#31",
@@ -327,9 +351,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR 'team:\"Operations\"'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, node.team, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_property_scope",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'team:\\\"Operations\\\"' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `node`.team, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "clauses/search#32",
@@ -337,9 +362,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX reviews\n    FOR 'late'\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, node.peerReviews, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_list_values",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX reviews FOR 'late' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `node`.peerReviews, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The binding variable node and the alias named score render as escaped identifiers."
     },
     {
       "id": "clauses/search#33",
@@ -347,9 +373,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH ()-[relationship]->()\n  SEARCH relationship IN (\n    FULLTEXT INDEX communications\n    FOR \"reportedly\" WITH ANALYZER \"english\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN type(relationship), relationship.message, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#fulltext_query_analyzer",
+      "expected": "CYPHER 25 MATCH ()-[`relationship`]->() SEARCH `relationship` IN (FULLTEXT INDEX communications FOR 'reportedly' WITH ANALYZER 'english' LIMIT 5) SCORE AS `score` RETURN type(`relationship`), `relationship`.message, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. Double-quoted strings render single-quoted, and the alias named score renders as escaped."
     },
     {
       "id": "clauses/search#34",
@@ -357,9 +384,10 @@
       "statement": 1,
       "role": "test-fail",
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR movie.embedding\n    LIMIT 4\n  )\nRETURN movie.title AS title",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "clauses/search#vector_query_self_reference",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR movie.embedding LIMIT 4) RETURN movie.title AS title",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     }
   ]
 }

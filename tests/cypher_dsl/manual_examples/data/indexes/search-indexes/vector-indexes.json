@@ -56,9 +56,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (m:Movie {title: 'Godfather, The'})\nMATCH (movie: Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR m.embedding\n    LIMIT 5\n  ) SCORE AS score\nRETURN movie.title AS title, movie.plot AS plot, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "indexes/search-indexes/vector-indexes#search_similar_films",
+      "expected": "CYPHER 25 MATCH (m:Movie {title: 'Godfather, The'}) MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR m.embedding LIMIT 5) SCORE AS `score` RETURN movie.title AS title, movie.plot AS plot, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. The alias named score renders as an escaped identifier."
     },
     {
       "id": "indexes/search-indexes/vector-indexes#7",

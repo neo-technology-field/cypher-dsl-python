@@ -28,6 +28,34 @@ if TYPE_CHECKING:
 AUDIT_IMAGE = "neo4j:enterprise"
 _STATEMENT_ERROR_PREFIX = "Neo.ClientError.Statement."
 _PROCEDURE_NOT_FOUND = "Neo.ClientError.Procedure.ProcedureNotFound"
+_SEARCH_INDEX_SETUP = (
+    """CREATE VECTOR INDEX moviePlots IF NOT EXISTS
+FOR (m:Movie) ON m.embedding
+WITH [m.rating]
+OPTIONS {
+  indexConfig: {
+    `vector.similarity_function`: 'cosine',
+    `vector.dimensions`: 3,
+    `vector.quantization.type`: 'none'
+  }
+}""",
+    """CREATE VECTOR INDEX reviewEmbeddings IF NOT EXISTS
+FOR ()-[r:REVIEWED]-() ON r.embedding
+OPTIONS {
+  indexConfig: {
+    `vector.similarity_function`: 'cosine',
+    `vector.dimensions`: 3,
+    `vector.quantization.type`: 'none'
+  }
+}""",
+    """CREATE FULLTEXT INDEX namesAndTeams IF NOT EXISTS
+FOR (n:Employee|Manager) ON EACH [n.name, n.team]
+OPTIONS {indexConfig: {`fulltext.analyzer`: 'english'}}""",
+    """CREATE FULLTEXT INDEX communications IF NOT EXISTS
+FOR ()-[r:REVIEWED|EMAILED]-() ON EACH [r.message]
+OPTIONS {indexConfig: {`fulltext.analyzer`: 'english'}}""",
+)
+_AWAIT_INDEXES = "CALL db.awaitIndexes()"
 
 
 class AuditError(RuntimeError):
@@ -236,6 +264,18 @@ def new_container(image: str = AUDIT_IMAGE) -> Neo4jContainer:
     )
 
 
+def _prepare_search_indexes(driver: Driver) -> None:
+    """Create the search indexes the audited renders name and wait for them to be online.
+
+    ``EXPLAIN`` resolves a named search index while planning, so the disposable server needs
+    the indexes the suite's SEARCH renders use. The statements are fixed and run only in the
+    audit container, never against a shared or user database.
+    """
+    for statement in _SEARCH_INDEX_SETUP:
+        driver.execute_query(statement, database_="neo4j")
+    driver.execute_query(_AWAIT_INDEXES, database_="neo4j")
+
+
 def _image_digest(container: Neo4jContainer) -> str:
     """Return the repository digest of the running image, or its image ID when absent."""
     image = container.get_wrapped_container().image
@@ -264,6 +304,7 @@ def audit_in_container(records: Sequence[RecordedRender]) -> tuple[AuditReport, 
         version, edition = str(result.records[0]["version"]), str(result.records[0]["edition"])
         if edition.lower() != "enterprise":
             raise AuditError(f"The audit requires Neo4j Enterprise, but the container reports {edition}.")
+        _prepare_search_indexes(driver)
         report = audit_records(records, lambda command, parameters: explain(driver, command, parameters))
         digest = _image_digest(container)
     return report, version, edition, digest

@@ -48,3 +48,7 @@
 
 ## [0.2.1]
 - added `RelationshipType.type` for using declared relationship types in core patterns
+- added `SEARCH` through `Builder.vector_search()` and `Builder.fulltext_search()`
+
+## [0.3.0]
+- added `SEARCH` through `Builder.vector_search()` and `Builder.fulltext_search()`

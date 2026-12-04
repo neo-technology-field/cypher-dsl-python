@@ -17,6 +17,7 @@ from cypher_dsl.clauses.merge import MergeAction, MergeClause
 from cypher_dsl.clauses.projection import ProjectionClause
 from cypher_dsl.clauses.remove import RemoveClause, RemoveTarget
 from cypher_dsl.clauses.return_ import ReturnClause
+from cypher_dsl.clauses.search import FulltextSearch, VectorSearch
 from cypher_dsl.clauses.set_ import SetClause
 from cypher_dsl.clauses.unwind import UnwindClause
 from cypher_dsl.clauses.walk import require_clause_sequence, write_clauses
@@ -31,7 +32,7 @@ from cypher_dsl.expressions.base import (
     coerce_condition,
     coerce_expression,
 )
-from cypher_dsl.expressions.values import SortItem, SymbolicName, Variable, lit
+from cypher_dsl.expressions.values import Parameter, SortItem, SymbolicName, Variable, lit
 from cypher_dsl.fragment import CypherWriter
 from cypher_dsl.patterns.graph_pattern import GraphPattern
 from cypher_dsl.patterns.nodes import PatternElement
@@ -173,6 +174,52 @@ class Builder(Immutable):
     def optional_match(self, *patterns: PatternElement) -> Builder:
         """Append an OPTIONAL MATCH clause."""
         return self._with_pattern_clause(patterns, optional=True)
+
+    def vector_search(
+        self,
+        binding: str | Variable,
+        index: str | Parameter,
+        query: ExpressionInput,
+        limit: ExpressionInput,
+        where: ConditionInput | None = None,
+        score: str | Variable | None = None,
+    ) -> Builder:
+        """Attach a vector-index SEARCH to the MATCH that immediately precedes it.
+
+        ``binding`` is a node or relationship variable from that match, ``index`` is an
+        index name or a parameter, and ``limit`` is required. ``where`` filters inside the
+        search, unlike the match's own filter, which runs after it. ``score`` names the
+        similarity column, readable by the match's filter and by later clauses but not
+        inside the search. One match carries one search. The syntax needs Cypher 25 and
+        Neo4j 2026.01.
+        """
+        owner = self._search_owner()
+        search = VectorSearch(binding, index, query, limit, where, score)
+        return Builder((*self.clauses[:-1], owner.with_search(search)))
+
+    def fulltext_search(
+        self,
+        binding: str | Variable,
+        index: str | Parameter,
+        query: ExpressionInput,
+        limit: ExpressionInput,
+        analyzer: ExpressionInput | None = None,
+        skip: ExpressionInput | None = None,
+        score: str | Variable | None = None,
+    ) -> Builder:
+        """Attach a full-text-index SEARCH to the MATCH that immediately precedes it.
+
+        ``binding`` is a node or relationship variable from that match, ``index`` is an
+        index name or a parameter, and ``limit`` is required. ``analyzer`` adds
+        ``WITH ANALYZER`` to the query, ``skip`` drops earlier results, and ``score`` names
+        the relevance column, readable by the match's filter and by later clauses but not
+        inside the search. A full-text search takes no filter of its own, so a filter
+        belongs to the match. One match carries one search. The syntax needs Cypher 25 and
+        Neo4j 2026.09.
+        """
+        owner = self._search_owner()
+        search = FulltextSearch(binding, index, query, limit, analyzer, skip, score)
+        return Builder((*self.clauses[:-1], owner.with_search(search)))
 
     def unwind(self, values: ExpressionInput, variable: Variable) -> Builder:
         """Append an UNWIND clause that binds one variable to each element."""
@@ -482,6 +529,12 @@ class Builder(Immutable):
         owner = self.clauses[-1] if self.clauses else None
         if not isinstance(owner, ProjectionClause):
             raise DslError(f"{keyword} modifies a WITH or RETURN projection, not {type(owner).__name__}.")
+        return owner
+
+    def _search_owner(self) -> MatchClause:
+        owner = self.clauses[-1] if self.clauses else None
+        if not isinstance(owner, MatchClause):
+            raise InvalidClauseOrderError("SEARCH must follow the MATCH or OPTIONAL MATCH it belongs to.")
         return owner
 
     def _require_no_return(self, keyword: str) -> None:

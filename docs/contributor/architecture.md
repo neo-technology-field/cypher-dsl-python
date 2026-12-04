@@ -232,6 +232,9 @@ data and no server connection:
 - What a failing inner transaction rolls back, and what an error policy reports for a
   batch the library never runs.
 - `MERGE` identity and creation semantics, including an undirected relationship.
+- Whether a `SEARCH` binding names an index of the right kind, whether the pattern around
+  it has the shape a search accepts, and whether its query, limit, analyzer, skip and
+  filter operands have the types the server requires.
 
 A rendering test proves text, not acceptance. The audit in
 [Testing the package](testing.md) sends the text to `EXPLAIN` when acceptance matters.
@@ -240,8 +243,9 @@ A rendering test proves text, not acceptance. The audit in
 
 `AstNode.children` is a property that returns a node's children in the order the node
 writes them. Each node that holds children overrides the property and returns them itself;
-a leaf inherits an empty tuple. `MatchClause` returns its patterns and then its filter.
-`NodePattern` returns its label expression, property map and predicate, in that order.
+a leaf inherits an empty tuple. `MatchClause` returns its patterns, then its `SEARCH` when
+present, then its filter. `NodePattern` returns its label expression, property map and
+predicate, in that order.
 `RelationshipPattern` returns the start node once and then each relationship, and
 `Relationship` returns its type, properties, predicate, quantifier and reached node.
 
@@ -266,13 +270,17 @@ declared release. The floors in the source are:
 | `GROUP BY` | Cypher 25 | 2026.07 |
 | `IS LABELED` | Cypher 25 | 2026.04 |
 | `PARAMETERISED PATH SELECTOR` | Cypher 25 | 2025.06 |
+| `SEARCH FULLTEXT INDEX` | Cypher 25 | 2026.09 |
+| `SEARCH IN FILTER` | none | 2026.06 |
+| `SEARCH VECTOR INDEX` | Cypher 25 | 2026.01 |
 
 `PARAMETERISED PATH SELECTOR` covers a parameter count passed to `shortest()` or
 `any_paths()`. `DYNAMIC LABELS` covers a node label, a relationship type and a `SET` or
 `REMOVE` label write. A dynamic term in the colon-form predicate is Cypher 25 only from
 2025.07, and a dynamic property write keeps its own 5.24 floor. `ON ERROR RETRY` records
 no language pin: Neo4j 2025.03 accepts the clause under the default language and under
-`CYPHER 5`.
+`CYPHER 5`. `SEARCH IN FILTER` records no pin of its own, because the vector search that
+carries the filter already pins Cypher 25.
 
 - `Language.AUTO` returns the language a requirement pins, or no prefix when none pins one.
 - A pinned language must match every pinned requirement. A mismatch is refused.

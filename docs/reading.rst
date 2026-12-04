@@ -2,8 +2,8 @@ Read data
 =========
 
 .. meta::
-   :description: Covers reading and filtering data with matches, conditions, projections,
-      ordering, grouping and comprehensions
+   :description: Covers reading and filtering data with matches, search, conditions,
+      projections, ordering, grouping and comprehensions
 
 Reading starts with ``match`` or ``optional_match`` and ends with ``returning``. Filters
 belong to the :ref:`clause <clause>` they constrain, conditions are
@@ -69,6 +69,87 @@ written as an unlabelled :ref:`reference <reference-a-bound-node>`:
     OPTIONAL MATCH (p)-[r:ACTED_IN]->(m:Movie)
       WHERE m.title = $title
     RETURN p.display_name, m.title
+
+.. _search-clause:
+
+Search a vector or full-text index
+-----------------------------------
+
+``vector_search`` and ``fulltext_search`` attach a ``SEARCH`` subclause to the ``MATCH``
+or ``OPTIONAL MATCH`` that immediately precedes them. The binding is a node or
+relationship variable from that pattern, the index is a name or a parameter, and the limit
+is required.
+One match carries one search, so another search needs another ``MATCH``. A ``where`` call
+after the search still belongs to the match and renders after the ``SEARCH``. Both methods
+return the builder, so they compose with the rest of the fluent API.
+
+``vector_search`` takes an optional ``where`` that becomes the filter inside ``SEARCH``. A
+``score`` alias names the similarity column. ``fulltext_search`` takes ``analyzer`` and
+``skip``, which render ``WITH ANALYZER`` and ``SKIP`` inside the search. A filter after a
+full-text search belongs to the match, because a full-text search has no ``WHERE`` of its
+own. The score alias is readable in the match's filter and in later clauses, but not
+inside the search.
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, Renderer, match, name, node
+
+    movie = node("Movie", name="movie")
+    statement = (
+        match(movie)
+        .vector_search("movie", "moviePlots", [1, 2, 3], 4, score="similarity")
+        .where(name("similarity") > 0.8)
+        .returning(movie["title"], name("similarity"))
+    )
+    renderer = Renderer.get(Configuration(server_version="2026.10", pretty_print=True))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    CYPHER 25
+    MATCH (movie:Movie)
+      SEARCH movie IN (
+        VECTOR INDEX moviePlots
+        FOR [1, 2, 3]
+        LIMIT 4
+      ) SCORE AS similarity
+      WHERE similarity > 0.8
+    RETURN movie.title, similarity
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, Renderer, match, name, node
+
+    employee = node("Employee", name="employee")
+    statement = (
+        match(employee)
+        .fulltext_search(
+            "employee", "namesAndTeams", "nils", 5,
+            analyzer="english", skip=1, score="relevance",
+        )
+        .returning(employee["team"], name("relevance"))
+    )
+    renderer = Renderer.get(Configuration(server_version="2026.10", pretty_print=True))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    CYPHER 25
+    MATCH (employee:Employee)
+      SEARCH employee IN (
+        FULLTEXT INDEX namesAndTeams
+        FOR 'nils' WITH ANALYZER 'english'
+        SKIP 1
+        LIMIT 5
+      ) SCORE AS relevance
+    RETURN employee.team, relevance
+
+Both forms are Cypher 25 syntax. Vector search needs Neo4j 2026.01, full-text search needs
+2026.09, and an ``IN`` test inside the vector filter needs 2026.06. A declaration below a
+floor is refused at render. See :doc:`targets`. The
+`SEARCH manual <https://neo4j.com/docs/cypher-manual/25/clauses/search/>`_ states which
+index each binding needs, which pattern shapes a search accepts, and which operands and
+filter predicates the server allows. Those are the server's checks.
 
 .. _condition-builders:
 

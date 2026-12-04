@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "cypher-dsl"
-version = "0.2.1"
+version = "0.3.0"
 description = "Build Cypher queries as Python syntax objects and render them to text plus parameters."
 readme = "README.md"
 keywords = ["cypher", "neo4j", "query builder", "dsl", "graph database"]

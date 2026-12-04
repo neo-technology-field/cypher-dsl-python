@@ -174,9 +174,10 @@
       "statement": 1,
       "role": "noheader",
       "original": "MATCH (node)\n  SEARCH node IN (\n    FULLTEXT INDEX namesAndTeams\n    FOR \"nils\"\n    LIMIT 5\n  )\n  SCORE AS score\nRETURN node.name, score",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "deprecations-additions-removals-compatibility#fulltext_query_score",
+      "expected": "CYPHER 25 MATCH (`node`) SEARCH `node` IN (FULLTEXT INDEX namesAndTeams FOR 'nils' LIMIT 5) SCORE AS `score` RETURN `node`.`name`, `score`",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires. Double-quoted strings render single-quoted, and the alias named score renders as escaped."
     },
     {
       "id": "deprecations-additions-removals-compatibility#14",
@@ -297,9 +298,10 @@
       "statement": 1,
       "role": "noheader",
       "original": "MATCH (movie:Movie)\n  SEARCH movie IN (\n    VECTOR INDEX moviePlots\n    FOR [1, 2, 3]\n    WHERE movie.rating IN [7.6, 7.7, 8.0]\n    LIMIT 10\n  )\nRETURN movie",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "deprecations-additions-removals-compatibility#vector_in_index_filter_in",
+      "expected": "CYPHER 25 MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR [1, 2, 3] WHERE movie.rating IN [7.6, 7.7, 8.0] LIMIT 10) RETURN movie",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "deprecations-additions-removals-compatibility#25",
@@ -616,9 +618,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH (n)\n  SEARCH n IN (\n    VECTOR INDEX nodeVectorIndex\n    FOR $vectorEmbedding\n    WHERE n.prop > 10\n    LIMIT 5\n  )\nRETURN n",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "deprecations-additions-removals-compatibility#vector_in_index_filter_property",
+      "expected": "CYPHER 25 MATCH (n) SEARCH n IN (VECTOR INDEX nodeVectorIndex FOR $vectorEmbedding WHERE n.prop > 10 LIMIT 5) RETURN n",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "deprecations-additions-removals-compatibility#56",
@@ -626,9 +629,10 @@
       "statement": 1,
       "role": null,
       "original": "MATCH ()-[r]->()\n  SEARCH r IN (\n    VECTOR INDEX relVectorIndex\n    FOR $vectorEmbedding\n    LIMIT 5\n  )\nRETURN r",
-      "status": "not-yet",
-      "gap": "vector and full-text search",
-      "reason": "SEARCH is a clause the builders do not emit"
+      "status": "modified",
+      "transcription": "deprecations-additions-removals-compatibility#vector_relationship_index",
+      "expected": "CYPHER 25 MATCH ()-[r]->() SEARCH r IN (VECTOR INDEX relVectorIndex FOR $vectorEmbedding LIMIT 5) RETURN r",
+      "reason": "The builder prefixes the statement with CYPHER 25, which the SEARCH clause requires."
     },
     {
       "id": "deprecations-additions-removals-compatibility#57.1",

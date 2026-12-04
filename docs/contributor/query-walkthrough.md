@@ -100,7 +100,7 @@ whose adjacent relationships do not meet at the same node object.
 match(acted)
 └── clauses/match.py: match()  ->  Builder().match(acted)
     └── Builder._with_pattern_clause((acted,), optional=False)
-        └── MatchClause(GraphPattern((acted,)), optional=False, where=None)
+        └── MatchClause(GraphPattern((acted,)), optional=False, where=None, search=None)
 ```
 
 The filter builds two expression trees and a conjunction:
@@ -199,9 +199,10 @@ for clause in statement.clauses:
 ```
 
 `MatchClause.build_cypher` writes the keyword, delegates the pattern to
-`GraphPattern.build_cypher`, then appends the filter as `Indented(concat(Line(), ...))`.
-`GraphPattern` collects the pattern's names first and declares them before writing, so a
-node may read a name its own pattern introduces. Here it declares `a`, `m` and `acted`.
+`GraphPattern.build_cypher`, then appends a `SEARCH` when one is attached and the filter as
+`Indented(concat(Line(), ...))`. `GraphPattern` collects the pattern's names first and
+declares them before writing, so a node may read a name its own pattern introduces. Here it
+declares `a`, `m` and `acted`.
 
 The fragment each clause produced:
 
