@@ -9,7 +9,7 @@ from cypher_dsl.clauses.base import Clause
 from cypher_dsl.clauses.return_ import ReturnClause
 from cypher_dsl.clauses.walk import require_clause_sequence
 from cypher_dsl.errors import DslError
-from cypher_dsl.fragment import CypherWriter, Group, Line, Text, concat
+from cypher_dsl.fragment import CypherWriter, Line, Text, concat
 from cypher_dsl.parameters import BindingSnapshot, Requirement, WalkState
 from cypher_dsl.scope import Scope
 from cypher_dsl.statement import CompiledQuery, Statement
@@ -78,7 +78,7 @@ class UnionSyntax(AstNode):
         keyword = "UNION ALL" if self.all else "UNION"
         separator = concat(Line(), Text(keyword), Line())
         rest = concat(*(concat(separator, fragment) for fragment in fragments[1:]))
-        writer.append(Group(concat(fragments[0], rest)))
+        writer.append(concat(fragments[0], rest))
         if not returns_in_every_branch(self):
             return scope
         return scope.exported(branch_scopes[0].names)

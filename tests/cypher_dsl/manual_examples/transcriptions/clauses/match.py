@@ -26,6 +26,7 @@ from cypher_dsl import (
     node,
     param,
     path_phrase,
+    type_,
     with_,
 )
 
@@ -99,7 +100,7 @@ def outgoing_relationship_type() -> Statement:
     oliver = node("Person", properties={"name": "Oliver Stone"})
     relationship = node()
     return (
-        match(oliver.relationship_to(relationship, name="r")).returning(fn("type", name("r")).alias("relType")).build()
+        match(oliver.relationship_to(relationship, name="r")).returning(type_(name("r")).alias("relType")).build()
     )
 
 

@@ -24,6 +24,7 @@ from cypher_dsl import (
     param,
     pattern_comprehension,
     returning,
+    size,
     with_,
 )
 
@@ -236,7 +237,7 @@ def map_indexed_elements() -> Statement:
         .returning(
             list_comprehension(
                 index,
-                fn("range", 0, fn("size", values) - 1),
+                fn("range", 0, size(values) - 1),
                 result=concat(concat(fn("toString", index), ": "), fn("toString", values[index])),
             ).alias("mappedListElements")
         )

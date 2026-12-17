@@ -6,16 +6,16 @@ Call subqueries
       writes with scheduling hints, error policies and status reporting, unions and
       exists, count or collect expressions
 
-A ``CALL`` subquery runs a query body once for every row the outer query holds at that
-point, in its own scope. This library always renders the variable scope clause, so outer
-variables enter the body only through it. The names the body returns become available to
-the clauses after the call.
+``call`` builds a ``CALL`` subquery with a body, its imports and an optional transaction
+modifier. This library always renders the variable scope clause, so outer variables enter
+the body only through it. The names the body returns become available to the clauses after
+the call.
 
 The body is written by the call, under a seed scope built from the imports. A body must
 stay a builder or a union draft when standalone validation cannot resolve a name it reads.
 That can happen when the body reads an import it does not declare and nothing in its own
 text accounts for that name, as in the example below. A body that needs no such binding
-may also be a finalised ``Statement`` or ``UnionStatement``. The call accepts both. Only
+can also be a finalised ``Statement`` or ``UnionStatement``. The call accepts both. Only
 the call knows what it imports.
 
 .. code-block:: python
@@ -39,8 +39,9 @@ the call knows what it imports.
     MATCH (p:Person) CALL (p) { MATCH (m:Movie)
         WHERE m.title = p.favourite RETURN m.title AS title } RETURN title
 
-These statements render on one line. Pretty output does not wrap a short statement either:
-it keeps a group flat while it fits the remaining 120 columns.
+The default render puts a statement on one line. Pretty output starts each clause on a new
+line, so the outer statement and a CALL body each gain their own lines. A group inside a
+clause stays flat while it fits the remaining 120 columns.
 
 A read pattern inside the body names an imported node with or without a label: the
 occurrence renders the text it carries, so ``MATCH (p)`` and ``MATCH (p:Person)`` both
@@ -52,9 +53,8 @@ higher for a dynamic label in ``has_label()`` than in the pattern. A write patte
 an imported name as a bound reference and sends only the name, so endpoint legality is
 Neo4j's check on that rendered reference.
 
-A body that ends in ``RETURN`` is a returning subquery: its output rows become the rows
-after the call. A body that ends in a write clause is a unit subquery: it changes the
-graph without changing the number of rows.
+A body that ends in ``RETURN`` is a returning subquery. A body that ends in a write clause
+is a unit subquery.
 
 Import all, some or no variables
 --------------------------------
@@ -95,9 +95,9 @@ import must be bound by the clauses in front of the call.
 Keep rows the subquery drops
 ----------------------------
 
-``optional_call`` renders ``OPTIONAL CALL``. When the body produces no rows for an
-incoming row, that row survives with ``null`` bindings for the returned names, the same
-way ``OPTIONAL MATCH`` keeps a row without a match.
+``optional_call`` renders ``OPTIONAL CALL``. The `CALL subquery manual
+<https://neo4j.com/docs/cypher-manual/current/subqueries/call-subquery/>`_ states how a
+missing row behaves.
 
 .. code-block:: python
 
@@ -183,9 +183,6 @@ keyword, which Neo4j 5.21 adds.
     } IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS
     RETURN item
 
-The example writes 1,000 clones in ten transactions of 100 rows, with at most four
-running at once.
-
 .. _transaction-disjoint-by:
 
 Set the DISJOINT BY hint
@@ -215,7 +212,7 @@ pin is refused.
 A key can refer to a variable from outside the expression only if the call imports it
 through ``imports`` or ``import_all=True``. Names introduced by the call body and the
 ``REPORT STATUS`` name are not available. A variable bound within a key expression, such
-as the item variable of a list comprehension, follows the expression's own scope.
+as the item variable of a list comprehension, belongs to the expression's own scope.
 
 The library checks only the argument shape and lexical references, not whether a key is
 valid for scheduling. See the `DISJOINT BY manual
@@ -260,8 +257,7 @@ for Neo4j's key rules.
     UNWIND [1, 2] AS item
     CALL (item) {
       CREATE (:Clone {uid: item})
-    } IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS
-      DISJOINT BY (item)
+    } IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS DISJOINT BY (item)
     RETURN item
 
 .. _transaction-error-policies:
@@ -290,7 +286,7 @@ value are server rules, stated in the manual linked below.
 ``RetryOnError`` whose ``then`` is one of those, and the library refuses every other
 policy with a ``DslError``. The call binds the status name after the body and the modifier, so
 neither can read it, and a call that reports a status cannot end the statement: a
-subsequent clause follows it. A status name that repeats an outer or returned name renders
+later clause comes after it. A status name that repeats an outer or returned name renders
 as written, and Neo4j decides whether that is legal.
 
 .. code-block:: python
@@ -341,8 +337,8 @@ what those values mean to a server, including the implicit-transaction requireme
 Process a UNION
 ---------------
 
-``union`` returns a draft, and a draft is a valid call body. This is how a query keeps
-processing rows after a ``UNION``.
+``union`` returns a draft, and a draft is a valid call body. Use it to continue a
+statement after a ``UNION``.
 
 .. code-block:: python
 
@@ -369,12 +365,12 @@ What the library checks
 - Named imports and ``import_all`` cannot be combined.
 - A body must end in ``RETURN``, a write clause, or a ``CALL`` that returns nothing and
   reports no status.
-- A returning body may bind a name the outer query already holds, including a name a
-  wildcard projects. The DSL renders it as given. The server decides whether the
+- A returning body can bind a name the outer query already holds, including a name a
+  wildcard projects. The library renders it as given. The server decides whether the
   redeclaration is legal.
-- A ``WITH`` inside the body may rebind an imported name. The DSL does not check the
+- A ``WITH`` inside the body can rebind an imported name. The library does not check the
   rebinding against the import set.
-- A statement may end with a subquery call when the body does not return and the call
+- A statement can end with a subquery call when the body does not return and the call
   reports no status. A body that ends in ``RETURN``, including ``RETURN *``, needs a
   clause after the call.
 
@@ -391,7 +387,7 @@ The library rejects a returning call as the final clause, whether or not it can 
 returned columns, and a call that reports a status cannot end the statement either. Neo4j
 still decides whether the statement as a whole is valid.
 
-Cypher 5 requires a ``WITH`` between a write clause and a following ``MATCH``,
+Cypher 5 requires a ``WITH`` between a write clause and a later ``MATCH``,
 ``UNWIND`` or ``CALL``. The
 `WITH manual <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states that
 Cypher 25 no longer requires it. The library tracks which columns a query part
@@ -439,9 +435,8 @@ are the concise form without a body.
         WHERE d.`name` = $dog_name } RETURN p.`name`
 
 A pattern element is accepted where the body is one pattern, and the rendered text names
-the ``MATCH`` keyword. A final ``RETURN`` in the body is optional and its columns are
-discarded: ``EXISTS`` tests only whether the body produces a row. A union body follows the
-rule the ``UNION`` builder applies to branches.
+the ``MATCH`` keyword. A final ``RETURN`` in the body is optional. A union body obeys the
+rule that the ``UNION`` builder applies to branches.
 
 .. code-block:: python
 
@@ -520,8 +515,8 @@ is not produced.
 
 A union body is checked for one shape rule. A ``UNION ALL`` body without ``RETURN`` is
 accepted, because counting rows does not need columns. A plain ``UNION`` body needs
-``RETURN`` in every branch, because duplicate removal does. The scope rules are the ones
-``EXISTS`` follows above.
+``RETURN`` in every branch, because duplicate removal does. The scope rules match the rules for
+``EXISTS`` above.
 
 .. _collect-subquery:
 

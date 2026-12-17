@@ -21,7 +21,27 @@ from cypher_dsl.expressions.comprehensions import (
     single,
 )
 from cypher_dsl.expressions.conditionals import case, case_when
-from cypher_dsl.expressions.functions import asterisk, count, element_id, fn, length, nodes, raw, relationships
+from cypher_dsl.expressions.functions import (
+    asterisk,
+    coalesce,
+    count,
+    element_id,
+    fn,
+    head,
+    length,
+    nodes,
+    properties,
+    raw,
+    relationships,
+    size,
+    to_boolean,
+    to_boolean_or_null,
+    to_float,
+    to_float_or_null,
+    to_integer,
+    to_integer_or_null,
+    type_,
+)
 from cypher_dsl.expressions.label_predicates import has_label, is_labeled, is_not_labeled
 from cypher_dsl.expressions.labels import ANY_LABEL, dynamic_label, label, label_all, label_any
 from cypher_dsl.expressions.map_projections import map_projection
@@ -67,6 +87,7 @@ __all__ = [
     "call_procedure",
     "case",
     "case_when",
+    "coalesce",
     "collect_subquery",
     "concat",
     "condition",
@@ -81,6 +102,7 @@ __all__ = [
     "exists",
     "fn",
     "has_label",
+    "head",
     "in_",
     "is_labeled",
     "is_not_labeled",
@@ -109,6 +131,7 @@ __all__ = [
     "path_pattern",
     "path_phrase",
     "pattern_comprehension",
+    "properties",
     "raw",
     "reduce",
     "relationships",
@@ -116,7 +139,15 @@ __all__ = [
     "set_labels",
     "shortest",
     "single",
+    "size",
     "starts_with",
+    "to_boolean",
+    "to_boolean_or_null",
+    "to_float",
+    "to_float_or_null",
+    "to_integer",
+    "to_integer_or_null",
+    "type_",
     "union",
     "unwind",
     "update_properties",

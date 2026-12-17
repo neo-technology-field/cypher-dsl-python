@@ -6,7 +6,7 @@ LET, which the transcriptions do not emit, so it carries no transcription.
 
 from collections.abc import Callable
 
-from cypher_dsl import Statement, concat, create, fn, match, name, node, param
+from cypher_dsl import Statement, coalesce, concat, create, match, name, node, param
 
 
 def setup_example_graph() -> Statement:
@@ -72,7 +72,7 @@ def concatenate_three_properties() -> Statement:
 def concatenate_with_coalesce() -> Statement:
     """Join the name parts, skipping a missing middle name."""
     person = node("Person", name="p")
-    middle = fn("coalesce", concat(" ", person["middleName"]), "")
+    middle = coalesce(concat(" ", person["middleName"]), "")
     return (
         match(person)
         .returning(concat(concat(concat(person["firstName"], middle), " "), person["lastName"]).alias("fullName"))

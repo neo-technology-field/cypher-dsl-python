@@ -16,6 +16,8 @@ from cypher_dsl import (
     map_,
     name,
     returning,
+    to_float,
+    to_integer,
     with_,
 )
 
@@ -27,9 +29,9 @@ def point_map(**coordinates: ExpressionInput) -> FunctionInvocation:
 
 def distance_between_points() -> Statement:
     """Bind two WGS-84 points and return their distance in whole kilometres."""
-    first = point_map(latitude=fn("toFloat", "13.43"), longitude=fn("toFloat", "56.21")).alias("p1")
-    second = point_map(latitude=fn("toFloat", "13.10"), longitude=fn("toFloat", "56.41")).alias("p2")
-    kilometres = fn("toInteger", fn("point.distance", name("p1"), name("p2")) / 1000).alias("km")
+    first = point_map(latitude=to_float("13.43"), longitude=to_float("56.21")).alias("p1")
+    second = point_map(latitude=to_float("13.10"), longitude=to_float("56.41")).alias("p2")
+    kilometres = to_integer(fn("point.distance", name("p1"), name("p2")) / 1000).alias("km")
     return with_(first, second).returning(kilometres).build()
 
 

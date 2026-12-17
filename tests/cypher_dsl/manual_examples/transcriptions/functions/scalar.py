@@ -10,9 +10,11 @@ from collections.abc import Callable
 
 from cypher_dsl import (
     Statement,
+    coalesce,
     create,
     element_id,
     fn,
+    head,
     length,
     list_,
     lit,
@@ -21,8 +23,17 @@ from cypher_dsl import (
     node,
     path_phrase,
     pattern_comprehension,
+    properties,
     raw,
     returning,
+    size,
+    to_boolean,
+    to_boolean_or_null,
+    to_float,
+    to_float_or_null,
+    to_integer,
+    to_integer_or_null,
+    type_,
     unwind,
 )
 
@@ -60,7 +71,7 @@ def cardinality_of_list() -> Statement:
 def cardinality_of_map() -> Statement:
     """Return the size of a map literal and compare it with the size of its keys."""
     counted = fn("cardinality", lit({"a": 1, "b": 2}))
-    compared = counted == fn("size", fn("keys", lit({"a": 1, "b": 2})))
+    compared = counted == size(fn("keys", lit({"a": 1, "b": 2})))
     return returning(counted.alias("result"), compared.alias("sameAsSizeKeys")).build()
 
 
@@ -94,7 +105,7 @@ def coalesce_hair_colour_or_eyes() -> Statement:
     return (
         match(person)
         .where(person["name"] == "Alice")
-        .returning(fn("coalesce", person["hairColor"], person["eyes"]))
+        .returning(coalesce(person["hairColor"], person["eyes"]))
         .build()
     )
 
@@ -124,7 +135,7 @@ def head_of_liked_colours() -> Statement:
     return (
         match(person)
         .where(person["name"] == "Eskil")
-        .returning(person["likedColors"], fn("head", person["likedColors"]))
+        .returning(person["likedColors"], head(person["likedColors"]))
         .build()
     )
 
@@ -188,7 +199,7 @@ def coalesce_null_if_eye_colour() -> Statement:
         match(person)
         .returning(
             person["name"].alias("name"),
-            fn("coalesce", fn("nullIf", person["eyes"], "Brown"), "Hazel").alias("eyeColor"),
+            coalesce(fn("nullIf", person["eyes"], "Brown"), "Hazel").alias("eyeColor"),
         )
         .build()
     )
@@ -197,7 +208,7 @@ def coalesce_null_if_eye_colour() -> Statement:
 def properties_of_created_node() -> Statement:
     """Create a person and return their property map."""
     person = node("Person", name="p", properties={"name": "Stefan", "city": "Berlin"})
-    return create(person).returning(fn("properties", person)).build()
+    return create(person).returning(properties(person)).build()
 
 
 def random_uuid() -> Statement:
@@ -207,18 +218,18 @@ def random_uuid() -> Statement:
 
 def size_of_list() -> Statement:
     """Return the number of elements in a list of strings."""
-    return returning(fn("size", lit(["Alice", "Bob"]))).build()
+    return returning(size(lit(["Alice", "Bob"]))).build()
 
 
 def size_of_property() -> Statement:
     """Return the length of each name longer than six characters."""
     person = node(name="a")
-    return match(person).where(fn("size", person["name"]) > 6).returning(fn("size", person["name"])).build()
+    return match(person).where(size(person["name"]) > 6).returning(size(person["name"])).build()
 
 
 def size_of_vector() -> Statement:
     """Return the size of an INTEGER8 vector."""
-    return returning(fn("size", fn("vector", lit([1, 2, 3]), 3, raw("INTEGER8"))).alias("size")).build()
+    return returning(size(fn("vector", lit([1, 2, 3]), 3, raw("INTEGER8"))).alias("size")).build()
 
 
 def start_node_of_relationship() -> Statement:
@@ -233,47 +244,47 @@ def timestamp() -> Statement:
     return returning(fn("timestamp")).build()
 
 
-def to_boolean() -> Statement:
+def convert_to_boolean() -> Statement:
     """Convert a string and a number to booleans."""
-    return returning(fn("toBoolean", "true"), fn("toBoolean", "not a boolean"), fn("toBoolean", 0)).build()
+    return returning(to_boolean("true"), to_boolean("not a boolean"), to_boolean(0)).build()
 
 
-def to_boolean_or_null() -> Statement:
+def convert_to_boolean_or_null() -> Statement:
     """Convert a string and numbers to booleans, returning null for the invalid inputs."""
     return returning(
-        fn("toBooleanOrNull", "true"),
-        fn("toBooleanOrNull", "not a boolean"),
-        fn("toBooleanOrNull", 0),
-        fn("toBooleanOrNull", 1.5),
+        to_boolean_or_null("true"),
+        to_boolean_or_null("not a boolean"),
+        to_boolean_or_null(0),
+        to_boolean_or_null(1.5),
     ).build()
 
 
-def to_float() -> Statement:
+def convert_to_float() -> Statement:
     """Convert a string to a float, returning null for the invalid input."""
-    return returning(fn("toFloat", "11.5"), fn("toFloat", "not a number")).build()
+    return returning(to_float("11.5"), to_float("not a number")).build()
 
 
-def to_float_or_null() -> Statement:
+def convert_to_float_or_null() -> Statement:
     """Convert a string and a boolean to floats, returning null for the invalid inputs."""
     return returning(
-        fn("toFloatOrNull", "11.5"),
-        fn("toFloatOrNull", "not a number"),
-        fn("toFloatOrNull", True),
+        to_float_or_null("11.5"),
+        to_float_or_null("not a number"),
+        to_float_or_null(True),
     ).build()
 
 
-def to_integer() -> Statement:
+def convert_to_integer() -> Statement:
     """Convert a string and a boolean to integers."""
-    return returning(fn("toInteger", "42"), fn("toInteger", "not a number"), fn("toInteger", True)).build()
+    return returning(to_integer("42"), to_integer("not a number"), to_integer(True)).build()
 
 
-def to_integer_or_null() -> Statement:
+def convert_to_integer_or_null() -> Statement:
     """Convert values to integers, returning null for the invalid inputs."""
     return returning(
-        fn("toIntegerOrNull", "42"),
-        fn("toIntegerOrNull", "not a number"),
-        fn("toIntegerOrNull", True),
-        fn("toIntegerOrNull", lit(["A", "B", "C"])),
+        to_integer_or_null("42"),
+        to_integer_or_null("not a number"),
+        to_integer_or_null(True),
+        to_integer_or_null(lit(["A", "B", "C"])),
     ).build()
 
 
@@ -281,7 +292,7 @@ def type_of_relationship() -> Statement:
     """Return the type of every relationship out of Alice."""
     person = node(name="n")
     relationship = person.relationship_to(node(), name="r")
-    return match(relationship).where(person["name"] == "Alice").returning(fn("type", name("r"))).build()
+    return match(relationship).where(person["name"] == "Alice").returning(type_(name("r"))).build()
 
 
 def value_type() -> Statement:
@@ -296,7 +307,7 @@ def size_of_pattern_comprehension() -> Statement:
     path = name("p")
     chain = alice.relationship_to(node()).relationship_to(node())
     comprehension = pattern_comprehension(path_phrase(chain, variable=path), path)
-    return match(alice).where(alice["name"] == "Alice").returning(fn("size", comprehension).alias("fof")).build()
+    return match(alice).where(alice["name"] == "Alice").returning(size(comprehension).alias("fof")).build()
 
 
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
@@ -325,12 +336,12 @@ TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {
     "functions/scalar#size_of_vector": size_of_vector,
     "functions/scalar#start_node_of_relationship": start_node_of_relationship,
     "functions/scalar#timestamp": timestamp,
-    "functions/scalar#to_boolean": to_boolean,
-    "functions/scalar#to_boolean_or_null": to_boolean_or_null,
-    "functions/scalar#to_float": to_float,
-    "functions/scalar#to_float_or_null": to_float_or_null,
-    "functions/scalar#to_integer": to_integer,
-    "functions/scalar#to_integer_or_null": to_integer_or_null,
+    "functions/scalar#to_boolean": convert_to_boolean,
+    "functions/scalar#to_boolean_or_null": convert_to_boolean_or_null,
+    "functions/scalar#to_float": convert_to_float,
+    "functions/scalar#to_float_or_null": convert_to_float_or_null,
+    "functions/scalar#to_integer": convert_to_integer,
+    "functions/scalar#to_integer_or_null": convert_to_integer_or_null,
     "functions/scalar#type_of_relationship": type_of_relationship,
     "functions/scalar#value_type": value_type,
     "functions/scalar#size_of_pattern_comprehension": size_of_pattern_comprehension,

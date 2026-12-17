@@ -9,7 +9,7 @@ from cypher_dsl.clauses.return_ import ReturnClause
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.base import Expression
 from cypher_dsl.expressions.operators import Condition
-from cypher_dsl.fragment import Group, Indented, Line, concat
+from cypher_dsl.fragment import Indented, Line, concat
 from cypher_dsl.patterns.nodes import PatternElement
 from cypher_dsl.statements.composition import UnionSyntax, build_body, returns_in_every_branch
 
@@ -66,7 +66,7 @@ class SubqueryExpression(Expression):
         inner.append(Indented(concat(Line(), body.finish())))
         inner.append(Line())
         inner.text("}")
-        writer.append(Group(inner.finish()))
+        writer.append(inner.finish())
         return scope
 
 

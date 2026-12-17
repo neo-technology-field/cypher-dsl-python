@@ -172,13 +172,187 @@ def fn(function_name: str, *arguments: ExpressionInput) -> FunctionInvocation:
 
     Example:
         >>> from cypher_dsl import Configuration, fn, lit, returning
-        >>> returning(fn("coalesce", lit(None), "unknown")).build().render(Configuration(server_version="5.26")).cypher
-        "RETURN coalesce(null, 'unknown')"
+        >>> returning(fn("nullIf", lit("abc"), "def")).build().render(Configuration(server_version="5.26")).cypher
+        "RETURN nullIf('abc', 'def')"
     """
     return FunctionInvocation(
         tuple(function_name.split(".")),
         tuple(coerce_expression(argument) for argument in arguments),
     )
+
+
+def coalesce(value: ExpressionInput, *fallbacks: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``coalesce`` invocation over a value and zero or more fallbacks.
+
+    The Python signature requires the value and accepts zero or more fallbacks. The library
+    does not check the arguments, so the server decides whether the call is valid.
+
+    Example:
+        >>> from cypher_dsl import Configuration, coalesce, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(coalesce(person["nickname"], "unknown"))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        "MATCH (p:Person) RETURN coalesce(p.nickname, 'unknown')"
+    """
+    return fn("coalesce", value, *fallbacks)
+
+
+def head(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``head`` invocation.
+
+    The library does not check the value; the server does. The
+    `scalar functions manual <https://neo4j.com/docs/cypher-manual/5/functions/scalar/>`_
+    states the operand rules.
+
+    Example:
+        >>> from cypher_dsl import Configuration, head, match, node
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(head(person["tags"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN head(p.tags)'
+    """
+    return fn("head", value)
+
+
+def properties(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``properties`` invocation.
+
+    The library does not check the value; the server does. The
+    `scalar functions manual <https://neo4j.com/docs/cypher-manual/5/functions/scalar/>`_
+    states the operand rules.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, properties
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(properties(person))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN properties(p)'
+    """
+    return fn("properties", value)
+
+
+def size(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``size`` invocation.
+
+    The library does not check the value; the server does. The
+    `scalar functions manual <https://neo4j.com/docs/cypher-manual/5/functions/scalar/>`_
+    states the operand rules.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, size
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(size(person["tags"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN size(p.tags)'
+    """
+    return fn("size", value)
+
+
+def to_boolean(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toBoolean`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_boolean
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_boolean(person["enabled"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toBoolean(p.enabled)'
+    """
+    return fn("toBoolean", value)
+
+
+def to_boolean_or_null(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toBooleanOrNull`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_boolean_or_null
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_boolean_or_null(person["enabled"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toBooleanOrNull(p.enabled)'
+    """
+    return fn("toBooleanOrNull", value)
+
+
+def to_float(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toFloat`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_float
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_float(person["rating"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toFloat(p.rating)'
+    """
+    return fn("toFloat", value)
+
+
+def to_float_or_null(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toFloatOrNull`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_float_or_null
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_float_or_null(person["rating"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toFloatOrNull(p.rating)'
+    """
+    return fn("toFloatOrNull", value)
+
+
+def to_integer(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toInteger`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_integer
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_integer(person["age"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toInteger(p.age)'
+    """
+    return fn("toInteger", value)
+
+
+def to_integer_or_null(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``toIntegerOrNull`` invocation.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, node, to_integer_or_null
+        >>> person = node("Person", name="p")
+        >>> statement = match(person).returning(to_integer_or_null(person["age"]))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person) RETURN toIntegerOrNull(p.age)'
+    """
+    return fn("toIntegerOrNull", value)
+
+
+def type_(value: ExpressionInput) -> FunctionInvocation:
+    """
+    Build a ``type`` invocation.
+
+    The trailing underscore keeps the Python builtin name ``type`` free, and the rendered
+    Cypher name is ``type``. The library does not check the value; the server does. The
+    `scalar functions manual <https://neo4j.com/docs/cypher-manual/5/functions/scalar/>`_
+    states the operand rules.
+
+    Example:
+        >>> from cypher_dsl import Configuration, match, name, node, type_
+        >>> acted = node("Person", name="p").relationship_to(node("Movie"), "ACTED_IN", name="r")
+        >>> statement = match(acted).returning(type_(name("r")))
+        >>> statement.build().render(Configuration(server_version="5.26")).cypher
+        'MATCH (p:Person)-[r:ACTED_IN]->(:Movie) RETURN type(r)'
+    """
+    return fn("type", value)
 
 
 def count(value: ExpressionInput, distinct: bool = False) -> FunctionInvocation:
@@ -295,11 +469,22 @@ __all__ = [
     "FunctionInvocation",
     "RawExpression",
     "asterisk",
+    "coalesce",
     "count",
     "element_id",
     "fn",
+    "head",
     "length",
     "nodes",
+    "properties",
     "raw",
     "relationships",
+    "size",
+    "to_boolean",
+    "to_boolean_or_null",
+    "to_float",
+    "to_float_or_null",
+    "to_integer",
+    "to_integer_or_null",
+    "type_",
 ]

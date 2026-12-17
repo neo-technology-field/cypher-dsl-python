@@ -10,13 +10,13 @@ from cypher_dsl import (
     Statement,
     asterisk,
     create,
-    fn,
     lit,
     match,
     name,
     node,
     path_phrase,
     pattern_comprehension,
+    type_,
 )
 
 
@@ -47,7 +47,7 @@ def return_the_relationship_type() -> Statement:
     person = node("Person", properties={"name": "Keanu Reeves"}, name="p")
     movie = node(name="m")
     credited = person.relationship_to(movie, "ACTED_IN", name="r")
-    return match(credited).returning(fn("type", name("r"))).build()
+    return match(credited).returning(type_(name("r"))).build()
 
 
 def return_one_property() -> Statement:

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from cypher_dsl.clauses.base import Clause
 from cypher_dsl.clauses.return_ import ReturnClause
 from cypher_dsl.errors import DslError, InvalidClauseOrderError
-from cypher_dsl.fragment import CypherWriter, Group, Line
+from cypher_dsl.fragment import CypherWriter, Line
 
 if TYPE_CHECKING:
     from cypher_dsl.scope import Scope
@@ -30,7 +30,7 @@ def require_clause_sequence(clauses: tuple[Clause, ...]) -> None:
 
 
 def write_clauses(clauses: tuple[Clause, ...], scope: Scope, writer: CypherWriter) -> Scope:
-    """Write clauses in order, join them with layout breaks, and return the scope they leave."""
+    """Write clauses in order, start each clause on a new line under pretty printing, and return the scope."""
     # A nested clause body is its own write scope, so it starts without the enclosing pattern's context.
     body = CypherWriter(writer.state)
     for index, clause in enumerate(clauses):
@@ -40,7 +40,7 @@ def write_clauses(clauses: tuple[Clause, ...], scope: Scope, writer: CypherWrite
         clause_scope = clause.build_cypher(scope, frame)
         scope = clause.localise_reads(clause_scope, frame.reads)
         body.append(frame.finish())
-    writer.append(Group(body.finish()))
+    writer.append(body.finish())
     return scope
 
 

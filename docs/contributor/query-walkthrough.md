@@ -287,9 +287,9 @@ The `WHERE` line is two columns deep because `Indented` added one level of
 `INDENT_WIDTH` (2) to a `Line` that follows the `MATCH`. The `RETURN` starts a new clause
 at column 0 because `write_clauses` puts a `Line` between clauses at nesting level 0.
 
-Pretty output is fit-first. A statement that fits within 120 columns on one line stays on
-one line even with `pretty_print=True`. A nested body that fits stays inline too, which is
-why a short `CALL` body is not always expanded.
+Pretty output starts each clause on a new line, so a short statement gains one line per
+clause. A group inside a clause stays flat while it fits the remaining 120 columns, so a
+short pattern or modifier list stays inline.
 
 ### The result
 

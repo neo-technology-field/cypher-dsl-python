@@ -180,9 +180,9 @@ is that nesting level. The fit test is separate: it measures the remaining colum
 column where the group starts, not from the line start. The two consequences a contributor
 must expect:
 
-- Pretty output is fit-first. A group stays flat while it fits the remaining width, so a
-  short statement or a short nested body stays inline. A single token longer than the width
-  is not broken.
+- Pretty output starts each clause on a new line. A group stays flat while it fits the
+  remaining width, so a short pattern or modifier list stays inline. A single token longer
+  than the width is not broken.
 - A group that overflows breaks only its own `Line` and `Break` fragments. Its parent's
   indentation is unchanged, so a nested body is indented relative to its nesting level, not
   to an absolute column.

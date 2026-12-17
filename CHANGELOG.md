@@ -52,3 +52,7 @@
 
 ## [0.3.0]
 - added `SEARCH` through `Builder.vector_search()` and `Builder.fulltext_search()`
+
+## [0.4.0]
+- added scalar function builders through `coalesce()`, `head()`, `properties()`, `size()`, `to_boolean()`, `to_boolean_or_null()`, `to_float()`, `to_float_or_null()`, `to_integer()`, `to_integer_or_null()` and `type_()`
+- changed pretty printing to start each clause on a new line

@@ -14,6 +14,7 @@ from cypher_dsl import (
     match,
     name,
     node,
+    to_integer,
 )
 
 
@@ -50,7 +51,7 @@ def limit_by_expression() -> Statement:
         match(node(name="n"))
         .returning(row["name"])
         .order_by(row["name"])
-        .limit(1 + fn("toInteger", 3 * fn("rand")))
+        .limit(1 + to_integer(3 * fn("rand")))
         .build()
     )
 

@@ -5,8 +5,7 @@ Render a statement
    :description: Covers rendering a statement for a driver and reading the result
 
 Rendering turns a statement into Cypher text and parameter containers. It never opens a
-connection: passing the result to a driver is the application's job, and the library
-imposes nothing on how that happens.
+connection. The application passes the result to a driver.
 
 Get a renderer for your target
 ------------------------------
@@ -131,7 +130,7 @@ Log the text, not the values
 ----------------------------
 
 The rendered text contains placeholders instead of parameter values, so a value supplied
-only through ``param()`` cannot leak into a log. That assurance stops at parameters:
+only through ``param()`` cannot leak into a log. That assurance applies only to parameters:
 ``lit()`` writes its value into the text, and ``raw()`` passes trusted text through
 unchanged, so either can expose a value. Keep request data in ``param()`` and keep secrets
 out of ``lit()`` and ``raw()``. The values live in the parameter dictionary and stay under
@@ -184,5 +183,5 @@ without catching unrelated Python exceptions:
     MatchClause does not finalise a statement; add RETURN or a write clause.
 
 The specific classes and when each is raised are listed in :doc:`errors`. A missing
-``server_version`` or a DSL expression evaluated as a Python boolean raises ``TypeError``,
-which is not a ``DslError``.
+``server_version`` or a library expression evaluated as a Python boolean raises
+``TypeError``, which is not a ``DslError``.

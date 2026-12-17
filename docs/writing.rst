@@ -15,7 +15,7 @@ Create nodes and relationships
 
 .. _whole-map:
 
-``create`` takes a node pattern or a relationship chain. A node may carry
+``create`` takes a node pattern or a relationship chain. A node can carry
 :ref:`labels <label-expression>`, and a relationship renders the type and direction it
 carries. An inline element predicate on a write renders as written, and Neo4j decides
 whether the write accepts it. Put it in a ``MATCH`` clause when the filter belongs to the
@@ -43,7 +43,7 @@ instead of written-out entries:
     CREATE (p:Person $props) RETURN p.display_name
     {'props': {'email': 'ada@example.com'}}
 
-An explicit property map renders its entries, and an entry value may be any expression:
+An explicit property map renders its entries, and an entry value can be any expression:
 
 .. code-block:: python
 
@@ -91,12 +91,8 @@ A written relationship renders the text it carries. A relationship with no type 
 as well. Whether Neo4j accepts either form is its check, stated in the
 `CREATE manual <https://neo4j.com/docs/cypher-manual/5/clauses/create/>`_.
 
-A write pattern decides reference or declaration from the name. A node whose name the
-preceding clauses bound, or that an earlier part of the same graph pattern already wrote,
-renders as the bare reference. Any other node declares its labels and property map. The
-reference sends neither labels nor a property map. Endpoint legality is Neo4j's check on
-the text it receives.
-:ref:`Reusing a bound pattern <reuse-in-write>` shows the rendered forms.
+A write pattern decides reference or declaration from the name. See
+:ref:`Reusing a bound pattern <reuse-in-write>` for the rendered forms and the rules.
 
 Merge a pattern and attach actions
 ----------------------------------
@@ -107,8 +103,8 @@ each. Each action takes one or more updates in call order: ``assign``,
 ``update_properties`` and ``set_labels``.
 
 A whole-map parameter in the pattern renders ``MERGE (p:Person $props)``. Neo4j rejects
-that form in a ``MERGE`` pattern, so write the entries explicitly. The following action
-uses an assignment and a label update:
+that form in a ``MERGE`` pattern, so write the entries explicitly. The next action uses
+an assignment and a label update:
 
 .. code-block:: python
 
@@ -141,7 +137,7 @@ uses an assignment and a label update:
       ON CREATE SET p.created_at = $now, p:Employee
     RETURN p
 
-A merged relationship may be undirected:
+A merged relationship can be undirected:
 
 .. code-block:: python
 
@@ -162,8 +158,8 @@ See the `MERGE manual
 <https://neo4j.com/docs/cypher-manual/5/clauses/merge/#undirected-relationships>`_ for how
 Cypher reads an undirected merge.
 
-A bulk upsert unwinds the rows first and calls ``merge`` per row. :doc:`getting-started`
-shows the same ``UNWIND`` shape feeding a ``create``.
+A bulk upsert unwinds the rows first and calls ``merge`` per row. :doc:`reading` shows the
+``unwind`` clause.
 
 Set properties and labels
 -------------------------

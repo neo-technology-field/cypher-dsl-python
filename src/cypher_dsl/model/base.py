@@ -259,7 +259,11 @@ class NodeType(NodePattern, metaclass=_ModelMeta):
 
     @classmethod
     def named(cls, name: str) -> Self:
-        """Return an instance of this model with ``name`` as its variable."""
+        """Return an instance of this model with ``name`` as its variable.
+
+        The instance carries the declared labels. To refer to a name an earlier read clause
+        bound, use the core ``node(name=...)`` builder, which carries no label.
+        """
         return cls(cls._label_expression, SymbolicName(name))
 
     def with_labels(self, *labels: str | DynamicLabel) -> Self:

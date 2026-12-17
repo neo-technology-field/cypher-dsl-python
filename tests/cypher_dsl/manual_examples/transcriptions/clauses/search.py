@@ -21,6 +21,7 @@ from cypher_dsl import (
     param,
     raw,
     relationship_pattern,
+    type_,
 )
 
 
@@ -341,7 +342,7 @@ def fulltext_query_relationship() -> Statement:
         match(relationship)
         .fulltext_search("relationship", "communications", "meeting", 5, score="score")
         .returning(
-            fn("type", name("relationship")),
+            type_(name("relationship")),
             name("relationship")["message"],
             name("score"),
         )
@@ -400,7 +401,7 @@ def fulltext_query_analyzer() -> Statement:
         match(relationship)
         .fulltext_search("relationship", "communications", "reportedly", 5, analyzer="english", score="score")
         .returning(
-            fn("type", name("relationship")),
+            type_(name("relationship")),
             name("relationship")["message"],
             name("score"),
         )

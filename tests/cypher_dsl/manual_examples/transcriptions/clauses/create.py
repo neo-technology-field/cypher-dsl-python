@@ -19,6 +19,7 @@ from cypher_dsl import (
     node,
     param,
     path_phrase,
+    type_,
     unwind,
 )
 
@@ -121,7 +122,7 @@ def create_dynamic_labelled_film() -> Statement:
         .returning(
             greta["name"].alias("name"),
             fn("labels", name("greta")).alias("labels"),
-            fn("type", name("rel")).alias("relType"),
+            type_(name("rel")).alias("relType"),
             fn("collect", name("m")["title"]).alias("movies"),
         )
         .build()

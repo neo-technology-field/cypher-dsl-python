@@ -9,10 +9,10 @@ from collections.abc import Callable
 from cypher_dsl import (
     Statement,
     create,
-    fn,
     match,
     name,
     node,
+    type_,
 )
 
 
@@ -110,7 +110,7 @@ def optional_credit_with_actor_and_type() -> Statement:
     return (
         match(movie)
         .optional_match(credit)
-        .returning(movie["title"], node(name="x")["name"], fn("type", name("r")))
+        .returning(movie["title"], node(name="x")["name"], type_(name("r")))
         .build()
     )
 

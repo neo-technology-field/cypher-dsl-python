@@ -21,8 +21,8 @@ through the same identifier rules as the core builders.
 
 ``label=`` also takes a label expression, and the class exposes the expression it declared
 as ``label``, so a second declaration can compose labels that already exist. An optional
-label is not part of a declaration: a pattern that names a label matches only nodes that
-carry it, so membership that may be absent is a filter.
+label is not part of a declaration. Add a :func:`~cypher_dsl.has_label` predicate for a
+label that can be absent.
 
 ``field(value_type, property_name=None)`` declares a property. Its Python name is the
 property name unless ``property_name`` supplies another one. Change the property name by
@@ -85,7 +85,7 @@ declared link uses the same expression.
 The declarations add outgoing links only. For an incoming or undirected relationship,
 pass ``Relationship.type`` to ``relationship_from`` or ``relationship_with``. A node
 property map goes to the ``properties`` argument of ``node()``, and its keys are plain
-strings there; a field read such as ``m.title`` names the property through the
+strings there. A field read such as ``m.title`` names the property through the
 declaration instead.
 
 .. _model-queries:
@@ -178,7 +178,8 @@ is anonymous, so its fields are unavailable. If the target is not an instance of
 declared in ``rel``, ``to`` raises ``DslError``.
 
 ``Movie.label`` is the expression the declaration created. A second declaration composes
-declared labels, and a label that may be absent is a filter:
+declared labels. Add a :func:`~cypher_dsl.has_label` predicate for a label that can be
+absent:
 
 .. code-block:: python
 
@@ -219,7 +220,7 @@ Declarations are still patterns. ``NodeType`` subclasses ``NodePattern`` and
 the exception, because the labels it adds belong to that declaration: it returns the same
 model, so the fields remain available.
 
-A declaration refuses the following, each with ``DslError`` when the class is created:
+A declaration refuses these forms, each with ``DslError`` when the class is created:
 
 - a ``__slots__`` that is not empty, because the model fixes the instance layout so an
   instance cannot gain writable attributes
@@ -236,6 +237,42 @@ A declaration refuses the following, each with ``DslError`` when the class is cr
 The model describes query vocabulary. It does not inspect string-based queries, map rows,
 validate graph data or install schema. A declaration change alters the text the builders
 produce, and nothing else: the library opens no connection.
+
+.. _model-reference:
+
+Refer to a bound node
+---------------------
+
+A declaration made with ``named()`` carries the declared labels. In a read clause the DSL
+renders each occurrence as written, so passing the same model pattern to a later ``MATCH``
+writes its labels again. For a reference to a name that an earlier clause bound, use the
+core ``node(name=...)`` builder. It carries no label, as
+:ref:`reference-a-bound-node` describes for core patterns:
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, match, node
+
+    person = Person.named("p")
+    movie = Movie.named("m")
+    statement = (
+        match(person)
+        .with_(person)
+        .match(node(name="p").relationship_to(movie, ActedIn.type))
+        .returning(person.name, movie.title)
+    )
+    configuration = Configuration(server_version="5.26")
+    print(statement.build().render(configuration).cypher)
+
+.. code-block:: cypher
+
+    MATCH (p:Person)
+    WITH p
+    MATCH (p)-[:ACTED_IN]->(m:Movie)
+    RETURN p.`name`, m.title
+
+A property read on the model instance, such as ``person.name``, stays valid after the
+reference pattern replaces the pattern in the later clause.
 
 .. _model-renames:
 

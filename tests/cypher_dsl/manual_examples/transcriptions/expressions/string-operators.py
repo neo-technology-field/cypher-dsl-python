@@ -9,9 +9,11 @@ from collections.abc import Callable
 from cypher_dsl import (
     Statement,
     assign,
+    coalesce,
     concat,
     create,
     fn,
+    head,
     list_comprehension,
     lit,
     name,
@@ -97,7 +99,7 @@ def fold_list_with_separator() -> Statement:
     accumulator = name("acc")
     item = name("item")
     values = name("list")
-    fold = reduce(accumulator, fn("head", values), item, fn("tail", values), concat(concat(accumulator, ", "), item))
+    fold = reduce(accumulator, head(values), item, fn("tail", values), concat(concat(accumulator, ", "), item))
     return (
         with_(lit(["Apples", "Bananas", "Oranges"]).alias("list"))
         .returning(concat(concat(lit("My favorite fruits are: "), fold), ".").alias("result"))
@@ -112,10 +114,10 @@ def fold_list_skipping_null_entries() -> Statement:
     values = name("list")
     fold = reduce(
         accumulator,
-        fn("head", values),
+        head(values),
         item,
         fn("tail", values),
-        concat(accumulator, fn("coalesce", concat(", ", item), "")),
+        concat(accumulator, coalesce(concat(", ", item), "")),
     )
     return (
         with_(lit(["Apples", None, "Bananas", None, "Oranges", None]).alias("list"))
@@ -129,10 +131,10 @@ def unwind_and_fold_lists() -> Statement:
     accumulator = name("acc")
     item = name("item")
     values = name("list")
-    fold = reduce(accumulator, fn("head", values), item, fn("tail", values), concat(concat(accumulator, ", "), item))
+    fold = reduce(accumulator, head(values), item, fn("tail", values), concat(concat(accumulator, ", "), item))
     return (
         unwind(lit([["Apples", "Bananas", "Oranges"], ["Pears"], []]), values)
-        .returning(concat(concat(lit("My favorite fruits are: "), fn("coalesce", fold, "none")), ".").alias("result"))
+        .returning(concat(concat(lit("My favorite fruits are: "), coalesce(fold, "none")), ".").alias("result"))
         .build()
     )
 

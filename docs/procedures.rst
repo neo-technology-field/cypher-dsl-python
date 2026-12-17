@@ -5,11 +5,10 @@ Call procedures
    :description: Shows how to call a procedure, keep its yielded columns and filter rows
       after YIELD
 
-Cypher has two ``CALL`` forms. The subquery form runs a finalised statement in its own
-scope and is documented on :doc:`subqueries`. The procedure form invokes a stored
-procedure and is documented here. A procedure call holds a procedure name, its arguments
-and the output columns it keeps, and the library checks it with the same scope rules as
-the rest of the statement.
+``call`` builds a ``CALL`` subquery, documented on :doc:`subqueries`.
+``call_procedure`` builds a procedure call, documented here. A procedure call holds a
+procedure name, its arguments and the output columns it keeps. The library checks the call
+with the same scope rules as the rest of the statement.
 
 .. _procedure-call:
 
@@ -20,9 +19,9 @@ Call a procedure and read its output
 reading clauses. The procedure name is one dot-qualified string, such as
 ``dbms.checkConfigValue``, split on dots at construction. The arguments are
 :ref:`expressions <expression>`: literals, parameters, variable names and any other
-expression, with a bare string staying a literal value, the same rule ``fn`` follows
-under :ref:`functions`. The parentheses around the argument list always render, including
-the empty list of a procedure that takes no arguments.
+expression, with a bare string staying a literal value, the same rule as ``fn`` under
+:ref:`functions`. The parentheses around the argument list always render, including the
+empty list of a procedure that takes no arguments.
 
 .. code-block:: python
 
@@ -50,8 +49,8 @@ Call a procedure on its own
 ---------------------------
 
 A call without yield items finalises on its own: ``build()`` completes the statement the
-way it completes a write clause, and rendering accepts the builder directly. The server
-returns every column the procedure produces by default.
+way it completes a write clause, and rendering accepts the builder directly. The rendered
+text has no ``YIELD`` clause.
 
 .. code-block:: python
 
@@ -240,16 +239,16 @@ covers the row semantics of ``OPTIONAL CALL``.
 
 .. _procedure-call-position:
 
-Where a procedure call may appear
+Where a procedure call can appear
 ---------------------------------
 
 A procedure call is a reading clause, like ``MATCH`` and ``UNWIND``, and it is distinct
-from a ``CALL`` subquery. A call without yield items may follow an earlier clause and may
-end a statement. A call with ``YIELD`` must feed a following clause: ``RETURN``, ``WITH``
-or any other clause that consumes the yielded names. The `WITH manual
+from a ``CALL`` subquery. A call without yield items can come after an earlier clause and
+can end a statement. A call with ``YIELD`` needs a later clause to consume the yielded
+names. The library renders the call in either position and leaves the sequencing rule to
+Neo4j. The `WITH manual
 <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states when a query part
-needs a ``WITH`` boundary. The library renders the call in either position and leaves that
-sequencing rule to the server.
+needs a ``WITH`` boundary.
 
 .. code-block:: python
 
@@ -281,9 +280,6 @@ sequencing rule to the server.
     MATCH (p:Person) SET p.flags = 'seen'
     WITH p CALL db.labels() YIELD `label`
     RETURN p, `label`
-
-A call without yield items may end a standalone statement or follow an earlier clause, the
-way a write clause may. A call with yield items must feed a following clause.
 
 What is not available
 ---------------------

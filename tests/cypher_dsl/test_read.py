@@ -109,12 +109,12 @@ def test_read_query_renders_pretty_when_it_overflows() -> None:
     )
 
 
-def test_a_short_pretty_query_stays_on_one_line() -> None:
+def test_a_short_pretty_query_starts_each_clause_on_a_new_line() -> None:
     person = node("Person", name="p")
 
     statement = match(person).returning(person["display_name"])
 
-    assert PRETTY.render(statement).cypher == "MATCH (p:Person) RETURN p.display_name"
+    assert PRETTY.render(statement).cypher == "MATCH (p:Person)\nRETURN p.display_name"
 
 
 def test_match_renders_an_unlabelled_named_node() -> None:

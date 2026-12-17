@@ -10,7 +10,7 @@ from cypher_dsl.ast import AstNode
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.base import Expression, ExpressionInput, coerce_expression
 from cypher_dsl.expressions.functions import Asterisk
-from cypher_dsl.fragment import Indented, Line, Name, Text, concat, join
+from cypher_dsl.fragment import Group, Indented, Line, Name, Text, concat, join
 from cypher_dsl.literals import validate_name
 
 if TYPE_CHECKING:
@@ -196,7 +196,7 @@ class InTransactions(AstNode):
             options.append(concat(Text("REPORT STATUS AS "), Name(self.report_status)))
         if not options:
             return Text("")
-        return Indented(concat(Line(), join(options, Line())))
+        return Group(Indented(concat(Line(), join(options, Line()))))
 
 
 def _disjoint_by_fragment(

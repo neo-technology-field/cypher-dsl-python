@@ -17,6 +17,9 @@ from cypher_dsl import (
     name,
     node,
     param,
+    properties,
+    to_integer,
+    type_,
 )
 
 
@@ -79,7 +82,7 @@ def merge_acted_in() -> Statement:
         .merge(credited)
         .returning(
             charlie["name"].alias("name"),
-            fn("type", name("r")).alias("newRel"),
+            type_(name("r")).alias("newRel"),
             wall_street["title"].alias("title"),
         )
         .build()
@@ -91,7 +94,7 @@ def merge_relationship_with_null() -> Statement:
     martin = node("Person", name="martin", properties={"name": "Martin Sheen"})
     charlie = node("Person", name="charlie", properties={"name": "Charlie Sheen"})
     father_of = martin.relationship_to(charlie, "FATHER_OF", name="r", properties={"since": None})
-    return merge(father_of).returning(fn("type", name("r"))).build()
+    return merge(father_of).returning(type_(name("r"))).build()
 
 
 def merge_critic_and_viewer() -> Statement:
@@ -101,7 +104,7 @@ def merge_critic_and_viewer() -> Statement:
     )
     return (
         merge(robert)
-        .returning(fn("labels", name("robert")).alias("labels"), fn("properties", name("robert")).alias("properties"))
+        .returning(fn("labels", name("robert")).alias("labels"), properties(name("robert")).alias("properties"))
         .build()
     )
 
@@ -150,7 +153,7 @@ def merge_birthplace_relationships() -> Statement:
         .merge(born_in)
         .returning(
             fn("startNode", name("r"))["name"].alias("name"),
-            fn("type", name("r")).alias("newRel"),
+            type_(name("r")).alias("newRel"),
             fn("endNode", name("r"))["name"].alias("location"),
         )
         .order_by("name")
@@ -169,7 +172,7 @@ def merge_chauffeur_nodes() -> Statement:
         .remove(person["chauffeurName"])
         .returning(
             fn("startNode", name("r")).alias("startNode"),
-            fn("type", name("r")).alias("newRel"),
+            type_(name("r")).alias("newRel"),
             fn("endNode", name("r"))["name"].alias("newChauffeurNode"),
         )
         .order_by("newChauffeurNode")
@@ -187,7 +190,7 @@ def merge_undirected_knows() -> Statement:
         .merge(knows)
         .returning(
             fn("startNode", name("r"))["name"].alias("from"),
-            fn("type", name("r")).alias("relationship"),
+            type_(name("r")).alias("relationship"),
             fn("endNode", name("r"))["name"].alias("to"),
         )
         .build()
@@ -275,7 +278,7 @@ def merge_dynamic_labelled_film() -> Statement:
         .returning(
             greta["name"].alias("name"),
             fn("labels", name("greta")).alias("labels"),
-            fn("type", name("rel")).alias("relType"),
+            type_(name("rel")).alias("relType"),
             fn("collect", name("m")["title"]).alias("movies"),
         )
         .build()
@@ -315,7 +318,7 @@ def merge_product_with_converted_key() -> Statement:
         node(
             "Product",
             name="n",
-            properties={"id": fn("toInteger", "14"), "category": "Electronics", "type": "Laptop"},
+            properties={"id": to_integer("14"), "category": "Electronics", "type": "Laptop"},
         )
     ).build()
 

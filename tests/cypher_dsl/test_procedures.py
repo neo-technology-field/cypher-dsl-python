@@ -220,7 +220,7 @@ def test_a_call_body_that_returns_no_name_exports_nothing() -> None:
     assert RENDERER.render(statement).cypher == "MATCH (p:Person) CALL (p) { CREATE (:Clone) } RETURN p"
 
 
-def test_a_short_pretty_call_keeps_its_filter_on_one_line() -> None:
+def test_a_short_pretty_call_starts_each_clause_on_a_new_line() -> None:
     statement = (
         call_procedure("db.propertyKeys")
         .yielding(name("propertyKey").alias("prop"))
@@ -229,5 +229,5 @@ def test_a_short_pretty_call_keeps_its_filter_on_one_line() -> None:
     )
 
     assert PRETTY.render(statement).cypher == (
-        "CALL db.propertyKeys() YIELD propertyKey AS prop WHERE prop = 'name' RETURN prop"
+        "CALL db.propertyKeys() YIELD propertyKey AS prop\n  WHERE prop = 'name'\nRETURN prop"
     )

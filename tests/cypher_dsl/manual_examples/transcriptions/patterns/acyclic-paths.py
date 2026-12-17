@@ -12,7 +12,6 @@ from cypher_dsl import (
     Statement,
     count_subquery,
     create,
-    fn,
     length,
     list_comprehension,
     match,
@@ -20,6 +19,7 @@ from cypher_dsl import (
     node,
     nodes,
     path_phrase,
+    size,
     unwind,
 )
 
@@ -66,7 +66,7 @@ def route_with_cycles() -> Statement:
     distinct_nodes = count_subquery(unwind(nodes(path), name("n")).returning(name("n")).distinct())
     return (
         match(path_phrase(start, middle, end, variable=path))
-        .where((fn("size", nodes(path)) > distinct_nodes) & (length(path) == 8))
+        .where((size(nodes(path)) > distinct_nodes) & (length(path) == 8))
         .returning(list_comprehension(name("n"), nodes(path), result=name("n")["name"]).alias("routeWithCycles"))
         .order_by(length(path), path)
         .limit(1)
@@ -83,7 +83,7 @@ def paths_without_repeated_nodes() -> Statement:
     distinct_nodes = count_subquery(unwind(nodes(path), name("n")).returning(name("n")).distinct())
     return (
         match(path_phrase(chain, variable=path))
-        .where(fn("size", nodes(path)) == distinct_nodes)
+        .where(size(nodes(path)) == distinct_nodes)
         .returning(path)
         .build()
     )

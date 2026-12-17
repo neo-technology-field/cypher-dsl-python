@@ -1,22 +1,22 @@
 # cypher-dsl-python
 
 Build Cypher queries as Python syntax objects and render them to Cypher text plus parameters. The
-AST vocabulary and rendering behaviour follow the Java Neo4j
-[Cypher-DSL](https://github.com/neo4j/cypher-dsl). This is not an official Neo4j product.
+AST vocabulary and rendering behaviour match the Java Neo4j
+[Cypher-DSL](https://github.com/neo4j/cypher-dsl).
 
 The library covers a read and write subset of Cypher 5, plus the Cypher 25 syntax it
 models. The Supported Cypher page linked below lists what that covers. It has no runtime
 dependencies, ships `py.typed` and never opens a connection. Drivers, transactions and
 schema installation belong to the application or its test harness.
 
-## Documentation
+## Read the documentation
 
 The user guide and API reference are published at
 https://neo-technology-field.github.io/cypher-dsl-python/. The
 [Supported Cypher](https://neo-technology-field.github.io/cypher-dsl-python/support.html) page
 lists which cheat-sheet features the builders cover.
 
-## Install
+## Install the package
 
 ```sh
 pip install cypher-dsl
@@ -96,16 +96,16 @@ The library never probes a server. The declared release is the single source of 
 See [Choose a target](docs/targets.rst) for the release and language rules.
 The `pretty_print` option renders multi-line text for reading. The default renders one line.
 
-## Where this comes from
+## Credit the upstream project
 
-The vocabulary is not mine. The general architecture, AST names, the rendering and escaping
-rules and many of the test scenarios come from the Java
+The vocabulary is not mine. The general architecture, AST names, rendering rules, escaping
+rules and many test scenarios derive from the Java
 [Cypher-DSL](https://github.com/neo4j/cypher-dsl), which is Apache-2.0. Thanks to the
 authors and contributors of that project.
 
-The correspondence was traced against the upstream repository at commit `d3b17e42`, one
-commit after the 2025.3.6 release. `NOTICE` lists what was taken from where, and a test
-module that ports scenarios names the upstream test file at the top of the module.
+This project tracks the upstream repository at commit `d3b17e42`, one commit after the
+2025.3.6 release. `NOTICE` records the source of each part. Each ported test module names
+its upstream test file at the top of the module.
 
 This is an independent project. It is not an official Neo4j product, and nothing here is
 endorsed or governed by Neo4j, Inc.

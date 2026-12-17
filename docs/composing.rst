@@ -35,11 +35,9 @@ projection item needs an alias, because the next part needs a name for the value
     MATCH (p:Person) WITH p.uid AS uid WHERE p.rating > $min_rating RETURN uid
 
 Only ``uid`` is available after this ``WITH``. A later ``returning(person)`` is rejected.
-An ordinary ``WITH`` filter can use both incoming variables and projected aliases, even
-when the incoming variable is not passed on. A ``DISTINCT`` projection restricts its own
-filter to the names it outputs: an incoming name the structured projection omits is
-masked. An aggregation alone does not mask, so ``WITH count(p) AS n WHERE p.x > 1``
-renders and the server rejects it. That is Neo4j's check, not the library's.
+A normal ``WITH`` filter can read incoming names and projected aliases. A ``DISTINCT``
+projection limits its filter to the names it outputs. The library checks these scope
+rules. Neo4j checks the aggregation rules.
 
 Passing a plain variable through needs no alias:
 
@@ -70,9 +68,9 @@ Combine statements with UNION
 -----------------------------
 
 ``union`` returns a draft that holds the branches. ``build()`` finalises it, and
-``render`` accepts the draft directly. ``UNION`` removes duplicates, ``UNION ALL`` keeps
-them, and the branches must agree on the shape: either every branch ends in its own
-``RETURN`` or none does. A standalone union needs ``RETURN`` in every branch.
+``render`` accepts the draft directly. ``all=True`` selects ``UNION ALL``. The branches
+must agree on the shape: either every branch ends in its own ``RETURN`` or none does. A
+standalone union needs ``RETURN`` in every branch.
 
 .. code-block:: python
 
@@ -95,14 +93,17 @@ them, and the branches must agree on the shape: either every branch ends in its 
 
 .. code-block:: cypher
 
-    MATCH (p:Person) WHERE p.rating > $min_rating RETURN p.display_name AS who
+    MATCH (p:Person)
+      WHERE p.rating > $min_rating
+    RETURN p.display_name AS who
     UNION ALL
-    MATCH (m:Movie) WHERE m.released > $since RETURN m.title AS who
+    MATCH (m:Movie)
+      WHERE m.released > $since
+    RETURN m.title AS who
 
 Each branch is written under the same incoming scope, and a branch scope stays isolated
-from the others. The library does not compare the branches, so column agreement across
-them is Neo4j's check. A union whose branches project different numbers of columns renders
-and the server rejects it. An empty branch is rejected when ``union()`` receives it.
+from the others. An empty branch is rejected when ``union()`` receives it. The library does
+not compare the branches. Column agreement across branches is Neo4j's check.
 
 Reuse and compare statements
 ----------------------------
@@ -221,22 +222,19 @@ carries one:
 .. code-block:: cypher
 
     MATCH (p:Person)
-      WHERE (p.`name` CONTAINS $q OR p.email CONTAINS $q) AND p.age >= $age
-        AND EXISTS {
-          MATCH (p)-[:LIVES_IN]->(c:City) WHERE c.`name` = $city_name
-        }
-        AND EXISTS {
-          MATCH (p)-[:WORKS_IN]->(d:Department)
-            WHERE d.`name` = $department_name
-        }
+      WHERE (p.`name` CONTAINS $q OR p.email CONTAINS $q) AND p.age >= $age AND EXISTS {
+        MATCH (p)-[:LIVES_IN]->(c:City)
+          WHERE c.`name` = $city_name
+      } AND EXISTS {
+        MATCH (p)-[:WORKS_IN]->(d:Department)
+          WHERE d.`name` = $department_name
+      }
     RETURN p.display_name
 
-The last ``EXISTS`` is wrapped here to fit the page. The renderer writes that clause on
-one line when it fits the 120-column layout width. That width is the reason the first
-``EXISTS`` broke and the second did not: the first group no longer fitted the remaining
-columns.
+Pretty output starts each clause on a new line. An ``EXISTS`` body follows the same rule
+one level deeper, so its ``MATCH`` and ``WHERE`` each start a new indented line.
 
-The text box is one condition over two properties, joined with ``|`` because Python's
+The text box is one condition on two properties, joined with ``|`` because Python's
 ``or`` cannot be overloaded. Every optional input adds one ``where`` to the outer
 statement. The related patterns are built as statements of their own, so their ``where``
 calls attach to their own ``match``, and ``exists`` turns the finished statement into a

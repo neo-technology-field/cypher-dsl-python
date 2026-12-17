@@ -21,6 +21,7 @@ from cypher_dsl import (
     node,
     path_pattern,
     path_phrase,
+    type_,
 )
 
 
@@ -1027,7 +1028,7 @@ def tom_hanks_credits() -> Statement:
     movie = node("Movie", name="m")
     return (
         match(tom.relationship_to(movie, name="r"))
-        .returning(fn("type", name("r")).alias("type"), movie["title"].alias("movie"))
+        .returning(type_(name("r")).alias("type"), movie["title"].alias("movie"))
         .build()
     )
 
@@ -1038,7 +1039,7 @@ def tom_hanks_other_credits() -> Statement:
     movie = node("Movie", name="m")
     return (
         match(tom.relationship_to(movie, ~label("ACTED_IN"), name="r"))
-        .returning(fn("type", name("r")).alias("type"), movie["title"].alias("movies"))
+        .returning(type_(name("r")).alias("type"), movie["title"].alias("movies"))
         .build()
     )
 

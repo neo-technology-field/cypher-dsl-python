@@ -6,16 +6,13 @@ Supported Cypher
       are not yet implemented or not planned
 
 This page maps the library's surface to the groups and terms of the Cypher 25
-`cheat sheet <https://neo4j.com/docs/cypher-manual/25/cheat-sheet/>`_. Everything listed
-under a supported heading can be built and rendered. Constraints that apply are stated
-where the feature appears. The two lists at the end carry what this release does not
-cover, split into what is not yet implemented and what is not planned. Neither list is
-exhaustive, so a form this page does not name may still be missing. Every
-:ref:`Not yet <support-not-yet>` entry links to its issue, and a thumbs-up reaction there
-is a vote for it.
+`cheat sheet <https://neo4j.com/docs/cypher-manual/25/cheat-sheet/>`_. Every builder
+listed under a supported heading renders the named feature. Each entry links to the page
+that documents its constraints, variants and release floors. The two lists at the end name
+what this release does not cover. Every :ref:`Not yet <support-not-yet>` entry links to
+its issue.
 
-Release floors are a separate matter: a supported feature can still require a newer
-declared release. :doc:`targets` explains how the declaration selects syntax.
+:doc:`targets` explains how the declared release selects syntax.
 
 Read
 ----
@@ -23,10 +20,8 @@ Read
 ``MATCH``
 ~~~~~~~~~
 
-``node()`` builds a node pattern with an optional primary label or label expression, an
-optional variable, an optional property map and an optional inline element predicate.
-Without a label it writes ``(p)`` or ``()``. ``node(name="p")`` renders the bare reference
-to a node the clause already holds.
+``node()`` builds a node pattern, and ``match()`` starts a read statement. See
+:doc:`patterns` and :doc:`reading`.
 
 .. code-block:: python
 
@@ -47,12 +42,8 @@ to a node the clause already holds.
     MATCH (m)<-[:DIRECTED]-()
     RETURN m.title
 
-Relationship patterns take one type or a :ref:`label expression <label-expression>` and a
-direction. A chain extends from its current endpoint, so a multi-relationship path stays
-one pattern. ``path_phrase`` builds a path pattern and carries its ``variable`` and
-``selector``, so see :ref:`the path variable <path-variable>` and
-:ref:`path selectors <path-selector>`. Every selector but ``ALL`` must be its ``MATCH``
-clause's only pattern.
+``path_phrase`` builds a path pattern and carries its ``variable`` and ``selector``. See
+:ref:`the path variable <path-variable>` and :ref:`path selectors <path-selector>`.
 
 ``shortest(param("k"))`` renders ``SHORTEST $k``. See
 :ref:`path selectors <path-selector>` for the other forms.
@@ -86,17 +77,37 @@ clause's only pattern.
 .. code-block:: text
 
     CYPHER 25
-    MATCH p = SHORTEST $k (a:Person)-[:KNOWS]->+(:Person) RETURN p
+    MATCH p = SHORTEST $k (a:Person)-[:KNOWS]->+(:Person)
+    RETURN p
 
-``optional_match`` writes ``OPTIONAL MATCH`` for the same patterns and keeps the incoming
-rows when nothing matches. See :ref:`optional match <optional-match>`.
+``optional_match`` renders ``OPTIONAL MATCH``. See :ref:`optional match <optional-match>`.
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, Renderer, match, node
+
+    person = node("Person", name="p")
+    statement = (
+        match(person)
+        .optional_match(
+            node(name="p").relationship_to(node("Movie"), "ACTED_IN")
+        )
+        .returning(person["display_name"])
+    )
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (p:Person) OPTIONAL MATCH (p)-[:ACTED_IN]->(:Movie)
+    RETURN p.display_name
 
 ``SEARCH``
 ~~~~~~~~~~
 
 ``vector_search()`` and ``fulltext_search()`` attach a ``SEARCH`` subclause to the
-preceding ``MATCH`` or ``OPTIONAL MATCH``, with an index, a query, a required limit and an
-optional score. See :ref:`search a vector or full-text index <search-clause>`.
+preceding ``MATCH`` or ``OPTIONAL MATCH``. See
+:ref:`search a vector or full-text index <search-clause>`.
 
 .. code-block:: python
 
@@ -113,15 +124,18 @@ optional score. See :ref:`search a vector or full-text index <search-clause>`.
 .. code-block:: cypher
 
     CYPHER 25
-    MATCH (movie:Movie) SEARCH movie IN (VECTOR INDEX moviePlots FOR [1, 2, 3] LIMIT 4) RETURN movie.title
+    MATCH (movie:Movie)
+      SEARCH movie IN (
+        VECTOR INDEX moviePlots
+        FOR [1, 2, 3]
+        LIMIT 4
+      )
+    RETURN movie.title
 
 ``UNWIND``
 ~~~~~~~~~~
 
-``unwind`` turns a collection into one row per element. The second argument is a
-``name()`` and the source is any expression, so a Python list is accepted as it stands. It
-may start a statement or follow one. ``WHERE`` cannot attach to it, so a filter on its
-rows goes through a ``WITH``: see :ref:`Filter an UNWIND through WITH <unwind-with>`.
+``unwind`` renders ``UNWIND``. See :ref:`Filter an UNWIND through WITH <unwind-with>`.
 
 .. code-block:: python
 
@@ -177,9 +191,7 @@ Conditions combine comparisons with ``&`` (AND), ``|`` (OR), ``^`` (XOR) and ``~
     MATCH (p:Person) WHERE p.age < $max_age AND p.uid STARTS WITH 'A'
     RETURN p.uid
 
-A node or relationship pattern also takes an inline element predicate with ``predicate=``.
-It is applied while matching, before a path selector chooses paths, so a selector can
-return different rows than the same condition in a clause ``WHERE``. See
+``predicate=`` adds an inline element predicate to a node or relationship. See
 :ref:`test an element while the pattern matches <element-predicate>`.
 
 .. code-block:: python
@@ -195,32 +207,83 @@ return different rows than the same condition in a clause ``WHERE``. See
 
     MATCH (p:Person WHERE p.enabled) RETURN p.display_name
 
-``has_label`` tests a node's labels or a relationship's type against a
-:ref:`label expression <label-expression>`. The colon form with static terms works on
-every supported release. A dynamic term is Cypher 25 only from 2025.07, as
-:ref:`label expression predicates <label-expression-predicate>` explains.
+``has_label`` tests a node's labels or a relationship's type. See
+:ref:`label expression predicates <label-expression-predicate>`.
 
-``is_labeled`` and ``is_not_labeled`` render the ``IS [NOT] LABELED`` form, which
-Neo4j 2026.04 introduced for Cypher 25, so the statement selects the ``CYPHER 25`` prefix
-under ``Language.AUTO``. See
-:ref:`the label expression predicate <label-expression-predicate>`.
+.. code-block:: python
 
-``is_type`` and ``is_not_type`` render the ``IS [NOT] :: type`` predicate. The type name
-is one of the server's simple type names or their synonyms, such as ``INTEGER``,
-``PROPERTY VALUE`` or ``LOCAL DATETIME``, rendered as written and never quoted.
-``not_null=True`` appends ``NOT NULL``, which makes the tested type non-nullable: it
-excludes null, so a missing value fails the positive form. See
-:ref:`type predicates <type-predicate>` for the forms the builders refuse.
+    from cypher_dsl import Configuration, Renderer, has_label, match, node
+
+    person = node("Person", name="p")
+    statement = (
+        match(person).where(has_label(person, "Director")).returning(person)
+    )
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (p:Person) WHERE p:Director RETURN p
+
+``is_labeled`` and ``is_not_labeled`` render ``IS [NOT] LABELED``. See
+:ref:`label expression predicates <label-expression-predicate>`.
+
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        is_labeled,
+        is_not_labeled,
+        match,
+        node,
+    )
+
+    person = node("Person", name="p")
+    statement = (
+        match(person)
+        .where(is_not_labeled(person, "CEO"))
+        .returning(is_labeled(person, "Manager").alias("isManager"))
+    )
+    renderer = Renderer.get(
+        Configuration(server_version="2026.10", pretty_print=True)
+    )
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    CYPHER 25
+    MATCH (p:Person)
+      WHERE p IS NOT LABELED CEO
+    RETURN p IS LABELED Manager AS isManager
+
+``is_type`` and ``is_not_type`` render ``IS [NOT] :: type``. See
+:ref:`type predicates <type-predicate>`.
+
+.. code-block:: python
+
+    from cypher_dsl import Configuration, Renderer, is_type, match, node
+
+    person = node("Person", name="p")
+    statement = (
+        match(person)
+        .where(is_type(person["uid"], "STRING", not_null=True))
+        .returning(person["uid"])
+    )
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (p:Person)
+      WHERE p.uid IS :: STRING NOT NULL
+    RETURN p.uid
 
 Path pattern expressions
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-``path_pattern`` turns a relationship chain into a boolean: it is true when the chain
-matches at least once. It is a predicate, so ``&``, ``|``, ``^`` and ``~`` combine it with
-other conditions. Every named node and relationship in the chain must reference a name an
-earlier clause binds. The expression declares none of its own. The chain renders as
-written, including every label on a restated node, because Neo4j reads a restated label as
-a predicate.
+``path_pattern`` builds a path pattern expression from a relationship chain. See
+:ref:`path pattern expressions <path-pattern-expression>`.
 
 .. code-block:: python
 
@@ -250,20 +313,11 @@ a predicate.
     MATCH (p:Person) WHERE (p:Person)-[:WORKS_FOR]->(:Person {uid: 'p1'})
     RETURN p.uid
 
-A projection item is not a boolean position: project ``~path_pattern(...)`` instead. The
-chain holds no quantifier: build a quantified relationship or quantified path pattern
-with ``match`` and wrap it in ``exists``. An inline element predicate also belongs in a
-``MATCH`` clause, so ``path_pattern`` refuses one. Use ``exists`` with a ``MATCH`` body.
-A pattern that binds its own names or needs clauses of its own needs the ``exists``
-subquery form too. The scope rules are documented with the read clauses: see
-:ref:`path pattern expressions <path-pattern-expression>`.
-
 ``RETURN``
 ~~~~~~~~~~
 
-Projections take expressions, aliases, ``DISTINCT``, ``ORDER BY``, ``SKIP`` and
-``LIMIT``. ``desc`` and ``asc`` write the sort direction. A bare ordering expression sorts
-ascending without the token.
+``returning``, ``distinct``, ``order_by``, ``skip`` and ``limit`` build projections.
+``desc`` and ``asc`` write the sort direction. See :ref:`projection <projection>`.
 
 .. code-block:: python
 
@@ -289,8 +343,7 @@ ascending without the token.
 ``WITH``
 ~~~~~~~~
 
-``WITH`` ends one query part and starts the next. Only the names it projects are
-available afterwards. A structured projection item needs an alias.
+``with_`` ends one query part and starts the next. See :doc:`composing`.
 
 .. code-block:: python
 
@@ -316,10 +369,8 @@ available afterwards. A structured projection item needs an alias.
 ``GROUP BY``
 ~~~~~~~~~~~~
 
-``group_by`` names the grouping keys explicitly, and ``group_by_all`` makes every
-non-aggregating projection item a key. Both are Cypher 25 only, added in Neo4j 2026.07, so
-``Language.AUTO`` selects the ``CYPHER 25`` prefix on each statement it renders. See
-:ref:`group-by` for the key rules and the two forms:
+``group_by`` names the grouping keys. ``group_by_all`` renders ``GROUP BY ALL``. Both are
+Cypher 25 only and need Neo4j 2026.07. See :ref:`group-by`:
 
 .. code-block:: python
 
@@ -340,7 +391,9 @@ non-aggregating projection item a key. Both are Cypher 25 only, added in Neo4j 2
 .. code-block:: cypher
 
     CYPHER 25
-    MATCH (m:Movie) RETURN m.genre AS genre, count(m) AS films GROUP BY genre ORDER BY genre
+    MATCH (m:Movie)
+    RETURN m.genre AS genre, count(m) AS films
+      GROUP BY genre ORDER BY genre
 
 Write
 -----
@@ -348,11 +401,8 @@ Write
 ``CREATE``
 ~~~~~~~~~~
 
-``CREATE`` writes node patterns and relationship patterns. A write relationship renders the
-type and direction it carries: a plain type or one ``$()`` term, or no type at all, and an
-undirected form when the factory gives one. The property map is explicit entries, a map
-literal or a whole-map parameter. A map expression or a variable in that slot needs
-``SET`` instead, because the grammar does not accept it.
+``create`` builds a ``CREATE`` clause from node and relationship patterns. See
+:doc:`writing`.
 
 .. code-block:: python
 
@@ -371,7 +421,8 @@ literal or a whole-map parameter. A map expression or a variable in that slot ne
 ``MERGE``
 ~~~~~~~~~
 
-``MERGE`` takes one pattern and at most one ``ON CREATE`` and one ``ON MATCH`` action.
+``merge`` builds ``MERGE`` with one ``on_create`` and one ``on_match`` action. See
+:doc:`writing`.
 
 .. code-block:: python
 
@@ -392,9 +443,8 @@ literal or a whole-map parameter. A map expression or a variable in that slot ne
 ``SET``
 ~~~~~~~
 
-``assign`` replaces a value, ``update_properties`` patches a map, and ``set_labels`` adds
-labels. A dynamic label comes from ``dynamic_label``, which writes the colon form. See
-:ref:`dynamic labels <dynamic-label>` for the read and write forms.
+``set_`` takes ``assign``, ``update_properties`` and ``set_labels``. See :doc:`writing`
+and :ref:`dynamic labels <dynamic-label>`.
 
 .. code-block:: python
 
@@ -424,7 +474,7 @@ labels. A dynamic label comes from ``dynamic_label``, which writes the colon for
 ``REMOVE``
 ~~~~~~~~~~
 
-``REMOVE`` takes property references and label updates.
+``remove`` removes properties and labels. See :doc:`writing`.
 
 .. code-block:: python
 
@@ -447,7 +497,8 @@ labels. A dynamic label comes from ``dynamic_label``, which writes the colon for
 ``DELETE``
 ~~~~~~~~~~
 
-``delete`` removes named elements. ``detach_delete`` also removes their relationships.
+``delete`` and ``detach_delete`` render ``DELETE`` and ``DETACH DELETE``. See
+:doc:`writing`.
 
 .. code-block:: python
 
@@ -468,9 +519,7 @@ Patterns
 Node patterns
 ~~~~~~~~~~~~~
 
-``node()`` takes an optional primary label or label expression, an optional variable and
-an optional property map. ``with_labels`` extends a pattern with label names and ``$()``
-terms.
+``node()`` and ``with_labels`` build node patterns. See :doc:`patterns`.
 
 .. code-block:: python
 
@@ -491,9 +540,8 @@ terms.
 Label expressions
 ~~~~~~~~~~~~~~~~~
 
-:func:`~cypher_dsl.label` terms and the dynamic label factories combine with ``&``
-(both), ``|`` (either) and ``~`` (not, rendered as ``!``), plus ``ANY_LABEL`` for the
-``%`` wildcard. The same grammar serves node labels and relationship types.
+:func:`~cypher_dsl.label` terms, ``ANY_LABEL`` and the dynamic label factories build label
+expressions. See :ref:`label expressions <label-expression>`.
 
 .. code-block:: python
 
@@ -508,20 +556,35 @@ Label expressions
 
     MATCH (n:Movie|Person) RETURN n.title
 
-A label expression states what to match. It also renders as written in ``CREATE`` and
-``MERGE``, and Neo4j decides whether the write accepts it. See :doc:`writing` for the
-label and type forms.
+``dynamic_label``, ``label_any`` and ``label_all`` build dynamic labels. See
+:ref:`dynamic labels <dynamic-label>`.
 
-Dynamic labels decide the label at run time. ``dynamic_label`` writes ``$(...)``, while
-``label_any`` and ``label_all`` write the ``$any(...)`` and ``$all(...)`` forms. The two
-list forms are read forms, and a read pattern combines a dynamic label with ``&`` or
-``|``. See :ref:`dynamic labels <dynamic-label>`.
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        label,
+        label_any,
+        match,
+        node,
+        param,
+    )
+
+    pattern = node(label("Person") & label_any(param("tags")), name="n")
+    statement = match(pattern).returning(pattern["display_name"])
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (n:Person&$any($tags)) RETURN n.display_name
+
 Relationship patterns
 ~~~~~~~~~~~~~~~~~~~~~
 
-A relationship takes one type or a union of types. Adjacent relationships in a chain meet
-at the same node pattern object, so a chain cannot describe two different nodes under one
-name.
+``relationship_to``, ``relationship_from``, ``relationship_with`` and
+``relationship_pattern`` build relationship patterns. See :doc:`patterns`.
 
 .. code-block:: python
 
@@ -542,8 +605,8 @@ name.
 Quantified path patterns
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-``quantified`` repeats a relationship chain a number of times, and the optional ``where``
-predicate is evaluated for each repetition:
+``quantified`` repeats a relationship chain. See :ref:`quantified relationships
+<quantified-relationship>` and :ref:`quantified path patterns <quantified-path-pattern>`.
 
 .. code-block:: python
 
@@ -571,14 +634,7 @@ predicate is evaluated for each repetition:
     MATCH ((s:Station)-[:LINK]->(t:Station) WHERE s.departs < t.departs){1,3}
     RETURN s, t
 
-Outside the parentheses every inner name is a group variable, a list of the nodes or
-relationships matched in each repetition. A quantified relationship takes the same
-quantifier on ``relationship_to``, ``relationship_from`` or ``relationship_with``, and
-``path_phrase`` concatenates simple and quantified segments into one path pattern. The
-quantifier forms, the scope and write rules, and the layout of a long pattern are under
-:ref:`quantified relationships <quantified-relationship>`,
-:ref:`quantified path patterns <quantified-path-pattern>` and
-:ref:`path phrases <path-phrase>`.
+See :ref:`path phrases <path-phrase>` for composed segments.
 
 Composed queries
 ----------------
@@ -587,9 +643,7 @@ Composed queries
 ~~~~~~~~~
 
 ``union`` combines whole statements and returns a draft. ``all=True`` renders
-``UNION ALL``. Every branch must end in ``RETURN`` or none may, and an empty branch is
-rejected when ``union()`` receives it. The library does not compare the branches, so
-column agreement across them is Neo4j's check.
+``UNION ALL``. See :doc:`composing`.
 
 .. code-block:: python
 
@@ -616,11 +670,8 @@ Subqueries and procedures
 ``CALL``
 ~~~~~~~~
 
-A ``CALL`` subquery is written once for every outer row. The variable scope clause always
-renders, and ``imports`` or ``import_all`` pass outer names in. The body is a statement
-builder, a union draft or a finalised statement. A body must stay a builder or draft when
-standalone validation cannot resolve an import it reads, because building it alone would
-find the name unbound.
+``call`` builds a ``CALL`` subquery. ``optional_call`` renders ``OPTIONAL CALL``. See
+:doc:`subqueries`.
 
 .. code-block:: python
 
@@ -644,20 +695,16 @@ find the name unbound.
 
     MATCH (p:Person)
     CALL (p) {
-      MATCH (p)-[:ACTED_IN]->(m:Movie) RETURN m.title AS title
+      MATCH (p)-[:ACTED_IN]->(m:Movie)
+      RETURN m.title AS title
     }
     RETURN title
-
-``optional_call`` renders the optional form of the same call.
 
 ``CALL ... IN TRANSACTIONS``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-``InTransactions`` appends the transaction modifier. ``InTransactions()`` writes the bare
-keyword, ``rows`` writes ``OF ... ROWS``, ``concurrency`` writes the concurrent form,
-``disjoint_by`` adds the :ref:`batch scheduling hint <transaction-disjoint-by>`, and
-``on_error`` with ``report_status`` adds the failure policy and the status binding. See
-:ref:`Write in batches <in-transactions>` for the forms and the floors.
+``InTransactions`` adds the transaction modifier. See :ref:`Write in batches
+<in-transactions>`.
 
 .. code-block:: python
 
@@ -698,9 +745,8 @@ keyword, ``rows`` writes ``OF ... ROWS``, ``concurrency`` writes the concurrent 
 Procedures
 ~~~~~~~~~~
 
-``call_procedure`` names the procedure in one dot-qualified string. ``yielding`` keeps
-the named output columns. ``optional_call_procedure`` renders the optional form, which
-keeps a row the procedure has no output for. See :doc:`procedures` for both.
+``call_procedure``, ``yielding`` and ``optional_call_procedure`` build procedure calls.
+See :doc:`procedures`.
 
 .. code-block:: python
 
@@ -721,11 +767,7 @@ keeps a row the procedure has no output for. See :doc:`procedures` for both.
 ``EXISTS``
 ~~~~~~~~~~
 
-``exists`` builds an existential subquery expression. It is a predicate, so it filters in
-``WHERE``, projects in ``RETURN`` and combines with ``&``, ``|``, ``^`` and ``~``.
-The body sees the enclosing scope without a scope clause. The library does not reject a
-writing body. Cypher decides which bodies ``EXISTS`` accepts, and the server rejects the
-rest.
+``exists`` builds an ``EXISTS`` subquery expression. See :ref:`exists-subquery`.
 
 .. code-block:: python
 
@@ -756,18 +798,11 @@ rest.
       }
     RETURN p.`name`
 
-The scope rules, the pattern-element form and the limits are in
-:ref:`Test whether a subquery matches <exists-subquery>`.
-
 ``COUNT`` and ``COLLECT``
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ``count_subquery`` and ``collect_subquery`` build the ``COUNT { ... }`` and
-``COLLECT { ... }`` subquery expressions. Both are value expressions that read the
-enclosing scope without a scope clause. ``COUNT`` counts the body's rows and its body may
-end without a ``RETURN``. ``COLLECT`` builds a list and every branch must end in a
-``RETURN`` with exactly one expression. ``RETURN *`` is one expression and passes the
-library's syntactic check, so Neo4j still decides that the body yields one column. See
+``COLLECT { ... }`` subquery expressions. See
 :ref:`Count the rows of a subquery <count-subquery>` and
 :ref:`Collect a subquery into a list <collect-subquery>`.
 
@@ -834,10 +869,8 @@ library's syntactic check, so Neo4j still decides that the body yields one colum
 Expressions
 -----------
 
-Comparisons, boolean operators, arithmetic, ``IN``, string predicates, the ``=~`` match,
-``||`` concatenation, literals, parameters, lists, maps and subscripts are accepted
-wherever the grammar takes a value. A property read can use a computed key for a dynamic
-property name:
+Expressions use the builders in :doc:`reading` and :doc:`parameters`. A property read can
+use a computed key for a dynamic property name:
 
 .. code-block:: python
 
@@ -854,7 +887,7 @@ property name:
 
     MATCH (p:Person) WHERE p[$prop] > 40 RETURN p.display_name
 
-``concat`` builds the ``||`` concatenation, which joins only strings:
+``concat`` renders the ``||`` operator. See :ref:`computed values <computed-values>`.
 
 .. code-block:: python
 
@@ -871,13 +904,33 @@ property name:
 
     MATCH (p:Person) RETURN p.first_name || ' ' || p.last_name
 
-A boolean read from a parameter needs ``condition()``. A bare ``and``, ``or`` or ``not``
-cannot be overloaded, so conditions combine with ``&``, ``|``, ``^`` and ``~``.
+``condition()`` wraps a boolean expression or parameter for a predicate position. See
+:ref:`condition builders <condition-builders>`.
 
-``list_comprehension`` builds ``[x IN list WHERE p | e]``, and ``reduce`` folds a list
-into one value. Both bind their names inside the expression, so the element variable and
-the accumulator stay invisible to the clauses around them. See
-:ref:`list comprehensions and folds <comprehensions>` for both builders:
+.. code-block:: python
+
+    from cypher_dsl import (
+        Configuration,
+        Renderer,
+        condition,
+        match,
+        node,
+        param,
+    )
+
+    person = node("Person", name="p")
+    statement = (
+        match(person).where(condition(param("active"))).returning(person)
+    )
+    renderer = Renderer.get(Configuration(server_version="5.26"))
+    print(renderer.render(statement).cypher)
+
+.. code-block:: cypher
+
+    MATCH (p:Person) WHERE $active RETURN p
+
+``list_comprehension`` and ``reduce`` build list expressions. See
+:ref:`list comprehensions and folds <comprehensions>`:
 
 .. code-block:: python
 
@@ -909,9 +962,7 @@ the accumulator stay invisible to the clauses around them. See
 
     MATCH (p:Person) RETURN [x IN p.`roles` WHERE x.kind = 'lead' | x.title]
 
-The ``WHERE`` part and the mapping expression are optional, so a comprehension with
-neither renders ``[x IN coll]`` and does not filter anything. ``reduce`` needs both
-bindings and the combining expression:
+``reduce`` needs both bindings and the combining expression:
 
 .. code-block:: python
 
@@ -945,9 +996,8 @@ bindings and the combining expression:
 
     MATCH (p:Person) SET p.`score` = reduce(total = 0, n IN p.ratings | total + n)
 
-``pattern_comprehension`` builds ``[pattern WHERE predicate | result]``. The result is
-required and the predicate is optional. See :ref:`pattern comprehensions
-<pattern-comprehensions>` for the scope rules:
+``pattern_comprehension`` builds ``[pattern WHERE predicate | result]``. See
+:ref:`pattern comprehensions <pattern-comprehensions>`:
 
 .. code-block:: python
 
@@ -976,10 +1026,8 @@ required and the predicate is optional. See :ref:`pattern comprehensions
     MATCH (c)
     RETURN [(c)-[:MAINTAINED_BY]->(team:Team) | team{.`id`, .`name`}]
 
-``all_``, ``any_``, ``none`` and ``single`` build quantified list predicates, which test
-the elements of a list against a condition. See
-:ref:`quantified list predicates <quantified-list-predicates>` for how the four differ
-and why two of the names carry a trailing underscore:
+``all_``, ``any_``, ``none`` and ``single`` build quantified list predicates. See
+:ref:`quantified list predicates <quantified-list-predicates>`:
 
 .. code-block:: python
 
@@ -1019,10 +1067,7 @@ and why two of the names carry a trailing underscore:
     MATCH (p:Person) RETURN none(rating IN p.ratings WHERE rating >= 4)
     MATCH (p:Person) RETURN single(rating IN p.ratings WHERE rating >= 4)
 
-``map_projection`` reads a variable and returns a map of selected properties, literal
-entries or all properties. See :ref:`map projection <map-projection>` for entries and all
-properties. Properties are names and are quoted by the identifier rules, entry values
-are expressions, and ``all_properties=True`` adds the ``.*`` selector before the others:
+``map_projection`` builds a map projection. See :ref:`map projection <map-projection>`:
 
 .. code-block:: python
 
@@ -1044,32 +1089,10 @@ are expressions, and ``all_properties=True`` adds the ``.*`` selector before the
     MATCH (p:Person)
     RETURN p{.uid, .`name`, total: p.a + p.b + p.c}
 
-``all_properties=True`` includes every property of the variable:
-
-.. code-block:: python
-
-    from cypher_dsl import Configuration, Renderer, map_projection, match, node
-
-    person = node("Person", name="p")
-    statement = match(person).returning(
-        map_projection(person, properties=("uid",), all_properties=True)
-    )
-    renderer = Renderer.get(Configuration(server_version="5.26"))
-    print(renderer.render(statement).cypher)
-
-.. code-block:: cypher
-
-    MATCH (p:Person) RETURN p{.*, .uid}
-
 ``CASE``
 ~~~~~~~~
 
-``case`` and ``case_when`` build the searched conditional form
-``CASE WHEN condition THEN value ... ELSE value END``. The branches are tested in
-order, the first true condition selects its value, and ``else_`` supplies the fallback.
-Without it, the expression has no ``ELSE`` part. Every branch and the fallback are
-expressions read in the enclosing scope. Only the searched form is built: the simple
-form ``CASE <expr> WHEN ...`` is refused at construction, and ``raw()`` builds it. See
+``case`` and ``case_when`` build the searched ``CASE`` form. See
 :ref:`conditional expressions <conditional-expression>`:
 
 .. code-block:: python
@@ -1115,46 +1138,103 @@ their own builders:
      - ``count(DISTINCT value)``
    * - ``count(asterisk())``
      - ``count(*)``
+   * - ``coalesce(value, *fallbacks)``
+     - ``coalesce(value, ...)``
    * - ``element_id(value)``
      - ``elementId(value)``
+   * - ``head(value)``
+     - ``head(value)``
    * - ``length(path)``
      - ``length(path)``
    * - ``nodes(path)``
      - ``nodes(path)``
+   * - ``properties(value)``
+     - ``properties(value)``
    * - ``relationships(path)``
      - ``relationships(path)``
+   * - ``size(value)``
+     - ``size(value)``
+   * - ``to_boolean(value)``
+     - ``toBoolean(value)``
+   * - ``to_boolean_or_null(value)``
+     - ``toBooleanOrNull(value)``
+   * - ``to_float(value)``
+     - ``toFloat(value)``
+   * - ``to_float_or_null(value)``
+     - ``toFloatOrNull(value)``
+   * - ``to_integer(value)``
+     - ``toInteger(value)``
+   * - ``to_integer_or_null(value)``
+     - ``toIntegerOrNull(value)``
+   * - ``type_(value)``
+     - ``type(value)``
 
-See :ref:`functions` for the argument rules:
+See :ref:`Call functions <functions>` for the argument, operand and naming rules:
 
 .. code-block:: python
 
     from cypher_dsl import (
         Configuration,
         Renderer,
+        coalesce,
         count,
         element_id,
+        head,
         match,
+        name,
         node,
+        properties,
+        size,
+        to_boolean,
+        to_boolean_or_null,
+        to_float,
+        to_float_or_null,
+        to_integer,
+        to_integer_or_null,
+        type_,
     )
 
     person = node("Person", name="p")
-    statement = match(person).returning(
-        count(person).alias("people"), element_id(person).alias("identifier")
+    acted = person.relationship_to(node("Movie"), "ACTED_IN", name="r")
+    statement = match(acted).returning(
+        count(person).alias("people"),
+        element_id(person).alias("identifier"),
+        coalesce(person["nickname"], "unknown").alias("nickname"),
+        head(person["tags"]).alias("first_tag"),
+        properties(person).alias("props"),
+        size(person["tags"]).alias("tag_count"),
+        to_boolean(person["enabled"]).alias("enabled"),
+        to_boolean_or_null(person["enabled"]).alias("enabled_or_null"),
+        to_float(person["rating"]).alias("rating"),
+        to_float_or_null(person["rating"]).alias("rating_or_null"),
+        to_integer(person["age"]).alias("age"),
+        to_integer_or_null(person["age"]).alias("age_or_null"),
+        type_(name("r")).alias("kind"),
     )
-    renderer = Renderer.get(Configuration(server_version="5.26"))
+    renderer = Renderer.get(Configuration(server_version="5.26", pretty_print=True))
     print(renderer.render(statement).cypher)
 
 .. code-block:: cypher
 
-    MATCH (p:Person) RETURN count(p) AS people, elementId(p) AS identifier
+    MATCH (p:Person)-[r:ACTED_IN]->(:Movie)
+    RETURN count(p) AS people,
+      elementId(p) AS identifier,
+      coalesce(p.nickname, 'unknown') AS nickname,
+      head(p.tags) AS first_tag,
+      properties(p) AS props,
+      size(p.tags) AS tag_count,
+      toBoolean(p.enabled) AS enabled,
+      toBooleanOrNull(p.enabled) AS enabled_or_null,
+      toFloat(p.rating) AS rating,
+      toFloatOrNull(p.rating) AS rating_or_null,
+      toInteger(p.age) AS age,
+      toIntegerOrNull(p.age) AS age_or_null,
+      type(r) AS kind
 
 Targets
 -------
 
-The rendered text depends on the declared release and language. :doc:`targets` explains
-the floors, the ``CYPHER 5`` and ``CYPHER 25`` prefixes, identifier escaping and the
-multi-line layout behind ``pretty_print``. A supported feature that needs a newer release
-is rejected at render time when the declaration is too old.
+The rendered text depends on the declared release and language. See :doc:`targets`.
 
 .. _support-delegated:
 
@@ -1172,11 +1252,12 @@ to the server:
 - Whether a grouping key and the projected aggregates form a legal ``GROUP BY``.
 - Which query bodies ``EXISTS``, ``COUNT`` and ``COLLECT`` accept, including a writing
   body.
-- Query parts: in Cypher 5, a ``WITH`` between a write clause and a following reading
+- Query parts: in Cypher 5, a ``WITH`` between a write clause and a later reading
   clause. The
   `WITH manual <https://neo4j.com/docs/cypher-manual/current/clauses/with/>`_ states that
   Cypher 25 no longer requires it.
-- Whether ``nodes()``, ``relationships()`` and ``length()`` receive a path.
+- Whether ``nodes()``, ``relationships()`` and ``length()`` receive a path, and whether a
+  scalar function receives an argument of the kind the server requires.
 - Whether a group variable is used as a write endpoint or an update target, and whether a
   write endpoint is legal at all.
 - Whether a pattern makes sense for the graph: label existence, node versus path, and
@@ -1187,18 +1268,15 @@ to the server:
   those rules and the pattern shapes a search accepts.
 - Whether a search query, limit, analyzer or skip expression has the type the server
   requires, and whether a vector filter predicate is one the server allows.
-- Whether a parameter may stand in for an index name. Neo4j 2026.10.2 rejects one in a
+- Whether a parameter can stand in for an index name. Neo4j 2026.10.2 rejects one in a
   ``FULLTEXT INDEX`` clause, and a ``VECTOR INDEX`` clause does not accept one.
-
-Running the rendered text through ``EXPLAIN`` on a server you own answers the parse and plan
-questions.
 
 .. _support-not-yet:
 
 Not yet
 -------
-The entries below are the known missing constructs. There might be more. The order is not the priority.
-Use the linked github issues to vote.
+The entries below are the known missing constructs. The list is not exhaustive. The order
+is not the priority. Use the linked GitHub issues to vote.
 
 - ``FOREACH (x IN list | SET ...)``: an updating loop. Tracked in
   `#2 <https://github.com/neo-technology-field/cypher-dsl-python/issues/2>`_.
@@ -1222,9 +1300,8 @@ Use the linked github issues to vote.
 
 Not planned
 -----------
-Below are language constructs I currently do not plan to implement.
-Either because I deem they have no place in a DSL or because they are only in the language
-to fulfill GQL requirements but have identical counterparts in Cypher already.
+These constructs are not planned. They have no place in a query builder, or they are
+alternate spellings for constructs the builders already produce.
 
 - ``LOAD CSV``: a loading tool for demos, not query construction. The builders do not
   produce it.
@@ -1253,8 +1330,8 @@ to fulfill GQL requirements but have identical counterparts in Cypher already.
 - ``UNION DISTINCT`` and brace-grouped unions: explicit spellings of ``UNION``, which
   already removes duplicates.
 - ``FILTER`` and ``LET``: clauses for what ``WHERE`` and ``WITH ... AS`` already do.
-- ``GROUP BY ()``: the empty grouping. An aggregate-only projection already groups over
-  every row, so the form states what the projection already means.
+- ``GROUP BY ()``: the empty grouping. An aggregate-only projection already groups every
+  row, so the form states what the projection already means.
 - ``FOR x IN [1, 2, 3]``: a row producer that ``unwind()`` already covers.
 - ``FINISH``: a query that returns nothing already ends at its write clause.
 - ``NEXT`` and standalone ``WHEN ... THEN ... ELSE ...``: conditional and sequential

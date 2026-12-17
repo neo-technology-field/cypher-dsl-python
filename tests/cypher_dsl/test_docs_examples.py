@@ -5,9 +5,9 @@ Cypher it renders or the text it prints. Running each pair here means a document
 cannot drift from the library without failing the suite.
 
 A page's blocks run in order in one namespace, because a later example may reuse a name an
-earlier one bound. Line breaks and indentation are not compared: a page fits a statement
-into 80 columns by breaking it at clause boundaries, while the renderer writes one line and
-pretty printing wraps at 120. The words and their order are what the pages claim, so those
+earlier one bound. Line breaks and indentation are not compared: the default renderer
+writes one line and pretty printing starts each clause on a new line, which a page may
+reflow to fit 80 columns. The words and their order are what the pages claim, so those
 are pinned. The placement of a language prefix is the exception: the renderer puts it
 inline by default and on its own line under ``pretty_print``, so the page's shown
 placement must match what its example renders.

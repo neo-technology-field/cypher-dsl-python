@@ -21,6 +21,7 @@ from cypher_dsl import (
     name,
     node,
     param,
+    properties,
     set_labels,
     unwind,
     update_properties,
@@ -128,7 +129,7 @@ def copy_properties_from_other_node() -> Statement:
     peter = node(properties={"name": "Peter"}, name="pn")
     return (
         match(andy, peter)
-        .set_(assign(name("at"), fn("properties", name("pn"))))
+        .set_(assign(name("at"), properties(name("pn"))))
         .returning(
             name("at")["name"],
             name("at")["age"],

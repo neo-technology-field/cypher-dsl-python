@@ -21,6 +21,7 @@ from cypher_dsl import (
     name,
     node,
     raw,
+    type_,
     unwind,
     with_,
 )
@@ -148,7 +149,7 @@ def with_everything() -> Statement:
         .with_(raw("*"))
         .returning(
             supplier["name"].alias("company"),
-            fn("type", name("r")).alias("relType"),
+            type_(name("r")).alias("relType"),
             product["name"].alias("product"),
         )
         .build()

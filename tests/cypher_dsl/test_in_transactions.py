@@ -379,8 +379,8 @@ RETURN batchStatus"""
     assert operands[2] is seconds
 
 
-def test_a_short_transaction_modifier_stays_on_one_line() -> None:
-    """Pretty output keeps the whole statement inline while it fits the width."""
+def test_a_short_transaction_modifier_keeps_its_options_inline() -> None:
+    """Pretty output breaks the body clause and keeps the options on one line while they fit."""
     statement = call(
         create(node("Clone")),
         in_transactions=InTransactions(rows=100, concurrency=4, on_error=OnError.CONTINUE),
@@ -388,7 +388,7 @@ def test_a_short_transaction_modifier_stays_on_one_line() -> None:
 
     pretty = Renderer.get(Configuration(server_version="5.26", pretty_print=True)).render(statement).cypher
 
-    assert pretty == "CALL () { CREATE (:Clone) } IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS ON ERROR CONTINUE"
+    assert pretty == ("CALL () {\n  CREATE (:Clone)\n} IN 4 CONCURRENT TRANSACTIONS OF 100 ROWS ON ERROR CONTINUE")
 
 
 def test_disjoint_by_renders_its_keys_in_the_supplied_order() -> None:

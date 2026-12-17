@@ -20,6 +20,7 @@ from cypher_dsl import (
     asterisk,
     case,
     case_when,
+    coalesce,
     collect_subquery,
     concat,
     condition,
@@ -28,6 +29,7 @@ from cypher_dsl import (
     element_id,
     fn,
     has_label,
+    head,
     is_not_type,
     is_type,
     length,
@@ -44,11 +46,20 @@ from cypher_dsl import (
     param,
     path_phrase,
     pattern_comprehension,
+    properties,
     raw,
     reduce,
     relationships,
     returning,
     single,
+    size,
+    to_boolean,
+    to_boolean_or_null,
+    to_float,
+    to_float_or_null,
+    to_integer,
+    to_integer_or_null,
+    type_,
     with_,
 )
 
@@ -95,6 +106,86 @@ def test_function_invocations_render_their_known_signatures() -> None:
     )
 
 
+def test_scalar_function_builders_render_their_cypher_names() -> None:
+    acted = node("Person", name="p").relationship_to(node("Movie"), "ACTED_IN", name="r")
+    statement = match(acted).returning(
+        coalesce(PERSON["nickname"], "unknown"),
+        head(PERSON["tags"]),
+        properties(PERSON),
+        size(PERSON["tags"]),
+        to_boolean(PERSON["enabled"]),
+        to_boolean_or_null(PERSON["enabled"]),
+        to_float(PERSON["rating"]),
+        to_float_or_null(PERSON["rating"]),
+        to_integer(PERSON["age"]),
+        to_integer_or_null(PERSON["age"]),
+        type_(name("r")),
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (p:Person)-[r:ACTED_IN]->(:Movie) RETURN coalesce(p.nickname, 'unknown'), head(p.tags), "
+        "properties(p), size(p.tags), toBoolean(p.enabled), toBooleanOrNull(p.enabled), toFloat(p.rating), "
+        "toFloatOrNull(p.rating), toInteger(p.age), toIntegerOrNull(p.age), type(r)"
+    )
+
+
+def test_scalar_function_builders_coerce_python_values_to_expressions() -> None:
+    statement = match(PERSON).returning(
+        coalesce(PERSON["nickname"], "unknown"),
+        coalesce(PERSON["nickname"], PERSON["display_name"], "unknown"),
+        size(list_(1, 2)),
+        to_integer("42"),
+    )
+
+    assert RENDERER.render(statement).cypher == (
+        "MATCH (p:Person) RETURN coalesce(p.nickname, 'unknown'), "
+        "coalesce(p.nickname, p.display_name, 'unknown'), size([1, 2]), toInteger('42')"
+    )
+
+
+@pytest.mark.parametrize(
+    "builder",
+    [
+        coalesce,
+        head,
+        properties,
+        size,
+        to_boolean,
+        to_boolean_or_null,
+        to_float,
+        to_float_or_null,
+        to_integer,
+        to_integer_or_null,
+        type_,
+    ],
+)
+def test_a_scalar_function_argument_name_is_resolved(builder) -> None:
+    with pytest.raises(DslError, match="not bound"):
+        returning(builder(name("missing"))).build()
+
+
+@pytest.mark.parametrize(
+    ("expression", "rendered"),
+    [
+        (type_(PERSON), "type(p)"),
+        (head(PERSON), "head(p)"),
+        (properties(1), "properties(1)"),
+        (size(PERSON), "size(p)"),
+    ],
+)
+def test_scalar_function_builders_do_not_check_the_value_kind(expression, rendered) -> None:
+    scope = Scope.root().with_bound(("p",))
+    writer = CypherWriter()
+    expression.build_cypher(scope, writer)
+    assert writer.finish().render() == rendered
+
+
+def test_fn_still_renders_an_arity_for_a_scalar_function_name() -> None:
+    writer = CypherWriter()
+    fn("head", 1, 2).build_cypher(Scope.root(), writer)
+    assert writer.finish().render() == "head(1, 2)"
+
+
 def test_a_qualified_function_renders_each_segment() -> None:
     statement = returning(fn("date.truncate", lit("day"), lit("2020-01-01")))
 
@@ -102,7 +193,7 @@ def test_a_qualified_function_renders_each_segment() -> None:
 
 
 def test_a_function_walks_structured_arguments() -> None:
-    statement = returning(fn("size", list_(1, 2)), fn("keys", map_({"k": 3})))
+    statement = returning(size(list_(1, 2)), fn("keys", map_({"k": 3})))
 
     assert RENDERER.render(statement).cypher == "RETURN size([1, 2]), keys({k: 3})"
 
@@ -331,7 +422,7 @@ def test_reduce_binds_both_names_only_in_the_combining_expression() -> None:
             0,
             name("n"),
             name("xs"),
-            fn("coalesce", name("total"), name("n")),
+            coalesce(name("total"), name("n")),
         ).alias("sum")
     )
 

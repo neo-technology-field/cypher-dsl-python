@@ -10,7 +10,7 @@ from cypher_dsl.clauses.in_transactions import InTransactions
 from cypher_dsl.clauses.walk import require_clause_sequence
 from cypher_dsl.errors import DslError
 from cypher_dsl.expressions.values import SymbolicName, Variable, validate_name
-from cypher_dsl.fragment import CypherFragment, Group, Indented, Line, Name, Text, concat, join
+from cypher_dsl.fragment import CypherFragment, Indented, Line, Name, Text, concat, join
 from cypher_dsl.scope import Scope
 from cypher_dsl.statements.composition import UnionSyntax, build_body, returns_in_every_branch
 
@@ -159,7 +159,7 @@ def _header(
     parts = [header, names, Text(")"), content]
     if modifier is not None:
         parts.extend((Text(" "), modifier))
-    return Group(concat(*parts))
+    return concat(*parts)
 
 
 def _require_body_ending(source: QueryDraft | Statement | UnionSyntax) -> None:

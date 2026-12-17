@@ -6,7 +6,7 @@ the page's statements that attach it to MATCH carry no transcription.
 
 from collections.abc import Callable
 
-from cypher_dsl import Statement, create, fn, match, name, node
+from cypher_dsl import Statement, create, fn, match, name, node, to_integer
 
 
 def setup_example_graph() -> Statement:
@@ -48,7 +48,7 @@ def skip_by_expression() -> Statement:
         match(node(name="n"))
         .returning(row["name"])
         .order_by(row["name"])
-        .skip(1 + fn("toInteger", 3 * fn("rand")))
+        .skip(1 + to_integer(3 * fn("rand")))
         .build()
     )
 

@@ -6,7 +6,7 @@ in CREATE, which the transcriptions refuse, so that entry carries no transcripti
 
 from collections.abc import Callable
 
-from cypher_dsl import Statement, fn, has_label, is_labeled, label, match, name, node
+from cypher_dsl import Statement, coalesce, has_label, is_labeled, label, match, name, node
 
 
 def one_label() -> Statement:
@@ -56,7 +56,7 @@ def a_coalesced_negated_label() -> Statement:
         .optional_match(node(name="p").relationship_to(other, name="r"))
         .returning(
             person["name"].alias("name"),
-            fn("coalesce", has_label(other, ~label("CEO")), False).alias("doesNotWorkDirectlyForTheCEO"),
+            coalesce(has_label(other, ~label("CEO")), False).alias("doesNotWorkDirectlyForTheCEO"),
         )
         .build()
     )
@@ -84,7 +84,7 @@ def a_relationship_type_disjunction() -> Statement:
         .optional_match(incoming)
         .returning(
             person["name"].alias("name"),
-            fn("coalesce", has_label(relationship, terms), False).alias("hasReports"),
+            coalesce(has_label(relationship, terms), False).alias("hasReports"),
         )
         .distinct()
         .build()

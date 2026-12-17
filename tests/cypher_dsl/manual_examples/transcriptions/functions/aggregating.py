@@ -20,6 +20,7 @@ from cypher_dsl import (
     match,
     name,
     node,
+    type_,
     unwind,
 )
 
@@ -88,7 +89,7 @@ def count_rows_by_label_and_age() -> Statement:
 def count_relationship_types() -> Statement:
     """Count the outgoing relationships of a person by type."""
     person = node("Person", name="p", properties={"name": "Keanu Reeves"})
-    return match(person.relationship_to(node(), name="r")).returning(fn("type", name("r")), count(asterisk())).build()
+    return match(person.relationship_to(node(), name="r")).returning(type_(name("r")), count(asterisk())).build()
 
 
 def count_ages() -> Statement:

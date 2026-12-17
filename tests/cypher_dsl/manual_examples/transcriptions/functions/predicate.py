@@ -24,6 +24,7 @@ from cypher_dsl import (
     nodes,
     none,
     path_phrase,
+    properties,
     relationships,
     single,
     with_,
@@ -140,7 +141,7 @@ def nationality_is_present() -> Statement:
 def empty_properties() -> Statement:
     """Return the nodes that carry no properties."""
     node_ = node(name="n")
-    return match(node_).where(fn("isEmpty", fn("properties", node_))).returning(node_).build()
+    return match(node_).where(fn("isEmpty", properties(node_))).returning(node_).build()
 
 
 def empty_address() -> Statement:

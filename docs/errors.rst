@@ -10,11 +10,11 @@ without catching unrelated Python exceptions. Messages name the construct that f
 where the choice exists, the supported alternative. Every class below is importable from
 ``cypher_dsl`` and from ``cypher_dsl.errors``.
 
-A missing ``server_version`` or a DSL expression evaluated as a Python boolean raises
+A missing ``server_version`` or a library expression evaluated as a Python boolean raises
 ``TypeError``, which is not a ``DslError``.
 
-The classes
------------
+Which class to catch
+--------------------
 
 .. list-table::
    :header-rows: 1
@@ -42,8 +42,8 @@ The classes
      - A Python value cannot be written into the Cypher text as a literal, for example a
        non-finite float, a cyclic container or inline ``bytes``.
 
-Where each family comes from
-----------------------------
+When the library raises each class
+----------------------------------
 
 Construction and validation raise while the statement is being built, so a malformed
 statement fails before rendering:

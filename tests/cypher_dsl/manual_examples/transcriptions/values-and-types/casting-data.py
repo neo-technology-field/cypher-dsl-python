@@ -7,7 +7,21 @@ raising.
 
 from collections.abc import Callable
 
-from cypher_dsl import Statement, assign, create, fn, list_, lit, match, name, node, with_
+from cypher_dsl import (
+    Statement,
+    assign,
+    create,
+    fn,
+    list_,
+    lit,
+    match,
+    name,
+    node,
+    to_float,
+    to_float_or_null,
+    to_integer,
+    with_,
+)
 
 
 def setup_people_graph() -> Statement:
@@ -28,14 +42,14 @@ def setup_people_graph() -> Statement:
 def to_float_and_to_integer() -> Statement:
     """Cast an integer property to a float and a string property to an integer."""
     keanu = node("Person", name="keanu", properties={"name": "Keanu Reeves"})
-    return match(keanu).returning(fn("toFloat", keanu["age"]), fn("toInteger", keanu["name"])).build()
+    return match(keanu).returning(to_float(keanu["age"]), to_integer(keanu["name"])).build()
 
 
 def to_float_of_a_date() -> Statement:
     """Cast a date to a float, which the server rejects."""
     return (
         with_(fn("date", lit({"year": 2023, "month": 5, "day": 2})).alias("d"))
-        .returning(fn("toFloat", name("d")))
+        .returning(to_float(name("d")))
         .build()
     )
 
@@ -44,7 +58,7 @@ def to_float_or_null_of_a_date() -> Statement:
     """Cast a date to a float or null, which returns null for the date."""
     return (
         with_(fn("date", lit({"year": 2023, "month": 5, "day": 2})).alias("d"))
-        .returning(fn("toFloatOrNull", name("d")))
+        .returning(to_float_or_null(name("d")))
         .build()
     )
 

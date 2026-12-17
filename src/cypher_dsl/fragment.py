@@ -23,18 +23,18 @@ class CypherFragment:
     """One layout fragment; rendering applies the target and the chosen layout.
 
     A fragment carries break opportunities rather than finished text. `render` turns it
-    into a string, in one line by default or with the fit-first multi-line layout when
-    ``pretty`` is set.
+    into a string, in one line by default or with the break-mode layout when ``pretty`` is
+    set.
     """
 
     __slots__ = ()
 
     def render(self, pretty: bool = False, always_escape_names: bool = False) -> str:
-        """Render the fragment as flat text, or as pretty text when it overflows.
+        """Render the fragment as flat text, or with breaks when ``pretty`` is set.
 
         Args:
-            pretty: Allow the fit-first multi-line layout. A fragment that fits the
-                120-column width still renders on one line.
+            pretty: Start in break mode, so a bare `Line` or `Break` renders as a newline.
+                A `Group` stays flat while it fits the 120-column width.
             always_escape_names: Backtick every identifier, not only the ones that need it.
 
         Returns:

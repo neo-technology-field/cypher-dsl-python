@@ -67,9 +67,11 @@ language explicit at the cost of restricting which syntax the statement can use.
 .. code-block:: cypher
 
     CYPHER 5
-    MATCH (p:Person) RETURN p
+    MATCH (p:Person)
+    RETURN p
     CYPHER 25
-    MATCH (p:Person) RETURN p
+    MATCH (p:Person)
+    RETURN p
 
 ``CYPHER 5`` is available on every supported release. ``CYPHER 25`` needs Neo4j 2025.06 or
 later, the one language floor the library enforces at construction. The `Select Cypher
@@ -132,13 +134,13 @@ segments of a function or procedure name, so ``fn("my.fun")`` still renders ``my
 Render statements for reading
 -----------------------------
 
-``Configuration(server_version="5.26", pretty_print=True)`` permits layout breaks in the
-structured syntax of a statement. Caller-supplied raw text is written unchanged. The
-layout keeps a group on one line while it fits the remaining 120 columns, so a short
-statement stays on one line. A single token longer than the width is not broken. In pretty
-output, a language prefix always sits on its own line, so ``RETURN 1`` is one line and the
-same statement with a ``CYPHER 25`` pin is two. The default renders one line, which stays
-cacheable and log-friendly.
+``Configuration(server_version="5.26", pretty_print=True)`` starts each clause on a new
+line and permits layout breaks in the structured syntax of a statement. Caller-supplied
+raw text is written unchanged. Inside a clause, the layout keeps a group on one line while
+it fits the remaining 120 columns. A single token longer than the width is not broken. In
+pretty output, a language prefix always sits on its own line, so ``RETURN 1`` is one line
+and the same statement with a ``CYPHER 25`` pin is two. The default renders one line,
+which stays cacheable and log-friendly.
 
 .. code-block:: python
 

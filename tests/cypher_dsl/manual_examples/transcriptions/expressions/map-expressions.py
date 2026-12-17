@@ -22,6 +22,7 @@ from cypher_dsl import (
     name,
     node,
     param,
+    size,
     with_,
 )
 
@@ -254,7 +255,7 @@ def project_details_with_count() -> Statement:
     details = map_projection(
         name("keanu"),
         properties=("name",),
-        entries={"totalMovies": fn("size", name("movies"))},
+        entries={"totalMovies": size(name("movies"))},
     )
     return (
         match(keanu.relationship_to(movie, "ACTED_IN"))

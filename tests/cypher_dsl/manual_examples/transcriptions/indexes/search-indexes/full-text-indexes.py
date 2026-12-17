@@ -13,11 +13,11 @@ from cypher_dsl import (
     RelationshipDirection,
     Statement,
     call_procedure,
-    fn,
     match,
     name,
     node,
     relationship_pattern,
+    type_,
 )
 
 
@@ -59,7 +59,7 @@ def search_communications_with_score() -> Statement:
         match(relationship)
         .fulltext_search("relationship", "communications", "meeting", 5, score="score")
         .returning(
-            fn("type", name("relationship")),
+            type_(name("relationship")),
             name("relationship")["message"],
             name("score"),
         )

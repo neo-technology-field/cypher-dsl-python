@@ -101,12 +101,11 @@ afterwards does not change the pattern. A value that should read a variable need
 Refer to a node without its label
 ---------------------------------
 
-Leave the label out to write ``(p)`` or ``()``. An unlabelled pattern matches a node of
-any label, so it is the form for a node the query does not filter by label.
-``node(name="p")`` is the way to render a bare reference to a node the clause already
-holds. A repeated read occurrence is not treated as a reference by the renderer, so
-``node("Person", name="p")`` states the label again rather than referencing the bound
-node. The first pattern declares the node and a later pattern names it:
+Leave the label out to write ``(p)`` or ``()``. ``node(name="p")`` is the way to render a
+bare reference to a node the clause already holds. A repeated read occurrence is not
+treated as a reference by the renderer, so ``node("Person", name="p")`` states the label
+again rather than referencing the bound node. The first pattern declares the node and a
+later pattern names it:
 
 .. code-block:: python
 
@@ -124,11 +123,10 @@ node. The first pattern declares the node and a later pattern names it:
     MATCH (p:Person) MATCH (p)-[:ACTED_IN]->(:Movie) RETURN p
 
 A repeated read occurrence renders the label it carries, so ``node("Person", name="p")``
-states the label again rather than referencing the bound node. The server decides whether
-the restatement is legal. To test a label on the bound node without restating it, use
-:func:`~cypher_dsl.has_label`: in ``MATCH`` the test can sit inline on the reference with
-:ref:`predicate= <element-predicate>`, or in a clause ``WHERE``. A path selector can make
-the two differ. :ref:`Test a label on a bound node <test-a-bound-node-label>` explains when.
+states the label again rather than referencing the bound node. To test a label on the bound
+node without restating it, use :func:`~cypher_dsl.has_label`: in ``MATCH`` the test can sit
+inline on the reference with :ref:`predicate= <element-predicate>`, or in a clause
+``WHERE``. See :ref:`Test a label on a bound node <test-a-bound-node-label>`.
 
 .. code-block:: python
 
@@ -163,29 +161,15 @@ a write pattern sends only the name of a bound node. :ref:`Reuse a bound pattern
 Test a label on a bound node
 ----------------------------
 
-A label reaches a query in two positions, and its placement decides when it runs. A label
-written on the pattern occurrence that introduces a node is tested while the pattern
-matches. :func:`~cypher_dsl.has_label` builds a predicate expression: placed in a clause
-``WHERE`` it is applied to the rows the clause returns, while the inline
-:ref:`predicate= <element-predicate>` placement applies it while the pattern matches.
+A label has two positions in a query. A label on the pattern occurrence renders inside
+the pattern. :func:`~cypher_dsl.has_label` builds a predicate expression for a clause
+``WHERE`` or for an inline :ref:`element predicate <element-predicate>`. The two placements
+render different text. The `shortest path manual
+<https://neo4j.com/docs/cypher-manual/current/patterns/shortest-paths/>`_ states how each
+placement affects path selection.
 
-Without a path selector the pattern label and the clause ``WHERE`` return the same rows.
-With a selector they can differ: the pattern label is applied before the selector picks a
-path, and a ``WHERE`` is applied afterwards, so it can discard the path the selector
-picked even though another path would have satisfied the filter. An inline
-:ref:`element predicate <element-predicate>` is applied while matching, like the pattern
-label.
-
-For ``ANY 1``, take a path from ``a`` to ``b`` whose interior ``p`` is written
-``(p:Station)`` and then ``(p:Hub)``. Cypher reads the second label as a predicate applied
-while matching, so only a hub path competes for selection. ``WHERE p:Hub`` is applied to
-the chosen path instead, so a non-hub path can be picked and then discarded even though a
-hub path between the same endpoints exists.
-
-When the node is introduced by an earlier pattern, a label that must be tested before
-selection belongs on the occurrence that introduces it. When one path introduces the node
-and repeats it, write every term on the first occurrence and leave the later occurrence
-unlabelled:
+When one path introduces the node and repeats it, write every term on the first occurrence
+and leave the later occurrence unlabelled:
 
 .. code-block:: python
 
@@ -221,15 +205,15 @@ unlabelled:
     MATCH route = ANY 1 (a:Station)-[:LINK]->(p:Station&Hub)-[:LINK]->(q:Station)-[:LINK]->(p)-[:LINK]->(b:Station)
     RETURN route
 
-The first occurrence carries both label terms, so the pattern still requires a hub before
-the selector picks. The later ``node(name="p")`` is an unlabelled reference to the same
-interior node, and the endpoints ``a`` and ``b`` stay distinct.
+The first occurrence carries both label terms. The later ``node(name="p")`` is an
+unlabelled reference to the same interior node, and the endpoints ``a`` and ``b`` stay
+distinct.
 
 When the node is already bound before the selective path, test its label on the reference
-occurrence as an inline :ref:`element predicate <element-predicate>` built with
-:func:`~cypher_dsl.has_label`, so the label is applied while matching and before the
-selector picks. A quantified path pattern is the other place a predicate runs inside the
-pattern, because ``quantified(..., where=...)`` takes one over the whole repetition.
+occurrence with an inline :ref:`element predicate <element-predicate>` built with
+:func:`~cypher_dsl.has_label`. A quantified path pattern is the other place a predicate
+sits inside the pattern, because ``quantified(..., where=...)`` takes one for the whole
+repetition.
 
 :func:`~cypher_dsl.has_label` takes label terms, not the colon list ``with_labels()``
 builds, so write the terms with ``&``. This example tests the two static labels on the
@@ -359,23 +343,19 @@ The predicate reads the element's own name and every name the clause has in scop
 including another element of the same pattern. A name outside that set is rejected when
 the statement is built.
 
-It filters while the pattern matches, before a path selector chooses paths. Without a
-selector the same condition in a clause ``WHERE`` returns the same rows, which covers
-``ALL``. Under ``SHORTEST``, ``ALL SHORTEST`` or ``ANY`` the two can differ, because the
-clause ``WHERE`` is applied to the paths the selector returned: it can discard the chosen
-path even though another path would have satisfied it.
-
-``MATCH`` and ``OPTIONAL MATCH`` accept an inline element predicate, including on a pattern with a
-path selector and on an element inside a quantified path pattern. ``CREATE`` and ``MERGE``
-render one as written, and Neo4j decides whether the write accepts it. A path pattern
-expression built by :func:`~cypher_dsl.path_pattern` refuses one, because that grammar has
-no such position. Use ``EXISTS { MATCH ... }`` for a boolean test that needs one. A clause
-``.where()`` and ``quantified(..., where=...)`` remain separate: they filter the clause's
-rows and the repetition respectively. The
+The inline placement renders inside the element delimiters. A clause ``WHERE`` renders
+after the clause. The
 `fixed-length path manual <https://neo4j.com/docs/cypher-manual/current/patterns/fixed-length-paths/>`_
 documents the syntax, and the
 `shortest path manual <https://neo4j.com/docs/cypher-manual/current/patterns/shortest-paths/>`_
-states how a selector applies a pattern filter before it picks a path.
+states how a selector applies a pattern filter.
+
+``MATCH`` and ``OPTIONAL MATCH`` accept an inline element predicate, including on a pattern
+with a path selector and on an element inside a quantified path pattern. ``CREATE`` and
+``MERGE`` render one as written. A path pattern expression built by
+:func:`~cypher_dsl.path_pattern` refuses one. Use ``EXISTS { MATCH ... }`` for a boolean
+test that needs one. A clause ``.where()`` and ``quantified(..., where=...)`` remain
+separate: they filter the clause's rows and the repetition respectively.
 
 Add labels to an existing pattern
 ---------------------------------
@@ -408,7 +388,7 @@ original pattern is unchanged.
 Match labels with an expression
 -------------------------------
 
-A label expression is a predicate over a node's labels or a relationship's type, built
+A label expression is a predicate on a node's labels or a relationship's type, built
 from :func:`~cypher_dsl.label` terms and the dynamic label factories with ``&`` (both),
 ``|`` (either) and ``~`` (not, which renders as ``!``), plus the ``ANY_LABEL`` wildcard
 for ``%``. Python's operator precedence matches Cypher's: ``~`` binds tightest, then
@@ -436,7 +416,7 @@ for ``%``. Python's operator precedence matches Cypher's: ``~`` binds tightest, 
    * - ``~(~label("A"))``
      - ``:!!A``
 
-In a relationship detail the same term text follows the colon inside the brackets, so
+In a relationship detail the same term text comes after the colon inside the brackets, so
 ``label("R") | label("S")`` renders ``-[:R|S]->``.
 
 .. code-block:: python
@@ -453,8 +433,8 @@ In a relationship detail the same term text follows the colon inside the bracket
 
     MATCH (n:Movie|Person) RETURN n.title
 
-The same terms express relationship types. A relationship has exactly one type, so a
-union is the useful form, and ``ANY_LABEL`` matches any typed relationship:
+The same terms express relationship types. A union is the common form, and ``ANY_LABEL``
+renders ``%``:
 
 .. code-block:: python
 
@@ -646,11 +626,11 @@ the endpoint rather than by constructing relationships separately.
 Quantify a relationship
 -----------------------
 
-A relationship pattern followed by a quantifier repeats that relationship pattern a
-variable number of times. A supplied type constraint repeats with it, and an untyped
-relationship repeats without one. ``Quantifier`` builds the quantifier and the trailing
-``quantifier`` argument attaches it. The quantifier follows the closing direction marker,
-``->`` or ``-``, and applies to the relationship, not to the node patterns on either side.
+A relationship pattern with a quantifier repeats that relationship pattern a variable
+number of times. A supplied type constraint repeats with it, and an untyped relationship
+repeats without one. ``Quantifier`` builds the quantifier and the trailing ``quantifier``
+argument attaches it. The quantifier comes after the closing direction marker, ``->`` or
+``-``, and applies to the relationship, not to the node patterns on either side.
 
 .. list-table::
    :header-rows: 1
@@ -716,21 +696,19 @@ quantified relationship can also sit in the middle of a chain, between two unqua
 relationships. An inline :ref:`element predicate <element-predicate>` renders inside the
 brackets and stays inside the quantifier.
 
-A named quantified relationship is a group variable: it is a list of the relationships
-matched in each repetition. Use it in a list expression such as ``reduce`` or a
-comprehension. A later ``MATCH`` may name it again as a node or relationship. The server
-decides whether that is legal. A write clause renders the name as a plain reference, and
-Neo4j rejects an endpoint or an update target that holds a list.
+A named quantified relationship is a group variable, rendered as a list outside the
+quantifier. Use it in a list expression such as ``reduce`` or a comprehension. A write
+clause renders the name as a plain reference. Neo4j rejects an endpoint or an update target
+that holds a list.
 
 .. _quantified-path-pattern:
 
 Quantify a path pattern
 -----------------------
 
-``quantified`` wraps a whole relationship chain in parentheses and applies a quantifier to
-the repetition. The optional ``where`` argument is the quantified path pattern predicate,
-evaluated for each repetition. It reads the names inside the chain as singletons and may
-read names from the enclosing scope.
+``quantified`` wraps a relationship chain in parentheses and applies a quantifier. The
+optional ``where`` argument renders the quantified path pattern predicate. The builder
+reads inner names as single elements and outer names from the enclosing scope.
 
 .. code-block:: python
 
@@ -760,15 +738,11 @@ read names from the enclosing scope.
     MATCH ((s:Station)-[:LINK]->(t:Station) WHERE s.departs < t.departs){1,3}
     RETURN s, t
 
-Every named node and relationship inside the parentheses is a group variable outside them.
-In the example ``s`` and ``t`` are lists of the nodes matched in each repetition. The
-quantified path pattern predicate is the place where the same names are single nodes. A
-nested ``EXISTS``, comprehension or ``reduce`` can read them there, and the next clause sees
-the lists.
+Every named node and relationship inside the parentheses becomes a group variable outside
+them. The predicate reads the same names as single elements. The next clause sees lists.
 
-Inside the pattern, each name stands for a single element. Every inner name becomes one
-list outside the parentheses. A name declared twice, or one an earlier clause bound, is
-written as given, and the server decides whether the repetition may restate it.
+Inside the pattern, each name stands for one element. A name declared twice, or one an
+earlier clause bound, is written as given. Neo4j decides whether the repetition is legal.
 
 To write one, start from the fixed path you would write without a quantifier. Identify the
 segment that repeats, build that segment as a chain, call ``quantified`` on it, and place
@@ -776,25 +750,17 @@ it between the segments that do not repeat with ``path_phrase``. The nodes at th
 of the repeated segment are the boundary nodes. Leave them anonymous unless you need the
 group list.
 
-Three points follow from the grammar:
+The library renders quantified forms as written and leaves legality to Neo4j:
 
-- Cypher does not allow a quantified path pattern to contain another quantified
-  relationship. Put the repetition on the outer pattern. The DSL renders the nested form as
-  written, and the server rejects it.
-- A name may repeat inside one quantified path pattern, including across two quantified
-  relationships in the same statement. Each inner name is one list outside its
-  parentheses, and an equijoin belongs outside a quantified path pattern. The server
-  decides whether a repeated declaration is legal.
-- The complete path pattern should match at least one element. A path whose segments all
-  allow zero repeats renders as written, and the server rejects it. A quantified path
-  pattern with a lower bound of zero is useful when another segment anywhere in the same
-  path has a positive minimum: a simple segment, or a quantified segment with a positive
-  lower bound. Adjacent quantified segments are allowed, and the minimum is taken over the
-  whole path.
+- A nested quantified relationship renders. Neo4j rejects it. Put the repetition on the
+  outer pattern.
+- A repeated name inside one quantified path pattern renders. Neo4j decides whether the
+  declaration is legal.
+- A path whose segments all allow zero repeats renders. Neo4j rejects it. A lower bound of
+  zero works when another segment in the same path has a positive minimum.
 
 ``CREATE`` and ``MERGE`` render a quantified relationship or a quantified path pattern as
-written. Whether Neo4j accepts a quantified write is its check, so use a ``MATCH`` to
-traverse a variable-length path.
+written. Neo4j checks whether the write accepts it.
 
 .. _path-variable:
 
@@ -804,10 +770,10 @@ Name a path
 ``path_phrase`` builds one path pattern. Its positional arguments are that pattern's
 segments, rendered next to each other in the order given. Each is a node pattern, a
 relationship chain or a quantified path pattern. ``variable`` names the whole path, and
-``selector`` chooses which of its matches a ``MATCH`` returns. A single segment is a path
-pattern too, so naming a plain chain is the same call. A phrase without a selector renders
-none, so it returns every matching path. ``variable`` takes a ``name()``, never a bare
-string, so a later ``name("route")`` reads the same path:
+``selector`` names a path selector. A single segment is a path pattern too, so naming a
+plain chain is the same call. A phrase without a selector renders no selector text.
+``variable`` takes a ``name()``, never a bare string, so a later ``name("route")`` reads
+the same path:
 
 .. code-block:: python
 
@@ -837,8 +803,8 @@ string, so a later ``name("route")`` reads the same path:
 ``nodes()``, ``relationships()`` and ``length()`` take the path. Any other function
 receives it through ``fn()`` unchecked.
 
-Two named paths may share one ``MATCH`` clause. Each phrase binds its own path, and a
-simple segment may refer to a node an earlier pattern in the same clause bound. That
+Two named paths can share one ``MATCH`` clause. Each phrase binds its own path, and a
+simple segment can refer to a node an earlier pattern in the same clause bound. That
 :ref:`reference <reference-a-bound-node>` carries no label:
 
 .. code-block:: python
@@ -895,15 +861,13 @@ simple pattern.
     MATCH (a:Station) ((:Station)-[:LINK]->(:Station)){1,2} (d:Station)
     RETURN d.`name`
 
-A named node inside a quantified segment is a group variable. A name an earlier clause
-bound is not rejected, and Neo4j decides whether that restatement is legal. Leave it
-anonymous or give it a fresh name. A simple segment may refer to a node an earlier clause
-bound, without a label.
+A named node inside a quantified segment renders as a group variable. The library does
+not reject a name an earlier clause bound. Neo4j decides whether that restatement is
+legal.
 
-Two simple path patterns can sit next to each other and render as written. The server
-rejects the result. Put them in one chain, or place a quantified path pattern between them.
-A node pattern is a simple segment, so a lower bound of zero can be written with a node
-segment beside it:
+The library renders adjacent simple path patterns. Neo4j rejects that result. A node
+pattern is a simple segment, so a lower bound of zero can be written with a node segment
+beside it:
 
 .. code-block:: python
 
@@ -935,12 +899,11 @@ segment beside it:
 
 .. _path-selector:
 
-Select which paths a ``MATCH`` returns
---------------------------------------
+Add a path selector
+-------------------
 
-A path selector decides which paths the pattern returns. ``selector`` takes one, and the
-selector comes after the name and before the segments. Every form but ``ALL`` must be the
-only pattern of its ``MATCH`` clause.
+``selector`` adds a path selector after the variable and before the segments. Every form
+but ``ALL`` must be the only pattern of its ``MATCH`` clause.
 
 .. list-table::
    :header-rows: 1
@@ -1050,7 +1013,7 @@ second as a reference:
 
     MATCH (a:Router) CREATE (a)-[:LINK]->(b:Router), (a)-[:LINK]->(b)
 
-A standalone write pattern follows the same rule. A name the preceding clauses bound is a
+A standalone write pattern uses the same rule. A name the preceding clauses bound is a
 reference, so the person stays a bare name while the company is declared:
 
 .. code-block:: python
@@ -1101,37 +1064,7 @@ variable in the second pattern. The server decides whether that is legal. Write
 ``node(name="p")`` for a reference, and :ref:`test the label <test-a-bound-node-label>` with
 ``has_label()`` in ``WHERE``. In a write pattern, a later occurrence of a bound name is a
 reference and sends only the name, so any labels or property map on that occurrence are not
-part of the query. The DSL drops that syntax before Neo4j sees the statement.
-
-What to watch out for
----------------------
-
-- A node pattern takes an optional label, and a name that cannot be an identifier is
-  rejected when the pattern is built. A label on a name the clause already holds renders
-  as given, or write an unlabelled reference and :ref:`test the label
-  <test-a-bound-node-label>` with an inline element predicate or in ``WHERE``.
-- A read pattern may leave the relationship type out (:ref:`untyped relationship
-  <untyped-relationship>`). A write pattern renders the type and direction it carries: an
-  untyped relationship renders ``-->`` and an undirected one renders ``-[:TYPE]-``. The
-  `CREATE manual <https://neo4j.com/docs/cypher-manual/5/clauses/create/>`_ and the
-  `MERGE manual <https://neo4j.com/docs/cypher-manual/5/clauses/merge/>`_ state the write
-  rules.
-- A write pattern decides reference or declaration by name. A name visible at the clause,
-  or already written earlier in the same graph pattern, renders as the bare reference, so
-  its labels and property map are not sent. A new name declares its labels and property
-  map. Endpoint legality is Neo4j's check on the text it receives.
-- A name that matches a Cypher keyword, such as ``role``, renders backticked. The
-  renderer decides that, so the text stays valid without the caller tracking keywords.
-- A group variable is a list. A later ``MATCH`` may name it as an element again, and a
-  write clause writes the name as a reference. Neo4j rejects an endpoint or update target
-  that holds a list.
-- A quantified path pattern that nests a quantified relationship, or repeats a name inside
-  itself, renders as written. The server decides whether the repetition is legal.
-- A quantified path pattern with a lower bound of zero needs another segment that always
-  matches: a simple segment or a quantified segment with a positive lower bound. The
-  minimum is taken over the complete path, and adjacent quantified segments are allowed.
-- ``CREATE`` and ``MERGE`` render both quantified forms as written. Whether the write
-  accepts them is Neo4j's check, so use a ``MATCH`` to traverse.
+part of the query. The library drops that syntax before Neo4j sees the statement.
 
 With pretty printing on, the layout keeps a group flat while it fits the 120-column width,
 so a pattern that fits stays on one line. A path phrase offers a break before each later

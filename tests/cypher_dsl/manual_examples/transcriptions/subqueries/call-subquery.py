@@ -26,6 +26,7 @@ from cypher_dsl import (
     raw,
     returning,
     set_labels,
+    size,
     union,
     unwind,
     with_,
@@ -167,7 +168,7 @@ def subquery_implicit_import() -> Statement:
 def subquery_repeats_the_import() -> Statement:
     """Call a body that repeats its imported list across two WITH clauses."""
     lists = lit([[1, 2], [1, 2, 3, 4], [1, 2, 3, 4, 5]])
-    inner = with_(name("l")).with_(name("l")).where(fn("size", name("l")) > 2).returning(name("l").alias("largeLists"))
+    inner = with_(name("l")).with_(name("l")).where(size(name("l")) > 2).returning(name("l").alias("largeLists"))
     return unwind(lists, name("l")).call(inner, imports=("l",)).returning(name("largeLists")).build()
 
 

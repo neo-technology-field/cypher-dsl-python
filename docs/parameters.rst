@@ -5,10 +5,8 @@ Bind parameters
    :description: Covers binding request data with param() and constants with lit(),
       including escaping and binding conflicts
 
-Request data belongs in a parameter. Escaping keeps a value from breaking the query
-text, but it does not make inline request data desirable: a rendered string tends to end
-up in a log, and its value defeats query-cache reuse. Put request data in ``param()``
-and constants in ``lit()``.
+Put request data in a parameter. A parameter keeps the value out of the rendered text and
+lets the caller supply it at execution. Put constants in ``lit()``.
 
 Put request data in a parameter
 -------------------------------
@@ -52,7 +50,7 @@ unbound:
 The render puts an unbound name in ``unbound_parameters`` and leaves it out of
 ``parameters``. Your execution layer decides whether an unbound name is an error or is
 supplied from elsewhere. See
-:doc:`running` for how the value reaches the query.
+:doc:`running` for how the caller supplies the value to the query.
 
 ``UNBOUND`` is the value ``param`` takes when none is given, and it is public for the
 wrapper case: ``def query(name, value=UNBOUND): return param(name, value)`` forwards "no
@@ -149,8 +147,8 @@ rebuilds an independent Python value, which is what a result read back out of
 ``rendered.parameters`` needs. An object the library cannot copy comes back by identity
 from both.
 
-An inline ``bytes`` value is rejected, because Cypher has no byte-literal text. Bind it
-with ``param()`` and pass it to the driver:
+An inline ``bytes`` value is rejected. Bind it with ``param()`` and pass it to the
+driver:
 
 .. code-block:: python
 
@@ -195,11 +193,11 @@ supplies a :ref:`variable <variable>`:
 
 .. code-block:: python
 
-    from cypher_dsl import Configuration, Renderer, fn, match, node
+    from cypher_dsl import Configuration, Renderer, coalesce, match, node
 
     person = node("Person", name="p")
     statement = match(person).returning(
-        fn("coalesce", person["nickname"], "unknown")
+        coalesce(person["nickname"], "unknown")
     )
 
     renderer = Renderer.get(Configuration(server_version="5.26"))
@@ -267,8 +265,8 @@ keyword, is backticked, and an embedded backtick is doubled:
 identifier instead of only the ones that need it. It does not quote the segments of a
 function or procedure name, because those are not identifiers in a value position.
 
-A parameter name follows the same rules, with one exception. A name that matches a
-Cypher keyword is not quoted after ``$``, because the ``$`` already introduces the name:
+A parameter name uses the same rules, with one exception. A name that matches a Cypher
+keyword stays bare after ``$``:
 
 .. code-block:: python
 
@@ -289,13 +287,10 @@ Cypher keyword is not quoted after ``$``, because the ``$`` already introduces t
     MATCH (p:Person) RETURN $`request value`
     MATCH (`p`:`Person`) RETURN $`value`
 
-So ``$value`` stays bare by default because ``value`` is a keyword and the ``$`` already
-introduces the name, while ``request value`` is backticked after ``$`` because it is not
-a legal bare identifier.
+So ``$value`` stays bare by default, while ``request value`` is backticked after ``$``.
 
 What the renderer will not do
 -----------------------------
 
 This release does not bind literals automatically. Every parameter is explicit, so the
-rendered text and the parameter dictionary are predictable. Query-cache reuse is
-therefore your decision rather than a hidden rewrite.
+rendered text and the parameter dictionary are predictable.
