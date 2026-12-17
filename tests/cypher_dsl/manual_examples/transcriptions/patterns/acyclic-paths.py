@@ -81,12 +81,7 @@ def paths_without_repeated_nodes() -> Statement:
     path = name("p")
     chain = start.relationship_to(target, "FRIEND", quantifier=Quantifier.one_or_more())
     distinct_nodes = count_subquery(unwind(nodes(path), name("n")).returning(name("n")).distinct())
-    return (
-        match(path_phrase(chain, variable=path))
-        .where(size(nodes(path)) == distinct_nodes)
-        .returning(path)
-        .build()
-    )
+    return match(path_phrase(chain, variable=path)).where(size(nodes(path)) == distinct_nodes).returning(path).build()
 
 
 TRANSCRIPTIONS: dict[str, Callable[[], Statement]] = {

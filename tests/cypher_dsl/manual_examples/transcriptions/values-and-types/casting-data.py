@@ -48,9 +48,7 @@ def to_float_and_to_integer() -> Statement:
 def to_float_of_a_date() -> Statement:
     """Cast a date to a float, which the server rejects."""
     return (
-        with_(fn("date", lit({"year": 2023, "month": 5, "day": 2})).alias("d"))
-        .returning(to_float(name("d")))
-        .build()
+        with_(fn("date", lit({"year": 2023, "month": 5, "day": 2})).alias("d")).returning(to_float(name("d"))).build()
     )
 
 

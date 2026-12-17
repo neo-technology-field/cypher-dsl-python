@@ -99,9 +99,7 @@ def outgoing_relationship_type() -> Statement:
     """Return the type of every relationship out of Oliver Stone."""
     oliver = node("Person", properties={"name": "Oliver Stone"})
     relationship = node()
-    return (
-        match(oliver.relationship_to(relationship, name="r")).returning(type_(name("r")).alias("relType")).build()
-    )
+    return match(oliver.relationship_to(relationship, name="r")).returning(type_(name("r")).alias("relType")).build()
 
 
 def acted_in_role() -> Statement:

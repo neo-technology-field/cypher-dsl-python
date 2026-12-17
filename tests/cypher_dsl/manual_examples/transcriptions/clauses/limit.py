@@ -48,11 +48,7 @@ def limit_by_expression() -> Statement:
     """Limit by an expression that computes a random count."""
     row = name("n")
     return (
-        match(node(name="n"))
-        .returning(row["name"])
-        .order_by(row["name"])
-        .limit(1 + to_integer(3 * fn("rand")))
-        .build()
+        match(node(name="n")).returning(row["name"]).order_by(row["name"]).limit(1 + to_integer(3 * fn("rand"))).build()
     )
 
 

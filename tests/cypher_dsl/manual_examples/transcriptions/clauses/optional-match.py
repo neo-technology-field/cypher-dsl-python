@@ -108,10 +108,7 @@ def optional_credit_with_actor_and_type() -> Statement:
     movie = node("Movie", properties={"title": "Wall Street"}, name="a")
     credit = node(name="x").relationship_to(node(name="a"), "ACTED_IN", name="r")
     return (
-        match(movie)
-        .optional_match(credit)
-        .returning(movie["title"], node(name="x")["name"], type_(name("r")))
-        .build()
+        match(movie).optional_match(credit).returning(movie["title"], node(name="x")["name"], type_(name("r"))).build()
     )
 
 

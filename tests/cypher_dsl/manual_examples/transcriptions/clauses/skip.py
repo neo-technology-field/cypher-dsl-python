@@ -45,11 +45,7 @@ def skip_by_expression() -> Statement:
     """Skip a count computed from a random number."""
     row = name("n")
     return (
-        match(node(name="n"))
-        .returning(row["name"])
-        .order_by(row["name"])
-        .skip(1 + to_integer(3 * fn("rand")))
-        .build()
+        match(node(name="n")).returning(row["name"]).order_by(row["name"]).skip(1 + to_integer(3 * fn("rand"))).build()
     )
 
 

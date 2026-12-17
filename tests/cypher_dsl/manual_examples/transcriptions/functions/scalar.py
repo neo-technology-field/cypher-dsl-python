@@ -103,10 +103,7 @@ def coalesce_hair_colour_or_eyes() -> Statement:
     """Return the first non-null of a person's hair colour and eye colour."""
     person = node(name="a")
     return (
-        match(person)
-        .where(person["name"] == "Alice")
-        .returning(coalesce(person["hairColor"], person["eyes"]))
-        .build()
+        match(person).where(person["name"] == "Alice").returning(coalesce(person["hairColor"], person["eyes"])).build()
     )
 
 
